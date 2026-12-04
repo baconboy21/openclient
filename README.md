@@ -3,6 +3,10 @@
 A free, open source PvP client for **Minecraft 1.8.9** (Forge), made for Hypixel Bedwars.
 White and blue, sharp Minecraft font, no account and no server.
 
+## Discord
+
+Join the OpenClient Discord for help, updates and to share your setups: **[discord.gg/uQzRFDnJmD](https://discord.gg/uQzRFDnJmD)**
+
 ## Install
 
 1. Install Minecraft Forge for 1.8.9.
