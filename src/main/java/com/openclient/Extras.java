@@ -281,13 +281,11 @@ public class Extras {
             Display.setResizable(false);
             resize(mc, desk.getWidth(), desk.getHeight());
         } else {
+            // Borderless turned off (by you or by loading a profile): go to real fullscreen instead of a small window,
+            // so the game never pops out of full screen. Press F11 for a normal window.
             System.setProperty("org.lwjgl.opengl.Window.undecorated", "false");
-            int w = Math.min(savedW, desk.getWidth()), h = Math.min(savedH, desk.getHeight());
-            if (w >= desk.getWidth() && h >= desk.getHeight()) { w = 854; h = 480; }
-            Display.setDisplayMode(new DisplayMode(w, h));
-            Display.setLocation((desk.getWidth() - w) / 2, (desk.getHeight() - h) / 2);
             Display.setResizable(true);
-            resize(mc, w, h);
+            if (!mc.isFullScreen()) mc.toggleFullscreen();
         }
     }
 

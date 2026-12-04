@@ -1307,7 +1307,7 @@ public class ModMenu extends GuiScreen {
         if (hot(pb[0], pb[1], pb[2], pb[3])) tip = "Copy a friend's profile code, then click here";
         float[] cb = cleanBtn();
         button("Clean Profile", cb[0], cb[1], cb[2], cb[3], hot(cb[0], cb[1], cb[2], cb[3]), false);
-        if (hot(cb[0], cb[1], cb[2], cb[3])) tip = "Adds an empty profile (uses the name you typed, if any)";
+        if (hot(cb[0], cb[1], cb[2], cb[3])) tip = "Adds a profile with every mod turned off (uses the name you typed, if any)";
         if (hot(ib[0], ib[1], ib[2], ib[3])) tip = "Add a .openclient file a friend sent you";
         if (hot(db[0], db[1], db[2], db[3])) tip = "Saves default.openclient to your Desktop: every new player starts with it";
         if (importedMsg != null) {
@@ -1386,7 +1386,7 @@ public class ModMenu extends GuiScreen {
         if (in(vx, vy, cb[0], cb[1], cb[2], cb[3])) {
             String made = PresetStore.newClean(presetName);
             presetName = "";
-            presetMsg = made != null ? "Added \"" + made + "\". Load it to start fresh (your other profiles stay)." : "Could not make a clean profile.";
+            presetMsg = made != null ? "Added \"" + made + "\". Load it to turn every mod off (your other profiles stay)." : "Could not make a clean profile.";
             presetList = null;
             return;
         }
@@ -2107,7 +2107,7 @@ public class ModMenu extends GuiScreen {
             {"b", "Other tab: every performance mod in one place, plus the title screen Server Button (change its text and server)."},
             {"b", "Minecraft's own font everywhere, sharp at every size."},
             {"b", "Keybinds: a keyboard that shows every key Minecraft and OpenClient use, and which keys are free."},
-            {"b", "Profiles: save your setup, update it, share it as a File or a Code you paste in Discord, import a friend's, and make a Clean Profile to start fresh."},
+            {"b", "Profiles: save your setup, update it, share it as a File or a Code you paste in Discord, import a friend's, and make a Clean Profile with every mod turned off."},
             {"b", "Auto Save Modules: every change is saved right away, so a crash or restart never loses your setup."},
             {"b", "A blue and white title screen and loading screen."},
             {"b", "Game sky: a dark blue gradient with twinkling stars, or your own colors."},

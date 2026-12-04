@@ -86,7 +86,7 @@ public final class PresetStore {
         return true;
     }
 
-    /** A new, empty profile: the name you typed, or "Clean Profile 1", "Clean Profile 2" ... Loading it puts every mod back to how it starts. */
+    /** A new clean profile: the name you typed, or "Clean Profile 1", "Clean Profile 2" ... Loading it turns every mod off. */
     public static String newClean(String wanted) {
         String name = clean(wanted == null ? "" : wanted);
         if (name.length() > 24) name = name.substring(0, 24).trim();
@@ -101,7 +101,12 @@ public final class PresetStore {
         OutputStream out = null;
         try {
             out = new FileOutputStream(new File(dir(), name + ".properties"));
-            new Properties().store(out, "OpenClient preset: " + name + " (empty: every mod as it starts)");
+            Properties p = new Properties();                          // every mod off (Discord Status and Auto Save stay on)
+            for (Module m : Registry.ALL) {
+                if (m == Registry.discordRpc || m == Registry.autoSave) continue;
+                p.setProperty(m.id + ".on", "false");
+            }
+            p.store(out, "OpenClient preset: " + name + " (clean: every mod turned off)");
             return name;
         } catch (Exception e) {
             return null;

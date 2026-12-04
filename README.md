@@ -64,7 +64,7 @@ Open **Profiles** in the menu:
 
 - **Code** copies your whole setup as a short piece of text you can paste in Discord. A friend uses **Paste a code** to load it.
 - **File** saves your setup as a `.openclient` file. A friend loads it with **Import a file**.
-- **Clean Profile** starts a fresh, empty profile.
+- **Clean Profile** makes a profile with every mod turned off, so you can turn on only what you want.
 
 Codes and files never include your API keys, secrets or nickname.
 

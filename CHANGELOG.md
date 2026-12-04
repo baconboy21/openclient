@@ -13,7 +13,7 @@ A free, open source PvP client for Minecraft 1.8.9 (Forge).
 
 - Keybinds page that shows every key and which keys are free.
 
-- **Profiles:** save your setup, share it as a File or a Code you paste in Discord, import a friend's, and make a Clean Profile to start fresh.
+- **Profiles:** save your setup, share it as a File or a Code you paste in Discord, import a friend's, and make a Clean Profile with every mod turned off.
 
 - **Auto Save Modules:** every change is saved right away.
 
