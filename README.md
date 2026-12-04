@@ -3,6 +3,12 @@
 A free, open source PvP client for **Minecraft 1.8.9** (Forge), made for Hypixel Bedwars.
 White and blue, sharp Minecraft font, no account and no server.
 
+## Install
+
+1. Install Minecraft Forge for 1.8.9.
+2. Download `openclient-2.0.jar` from the [Releases](https://github.com/baconboy21/openclient/releases) page.
+3. Put it in your `.minecraft/mods` folder and start the game with the Forge 1.8.9 profile.
+
 ## What's inside
 
 - **HUD mods:** FPS, CPS, keystrokes, coords, armor, potions, ping, combo, reach, target HUD, scoreboard editor and more. Drag them anywhere with *Edit HUD*.
@@ -25,7 +31,8 @@ A few features go online, straight to the site they need and nowhere else:
 - **Hypixel**: Stats Overlay and Bedwars stars, only with *your own* API key.
 - **Discord**: the voice overlay, only if you set it up with your own Discord app.
 
-Like any website, those sites can see your IP. Discord Status only talks to the Discord app on your own PC.
+Like any website, those sites can see your IP. Discord Status only talks to the Discord app on your own PC: it shows your
+friends that you are playing OpenClient and whether you are in the menu, singleplayer, multiplayer or AFK, never the server.
 Cape pictures come inside OpenClient, so nothing is downloaded for them.
 
 ## Build it
@@ -35,12 +42,20 @@ On Windows, double-click **`build.bat`**. The first build downloads Java 17 and 
 
 Open the menu in game with **Right Shift** or `/openclient` (`/oc`).
 
-## Default profile
+## Share your setup
 
-In the game, open **Profiles > Make default file**. It saves `default.openclient` to your Desktop. Put that file in this
-folder (next to `build.bat`) and build again: every new player then starts with your HUD and settings.
+Open **Profiles** in the menu:
 
-Players can share their own setup with **Profiles > Share** and load a friend's with **Profiles > Import a file**.
+- **Code** copies your whole setup as a short piece of text you can paste in Discord. A friend uses **Paste a code** to load it.
+- **File** saves your setup as a `.openclient` file. A friend loads it with **Import a file**.
+- **Clean Profile** starts a fresh, empty profile.
+
+Codes and files never include your API keys, secrets or nickname.
+
+## Make your own version
+
+Want everyone who uses your build to start with your HUD and settings? Open **Profiles > Make default file** in the game.
+It saves `default.openclient` to your Desktop. Put it in this folder (next to `build.bat`) and build again.
 
 ## Project layout
 
