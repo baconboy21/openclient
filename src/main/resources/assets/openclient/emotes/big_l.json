@@ -1,0 +1,115 @@
+{
+  "name": "Big L",
+  "author": "OpenClient",
+  "description": "Original L-shaped arms dance with a bounce",
+  "emote": {
+    "isLoop": "true",
+    "returnTick": 0,
+    "beginTick": 0,
+    "endTick": 32,
+    "stopTick": 33,
+    "degrees": false,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "EASEINOUTQUAD",
+        "turn": 0,
+        "rightArm": {
+          "pitch": -3.0,
+          "roll": -0.15
+        },
+        "leftArm": {
+          "pitch": -1.57,
+          "roll": 0.15
+        },
+        "torso": {
+          "roll": 0.12,
+          "yaw": 0.25,
+          "y": -0.6
+        },
+        "head": {
+          "roll": 0.12,
+          "yaw": -0.2
+        },
+        "rightLeg": {
+          "pitch": 0.35
+        },
+        "leftLeg": {
+          "pitch": -0.35
+        }
+      },
+      {
+        "tick": 8,
+        "easing": "EASEINOUTQUAD",
+        "turn": 0,
+        "torso": {
+          "y": 0.4
+        }
+      },
+      {
+        "tick": 16,
+        "easing": "EASEINOUTQUAD",
+        "turn": 0,
+        "rightArm": {
+          "pitch": -1.57,
+          "roll": -0.15
+        },
+        "leftArm": {
+          "pitch": -3.0,
+          "roll": 0.15
+        },
+        "torso": {
+          "roll": -0.12,
+          "yaw": -0.25,
+          "y": -0.6
+        },
+        "head": {
+          "roll": -0.12,
+          "yaw": 0.2
+        },
+        "rightLeg": {
+          "pitch": -0.35
+        },
+        "leftLeg": {
+          "pitch": 0.35
+        }
+      },
+      {
+        "tick": 24,
+        "easing": "EASEINOUTQUAD",
+        "turn": 0,
+        "torso": {
+          "y": 0.4
+        }
+      },
+      {
+        "tick": 32,
+        "easing": "EASEINOUTQUAD",
+        "turn": 0,
+        "rightArm": {
+          "pitch": -3.0,
+          "roll": -0.15
+        },
+        "leftArm": {
+          "pitch": -1.57,
+          "roll": 0.15
+        },
+        "torso": {
+          "roll": 0.12,
+          "yaw": 0.25,
+          "y": -0.6
+        },
+        "head": {
+          "roll": 0.12,
+          "yaw": -0.2
+        },
+        "rightLeg": {
+          "pitch": 0.35
+        },
+        "leftLeg": {
+          "pitch": -0.35
+        }
+      }
+    ]
+  }
+}

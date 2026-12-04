@@ -1,0 +1,10 @@
+[
+  {
+    "modid": "openclient",
+    "name": "OpenClient",
+    "description": "A free, open source PvP client for Minecraft 1.8.9: HUD editor, scoreboard editor, keystrokes, toggle sprint, zoom, cosmetics and more.",
+    "version": "2.0",
+    "mcversion": "1.8.9",
+    "authorList": ["baconboy21"]
+  }
+]

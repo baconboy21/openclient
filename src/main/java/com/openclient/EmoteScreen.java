@@ -1,0 +1,129 @@
+package com.openclient;
+
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.inventory.GuiInventory;
+import net.minecraft.client.renderer.GlStateManager;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+
+import java.io.IOException;
+import java.util.UUID;
+
+/**
+ * Emote wheel: a round menu with 5 emotes. Point at a slice to see your character do that emote in the middle,
+ * click to play it. You choose what is on each wheel in the menu's "Emote Wheel" tab. Scroll or use the arrow
+ * keys to switch between wheels.
+ */
+public class EmoteScreen extends GuiScreen {
+    private static final int N = Emotes.SLOTS;
+    private int hover = -1;
+    private int lastPlayed = -2;
+    private int wheel = 0;
+
+    private float outer() { return Math.min(height * 0.44f, 130f); }
+    private float inner() { return outer() * 0.40f; }
+
+    @Override
+    public void initGui() {
+        Emotes.reloadUser();
+    }
+
+    private int sliceAt(int mx, int my) {
+        float dx = mx - width / 2f, dy = my - height / 2f;
+        double d = Math.sqrt(dx * dx + dy * dy);
+        if (d < inner() || d > outer() + 10) return -1;
+        double a = Math.toDegrees(Math.atan2(dy, dx)) + 90.0;      // 0 = straight up
+        a = (a + 360.0 + 180.0 / N) % 360.0;
+        return (int) (a / (360.0 / N)) % N;
+    }
+
+    private void setWheel(int p) {
+        int np = Math.max(0, Math.min(Emotes.WHEELS - 1, p));
+        if (np != wheel) {
+            wheel = np;
+            hover = -1;
+            lastPlayed = -2;
+            if (mc.thePlayer != null) Emotes.stop(mc.thePlayer.getUniqueID());
+        }
+    }
+
+    @Override
+    public void drawScreen(int mx, int my, float pt) {
+        Gui.drawRect(0, 0, width, height, 0x70000000);
+        float cx = width / 2f, cy = height / 2f, r1 = outer(), r0 = inner();
+        UIFont f = UIFont.get(8);
+        UIFont t = UIFont.get(10);
+        float step = 360f / N;
+        int s = sliceAt(mx, my);
+        hover = s >= 0 && Emotes.slotId(wheel, s).length() > 0 ? s : -1;
+
+        Ui.round(cx - r1 - 6, cy - r1 - 6, (r1 + 6) * 2, (r1 + 6) * 2, r1 + 6, 0x90000000);
+        for (int i = 0; i < N; i++) {
+            float mid = -90f + i * step;
+            String id = Emotes.slotId(wheel, i);
+            boolean has = id.length() > 0;
+            boolean hot = has && i == hover;
+            Ui.wedge(cx, cy, r0, r1, mid - step / 2f + 1f, mid + step / 2f - 1f, hot ? Ui.ACCENT : 0xE01A1A20);
+            double ang = Math.toRadians(mid);
+            float lr = (r0 + r1) / 2f;
+            String title = has ? Emotes.titleOfId(id) : "Empty";
+            f.drawCentered(title, cx + (float) Math.cos(ang) * lr, cy + (float) Math.sin(ang) * lr - f.height() / 2f, has ? 0xFFFFFFFF : 0xFF77778A, false);
+        }
+        Ui.round(cx - r0 + 3, cy - r0 + 3, (r0 - 3) * 2, (r0 - 3) * 2, r0 - 3, 0xF0101014);
+
+        // your character in the middle doing the emote you are pointing at
+        UUID me = mc.thePlayer.getUniqueID();
+        if (hover >= 0) {
+            String id = Emotes.slotId(wheel, hover);
+            if (hover != lastPlayed || !Emotes.isActive(me)) {
+                Emotes.play(me, id, System.currentTimeMillis());
+                lastPlayed = hover;
+            }
+        } else {
+            Emotes.stop(me);
+            lastPlayed = -2;
+        }
+        GlStateManager.pushMatrix();
+        GuiInventory.drawEntityOnScreen((int) cx, (int) (cy + r0 * 0.85f), (int) (r0 * 0.9f), 0f, 0f, mc.thePlayer);
+        GlStateManager.popMatrix();
+        GlStateManager.disableLighting();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        String ht = hover >= 0 ? Emotes.titleOfId(Emotes.slotId(wheel, hover)) : "Emotes";
+        t.drawCentered(ht, cx, cy - r1 - 22, 0xFFFFFFFF, true);
+        f.drawCentered("Wheel " + (wheel + 1) + "/" + Emotes.WHEELS + "  (scroll or arrow keys)  |  change them in the menu's Emote Wheel tab", cx, cy + r1 + 14, 0xFFB9B9C6, false);
+    }
+
+    @Override
+    public void handleMouseInput() throws IOException {
+        super.handleMouseInput();
+        int w = Mouse.getEventDWheel();
+        if (w != 0) setWheel(wheel + (w < 0 ? 1 : -1));
+    }
+
+    @Override
+    protected void keyTyped(char c, int key) throws IOException {
+        if (key == Keyboard.KEY_RIGHT) setWheel(wheel + 1);
+        else if (key == Keyboard.KEY_LEFT) setWheel(wheel - 1);
+        else super.keyTyped(c, key);
+    }
+
+    @Override
+    protected void mouseClicked(int mx, int my, int b) throws IOException {
+        int i = sliceAt(mx, my);
+        if (i < 0) return;
+        String id = Emotes.slotId(wheel, i);
+        if (id.length() == 0) return;
+        Emotes.stop(mc.thePlayer.getUniqueID());
+        mc.displayGuiScreen(null);
+        Emotes.playMine(id);
+    }
+
+    @Override
+    public void onGuiClosed() {
+        if (mc.thePlayer != null && lastPlayed != -2) Emotes.stop(mc.thePlayer.getUniqueID());
+    }
+
+    @Override
+    public boolean doesGuiPauseGame() { return false; }
+}
