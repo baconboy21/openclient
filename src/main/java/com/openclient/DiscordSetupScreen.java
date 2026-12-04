@@ -152,7 +152,7 @@ public class DiscordSetupScreen extends GuiScreen {
 
     @Override
     protected void mouseClicked(int rmx, int rmy, int btn) throws IOException {
-        int mx = Math.round(rmx / k), my = Math.round(rmy / k);
+        int mx = rmx, my = rmy;                         // clicks already come in our own size (Minecraft uses our width/height for them)
         super.mouseClicked(mx, my, btn);
         // click anywhere in a box to type in it
         idField.setFocused(inBox(idField, mx, my));

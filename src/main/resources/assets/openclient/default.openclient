@@ -1,5 +1,5 @@
 #OpenClient default profile: every new player starts with these settings.
-#Thu Dec 03 18:49:23 CST 2026
+#Thu Dec 03 19:20:03 CST 2026
 photomode.on=false
 itempos.rz=0.0
 scoreboard.l11.dy=0.0
@@ -197,7 +197,7 @@ scoreboard.l12.hide=false
 keystrokes.scale=0.5
 saturation.on=false
 scoreboard.l19.hide=false
-pausemenu.style=0
+pausemenu.style=1
 discordrpc.on=true
 textui.r_heightleft=true
 scoreboard.l26.hide=false

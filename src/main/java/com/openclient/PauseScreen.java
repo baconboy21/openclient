@@ -403,7 +403,7 @@ public class PauseScreen extends GuiScreen {
     @Override
     protected void mouseClicked(int rmx, int rmy, int btn) throws IOException {
         if (btn != 0 || leaving) return;
-        int mx = Math.round(rmx / k), my = Math.round(rmy / k);
+        int mx = rmx, my = rmy;                         // clicks already come in our own size (Minecraft uses our width/height for them)
         int pick = -1;                                  // 0 back, 1 mods, 2 hud, 3 screenshots, 4 profiles, 5 options, 6 leave
         if (side()) {
             for (int i = 0; i <= 6; i++) if (in(mx, my, sideBox(i))) pick = i;
