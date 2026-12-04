@@ -8,17 +8,29 @@ White and blue, sharp Minecraft font, no account and no server.
 1. Install Minecraft Forge for 1.8.9.
 2. Download `openclient-2.0.jar` from the [Releases](https://github.com/baconboy21/openclient/releases) page.
 3. Put it in your `.minecraft/mods` folder and start the game with the Forge 1.8.9 profile.
+4. Open the menu with **Right Shift** (or type `/oc`).
+
+### Want more FPS? Add OptiFine (optional)
+
+Download **OptiFine 1.8.9 HD U M5** from the official site, [optifine.net/downloads](https://optifine.net/downloads),
+and put it in the same `mods` folder. OpenClient sees it and sets OptiFine up for the most FPS by itself the first time
+(your render distance stays the same). OptiFine is made by sp614x and is not part of OpenClient, so it is not included here.
 
 ## What's inside
 
-- **HUD mods:** FPS, CPS, keystrokes, coords, armor, potions, ping, combo, reach, target HUD, scoreboard editor and more. Drag them anywhere with *Edit HUD*.
-- **PvP and movement:** toggle sprint and sneak, zoom (scroll to zoom more), free look, smooth third person, FOV changer, hit color, hitboxes.
-- **Visuals:** blue gradient game sky with stars, custom crosshair, block outline, fullbright, motion blur, 1.7 animations, item physics.
-- **Cosmetics (only you see them):** capes (45 Minecraft capes built in), wings, skin changer, emotes, custom 3D models.
-- **Hypixel:** Stats Overlay (star, FKDR, WLR, finals and wins of everyone in your Bedwars game, with your own API key), ping numbers in the tab list, Bedwars upgrades and traps, resource display, height limit.
-- **Quality of life:** background FPS limit, chat timestamps, compact chat, Auto GG, hide achievement popups.
-- **Keybinds page:** a keyboard that shows every key Minecraft and OpenClient use, and which keys are still free.
-- **Themes:** Light or Dark, any accent color, and your own colors for the title screen and the sky.
+- **Mod menu:** sidebar, categories, search and big mod cards. Mods that change the same thing are grouped into one card with a section for each part.
+- **HUD:** FPS, CPS, keystrokes, coords, armor (flashes when almost broken), potions, ping, combo, reach, target HUD, scoreboard editor, Session Stats, W-Tap Trainer, Mouse Trail and more. Drag them anywhere with *Edit HUD*.
+- **Hypixel and Bed Wars:** Stats Overlay (star, FKDR, WLR, finals and wins of everyone in your game, with your own API key), Bed Wars stars and ping numbers in the tab list, upgrades and traps, resources, height limit, Duels Opponent, SkyWars Overlay, Bridge Goals, Auto GG and gl, Auto /who and a daily Quest Reminder.
+- **PvP:** toggle sprint and sneak, zoom, free look, smooth third person, crosshair in F5, FOV changer, hit color, hit particles, hitboxes, 1.7 animations, Item Position, PvP Looks, Low Fire and Hotbar Numbers.
+- **Sounds:** kill sounds, combo sound, respawn beep and a sound mixer (footsteps, hits, explosions and more), with your own `.ogg` or `.wav` files if you want.
+- **Chat:** size, width and height with a live preview, timestamps in your own look and color, repeated messages shown once with (x2), right-click to copy a message, and chat macros.
+- **Screenshots:** an in-game gallery, auto-copy to paste straight into Discord, Photo Mode and 2K / 4K screenshots.
+- **Pause Menu UI:** a clean side bar or card pause menu, with its size and every part adjustable.
+- **Performance:** Performance Boost, Memory Saver, background FPS limit, raw input mouse, FPS settings, FPS Benchmark and Borderless Window.
+- **Looks:** Light or Dark theme, any accent color, animated title screens (Space, Ocean sunset, Night city) or your own picture or GIF, a custom game sky, Simple F3, Colorblind Mode and Reduce Motion.
+- **Cosmetics (only you see them):** 45 Minecraft capes built in, your own cape, wings, skin changer, emotes and custom 3D models.
+- **Christmas Mode:** snow, snowy buttons, a Santa hat and a festive pause menu every December.
+- **Also:** Keybinds page that shows which keys are free, profiles you can share as a code or file, Discord status and voice overlay, and crash reports you can copy to ask for help.
 
 ## Privacy
 
