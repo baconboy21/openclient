@@ -2164,7 +2164,8 @@ public class ModMenu extends GuiScreen {
             {"b", "New icons: Low Fire has a Minecraft-style fire icon and PvP Looks has a pixel sword icon."},
             {"b", "Title screen: the OPENCLIENT title is now above the buttons."},
             {"b", "Menu Background: Night city is gone. Midnight (a calm dark blue night sky) takes its place."},
-            {"b", "Block Counter (new HUD piece): how many blocks you have left, with the block's own picture (your texture pack's too). Count the block in your hand, only wool, or every block."}};
+            {"b", "Block Counter (new HUD piece): how many blocks you have left, with the block's own picture (your texture pack's too). Count the block in your hand, only wool, or every block."},
+            {"b", "Zoom: fixed zoom not working. It now works with or without Smooth zoom, and alongside OptiFine."}};
 
     /** The OpenClient Discord server (opens in your browser when you click it in Credits). */
     static final String DISCORD_URL = "https://discord.gg/uQzRFDnJmD";

@@ -103,6 +103,8 @@ A free, open source PvP client for Minecraft 1.8.9 (Forge).
 
 - **Block Counter:** a HUD piece with how many blocks you have left and the block's own picture (your texture pack's too). Count the block in your hand, only wool, or every block.
 
+- **Zoom:** fixed zoom not working. It now works with or without Smooth zoom, and alongside OptiFine.
+
 ### A tidier mod menu
 - Mods that change the same thing are now one card, with a section and its own switch for each part. Your settings stay the same.
 

@@ -453,12 +453,21 @@ public class OpenClient {
         lastRenderNs = now;
         try {
             Module z = Registry.zoom;
-            if (z != null && z.isOn() && z.getB("smooth") && mc.thePlayer != null) {
-                // eased: starts gently, speeds up, then settles (no sudden jump). glide 1 = about 1.7 seconds, 2.5 = about 0.7 s
-                float target = zoomHeld ? (float) Math.log(Math.max(1f, z.getF("amount") * zoomScroll)) : 0f;
-                float k = 1f - (float) Math.exp(-dt * Math.max(0.5f, z.getF("speed")));
-                zoomLn += (target - zoomLn) * k;
-                if (Math.abs(target - zoomLn) < 0.002f) zoomLn = target;
+            // the zoom key is checked every frame and the zoom is put straight on the FOV, so it works even when
+            // another mod (like OptiFine) changes how Minecraft works out the FOV
+            boolean held = z != null && z.isOn() && mc.thePlayer != null && mc.currentScreen == null && Keys.down(z.getI("key"));
+            zoomHeld = held;
+            if (!held) zoomScroll = 1f;
+            if (z != null && z.isOn() && mc.thePlayer != null) {
+                float target = held ? (float) Math.log(Math.max(1f, z.getF("amount") * zoomScroll)) : 0f;
+                if (z.getB("smooth")) {
+                    // glides in and out
+                    float k = 1f - (float) Math.exp(-dt * Math.max(0.5f, z.getF("speed")));
+                    zoomLn += (target - zoomLn) * k;
+                    if (Math.abs(target - zoomLn) < 0.002f) zoomLn = target;
+                } else {
+                    zoomLn = target;   // instant
+                }
                 if (zoomLn > 0.003f) {
                     fovSaved = mc.gameSettings.fovSetting;
                     mc.gameSettings.fovSetting = fovSaved / (float) Math.exp(zoomLn);
@@ -497,7 +506,6 @@ public class OpenClient {
     @SubscribeEvent
     public void onFov(FOVUpdateEvent e) {
         if (Registry.fov.isOn() && Registry.fov.getB("nodyn")) e.newfov = 1.0f;
-        if (zoomHeld && !Registry.zoom.getB("smooth")) e.newfov = e.newfov / (Registry.zoom.getF("amount") * zoomScroll);
     }
 
     /** While zooming, the mouse wheel zooms in and out (instead of changing your hotbar slot). */
