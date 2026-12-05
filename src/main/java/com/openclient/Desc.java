@@ -9,6 +9,7 @@ public final class Desc {
 
     public static void apply() {
         Map<String, String> d = new HashMap<String, String>();
+        d.put("blockcounter", "How many blocks you have, with the block's picture.");
         d.put("scoreboard", "Restyle the side scoreboard and hide the server ID.");
         d.put("fps", "Shows your frames per second.");
         d.put("cps", "Shows how fast you click.");

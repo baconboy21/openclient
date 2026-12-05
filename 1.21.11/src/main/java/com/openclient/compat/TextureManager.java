@@ -1,0 +1,29 @@
+package com.openclient.compat;
+
+import net.minecraft.resources.Identifier;
+
+/** Stand-in for 1.8.9's TextureManager: bindTexture just remembers which picture the next draw uses. */
+public final class TextureManager {
+    public void bindTexture(ResourceLocation r) { Gfx.bound = r == null ? null : r.id(); }
+
+    public void bindTexture(Identifier id) { Gfx.bound = id; }
+
+    /** Puts a picture you made in code (DynamicTexture) under a name, like 1.8.9's loadTexture. */
+    public boolean loadTexture(ResourceLocation r, DynamicTexture t) {
+        Minecraft.real().getTextureManager().register(r.id(), t.real());
+        return true;
+    }
+
+    public void deleteTexture(ResourceLocation r) {
+        if (r != null) Minecraft.real().getTextureManager().release(r.id());
+    }
+
+    /** Makes a new picture name for a DynamicTexture (like 1.8.9's getDynamicTextureLocation). */
+    private static int serial = 0;
+    public ResourceLocation getDynamicTextureLocation(String name, DynamicTexture t) {
+        String clean = name.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_.-]", "_");
+        ResourceLocation r = new ResourceLocation("openclient", "dynamic/" + clean + "_" + (serial++));
+        loadTexture(r, t);
+        return r;
+    }
+}

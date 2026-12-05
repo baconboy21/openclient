@@ -159,6 +159,7 @@ public class Registry {
         hud(new Extras.Duels());
         hud(new Extras.SkyWars());
         hud(new Extras.Bridge());
+        hud(new BlockCounter());
 
         emotes = mod(new Module("emotes", "Emotes", "Cosmetics", true)
                 .bool("wheel", "Emote wheel", true)
@@ -331,7 +332,7 @@ public class Registry {
                 .bool("fparm", "Tung Tung Sahur: its arm in first person, and a bat instead of swords", true));
         customModel.note = "Pick a .bbmodel file (a Blockbench project with its texture inside) or a smooth .obj model (very big ones are shrunk when loading, so a small file loads much faster). It replaces your body in third person. Name bones head, left_arm, right_arm, left_leg, right_leg to make it walk. Only you see it.";
         menuSky = mod(new Module("menusky", "Menu Background", "Visual", true)
-                .cycle("theme", "Background style", new String[]{"Swirl (my 3 colors)", "Nebula", "My picture / GIF", "Gradient (my 3 colors)", "Space (animated)", "Ocean sunset (animated)", "Night city (animated)"}, 3)
+                .cycle("theme", "Background style", new String[]{"Swirl (my 3 colors)", "Nebula", "My picture / GIF", "Gradient (my 3 colors)", "Space (animated)", "Ocean sunset (animated)", "Midnight (dark blue)"}, 3)
                 .action("choose", "My picture or GIF (.png .jpg .gif)", "Choose...", new Runnable() {
                     public void run() { CustomBg.choose(menuSky); }
                 })
@@ -366,7 +367,7 @@ public class Registry {
                 .col("btn_theme", "Themes button (bottom)", 0x3D5AFE)
                 .col("btn_lang", "Language button (bottom)", 0x3D5AFE)
                 .col("btn_quit", "Close button (top right)", 0xFFFFFF));
-        menuSky.note = "The background behind the title screen. Gradient is the normal blue and white look; pick your own three colors to change it. Swirl uses the same three colors in a moving swirl, Nebula is a glowing cloud in the one color you pick, and \"My picture / GIF\" uses your own .png, .jpg or animated .gif (videos like .mp4 cannot be played, turn them into a .gif first). Speed and brightness work for every style. Space, Ocean sunset and Night city are ready-made animated scenes (their colors are built in).";
+        menuSky.note = "The background behind the title screen. Gradient is the normal blue and white look; pick your own three colors to change it. Swirl uses the same three colors in a moving swirl, Nebula is a glowing cloud in the one color you pick, and \"My picture / GIF\" uses your own .png, .jpg or animated .gif (videos like .mp4 cannot be played, turn them into a .gif first). Speed and brightness work for every style. Space and Ocean sunset are ready-made animated scenes (their colors are built in). Midnight is a calm dark blue night sky.";
         gameSky = mod(new Module("gamesky", "Game Sky", "Visual", true)
                 .cycle("theme", "Sky style", new String[]{"Swirl (my 3 colors)", "Nebula", "My picture / GIF", "Gradient (my 3 colors)", "One color (my sky color)"}, 3)
                 .action("choose", "My picture or GIF (.png .jpg .gif)", "Choose...", new Runnable() {

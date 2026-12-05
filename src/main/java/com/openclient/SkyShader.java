@@ -196,11 +196,11 @@ public final class SkyShader {
           + "  gl_FragColor = vec4(col, 1.0);\n"
           + "}\n";
 
-    /** Title screen "Night city": a skyline at night with a moon, stars and windows that turn on and off. */
+    /** Title screen "Midnight": a calm dark blue night sky (the top of a night city sky, all the way down). */
     private static final String FRAG_CITY = COMMON
           + "uniform vec2 res;\n"
           + "void main(){\n"
-          + "  vec2 g = gl_FragCoord.xy / res; float asp = res.x / res.y; vec2 p = vec2(g.x * asp, g.y);\n"
+          + "  vec2 g = vec2(gl_FragCoord.x / res.x, (res.y - 0.5) / res.y); float asp = res.x / res.y; vec2 p = vec2(g.x * asp, g.y);\n"
           + "  float t = time;\n"
           + "  vec3 col = mix(vec3(0.20, 0.09, 0.30), vec3(0.015, 0.02, 0.07), smoothstep(0.1, 0.9, g.y));\n"
           + "  vec2 sp = p * 90.0; vec2 sid = floor(sp); float sh = hash(sid);\n"
@@ -306,7 +306,7 @@ public final class SkyShader {
     public static int skyColor(Module m, String key) {
         if (m == Registry.menuSky && m.opt("theme") != null && m.getI("theme") >= 4) {      // the built-in animated themes: colors for the little preview
             int th = m.getI("theme");
-            int[] c = th == 4 ? new int[]{0x05040F, 0x4A1270, 0x1A3A90} : th == 5 ? new int[]{0xFF9E66, 0x2A4794, 0x082142} : new int[]{0x331748, 0x0B0D20, 0xFFCC6B};
+            int[] c = th == 4 ? new int[]{0x05040F, 0x4A1270, 0x1A3A90} : th == 5 ? new int[]{0xFF9E66, 0x2A4794, 0x082142} : new int[]{0x05060F, 0x070A1A, 0x0B0D20};
             return 0xFF000000 | c[key.equals("c0") ? 0 : key.equals("c1") ? 1 : 2];
         }
         if (m == Registry.gameSky && m.opt("solid") != null && m.getI("theme") == 4) {      // One color: the top a bit darker
@@ -437,7 +437,7 @@ public final class SkyShader {
 
     private static Framebuffer half;
 
-    /** Space / Ocean / Night city, drawn at half size and stretched (4x less work for the graphics card, still sharp enough). */
+    /** Space / Ocean / Midnight, drawn at half size and stretched (4x less work for the graphics card, still sharp enough). */
     /** Before drawing into a small picture for the preview: plain matrix and no clipping (the menu clips the preview box). */
     private static boolean beginOff(float[] dst) {
         if (dst == null) return false;

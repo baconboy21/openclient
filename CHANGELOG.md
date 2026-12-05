@@ -17,7 +17,7 @@ A free, open source PvP client for Minecraft 1.8.9 (Forge).
 
 - **Auto Save Modules:** every change is saved right away.
 
-- **Title screen backgrounds:** gradient, swirl, nebula, your own picture or GIF, and three animated scenes (Space, Ocean sunset, Night city).
+- **Title screen backgrounds:** gradient, swirl, nebula, your own picture or GIF, and animated scenes (Space and Ocean sunset) and the calm Midnight sky.
 
 - No account, no tracking and no server of its own. Nothing about you is collected.
 
@@ -96,6 +96,12 @@ A free, open source PvP client for Minecraft 1.8.9 (Forge).
 - Got OptiFine? OpenClient sets it up for the most FPS by itself the first time (your render distance stays the same). Memory Saver and Raw Input Mouse are now on by default.
 
 - **Crash Reports:** if the game crashed, the title screen lets you copy the crash report to paste in the OpenClient Discord. Nothing is ever sent by itself.
+
+- **Title screen:** the OPENCLIENT title is now above the buttons.
+
+- **Menu Background:** Night city is gone. Midnight (a calm dark blue night sky) takes its place.
+
+- **Block Counter:** a HUD piece with how many blocks you have left and the block's own picture (your texture pack's too). Count the block in your hand, only wool, or every block.
 
 ### A tidier mod menu
 - Mods that change the same thing are now one card, with a section and its own switch for each part. Your settings stay the same.

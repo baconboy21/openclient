@@ -24,7 +24,7 @@ import java.io.IOException;
 
 /**
  * OpenClient's title screen: a soft blue and white gradient (Menu Background), the buttons in the middle,
- * your character on the right. No logos. Your character walks in when the game starts; click to skip it.
+ * your character on the right, with the OPENCLIENT title above the buttons. Your character walks in when the game starts; click to skip it.
  */
 public class OpenMainMenu extends GuiScreen {
     // your skin (loaded once, kept between visits to the menu)
@@ -452,6 +452,8 @@ public class OpenMainMenu extends GuiScreen {
             drawTopRight(mouseX, mouseY);
             drawDiscord(mouseX, mouseY);
             drawBottomBar(mouseX, mouseY);
+            UIFont title = UIFont.get(18);                // the OPENCLIENT title above the buttons
+            title.drawCentered("OPENCLIENT", width / 2f, topY() - 44, 0xFFFFFFFF, true);
             UIFont tiny = UIFont.get(7, false);
             String ver = "OpenClient " + OpenClient.VERSION + "  |  Minecraft 1.8.9";
             tiny.draw(ver, 8, height - tiny.height() - 6, Theme.dark ? 0xAAFFFFFF : 0xCC24345C, false);

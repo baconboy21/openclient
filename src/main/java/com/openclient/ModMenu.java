@@ -2133,7 +2133,7 @@ public class ModMenu extends GuiScreen {
             {"b", "Copy Chat: right-click a chat message to copy it (Shift copies the color codes too)."},
             {"b", "Screenshots: see, copy and delete your screenshots without leaving the game. Click the Screenshots card (or Screenshots in the sidebar); the gear in the top right has the settings."},
             {"b", "Photo Mode: F6 hides the HUD, hand and name tags; F7 takes a clean screenshot in one press."},
-            {"b", "Three animated title screens: Space, Ocean sunset and Night city."},
+            {"b", "Animated title screens: Space and Ocean sunset, plus the calm Midnight sky."},
             {"b", "Pause Menu UI: a clean pause menu in two styles (a side bar that keeps the game visible, or a small card) with Back to game, quick buttons for Mods, Edit HUD, Screenshots and Profiles, Options and Disconnect. Change its size, how dark the game gets, and turn each part on or off. Turn it off for Minecraft's own, or hold Shift while pressing Esc."},
             {"b", "Combo Sound: a sound for every hit in your combo, higher each time. Use your own .ogg / .wav if you like."},
             {"b", "W-Tap Trainer: shows if you reset your sprint between hits, and how many were good."},
@@ -2161,7 +2161,10 @@ public class ModMenu extends GuiScreen {
             {"b", "Mods that change the same thing are now one card, with a section and its own switch for each part. Your settings stay the same."},
             {"b", "Chat Settings, Game Sounds, Screenshots, Third Person (F5), Hand View, Hypixel Auto, Sky and World, Hits, Hide Popups, Toggle Sprint / Sneak, Name and Rank, Discord and Accessibility."},
             {"b", "PvP Looks and Low Fire have their own cards again (Hand View is now Item Position and Hand Switch)."},
-            {"b", "New icons: Low Fire has a Minecraft-style fire icon and PvP Looks has a pixel sword icon."}};
+            {"b", "New icons: Low Fire has a Minecraft-style fire icon and PvP Looks has a pixel sword icon."},
+            {"b", "Title screen: the OPENCLIENT title is now above the buttons."},
+            {"b", "Menu Background: Night city is gone. Midnight (a calm dark blue night sky) takes its place."},
+            {"b", "Block Counter (new HUD piece): how many blocks you have left, with the block's own picture (your texture pack's too). Count the block in your hand, only wool, or every block."}};
 
     /** The OpenClient Discord server (opens in your browser when you click it in Credits). */
     static final String DISCORD_URL = "https://discord.gg/uQzRFDnJmD";

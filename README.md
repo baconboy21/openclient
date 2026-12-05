@@ -3,6 +3,8 @@
 A free, open source PvP client for **Minecraft 1.8.9** (Forge), made for Hypixel Bedwars.
 White and blue, sharp Minecraft font, no account and no server.
 
+**Playing on 1.21.11?** There is a Fabric version too: see the [`1.21.11`](1.21.11) folder (it has every mod from 1.8.9, plus a DonutSMP tab).
+
 ## Discord
 
 Join the OpenClient Discord for help, updates and to share your setups: **[discord.gg/uQzRFDnJmD](https://discord.gg/uQzRFDnJmD)**
@@ -23,7 +25,7 @@ and put it in the same `mods` folder. OpenClient sees it and sets OptiFine up fo
 ## What's inside
 
 - **Mod menu:** sidebar, categories, search and big mod cards. Mods that change the same thing are grouped into one card with a section for each part.
-- **HUD:** FPS, CPS, keystrokes, coords, armor (flashes when almost broken), potions, ping, combo, reach, target HUD, scoreboard editor, Session Stats, W-Tap Trainer, Mouse Trail and more. Drag them anywhere with *Edit HUD*.
+- **HUD:** FPS, CPS, keystrokes, coords, armor (flashes when almost broken), potions, ping, combo, reach, target HUD, scoreboard editor, Session Stats, W-Tap Trainer, Mouse Trail, Block Counter and more. Drag them anywhere with *Edit HUD*.
 - **Hypixel and Bed Wars:** Stats Overlay (star, FKDR, WLR, finals and wins of everyone in your game, with your own API key), Bed Wars stars and ping numbers in the tab list, upgrades and traps, resources, height limit, Duels Opponent, SkyWars Overlay, Bridge Goals, Auto GG and gl, Auto /who and a daily Quest Reminder.
 - **PvP:** toggle sprint and sneak, zoom, free look, smooth third person, crosshair in F5, FOV changer, hit color, hit particles, hitboxes, 1.7 animations, Item Position, PvP Looks, Low Fire and Hotbar Numbers.
 - **Sounds:** kill sounds, combo sound, respawn beep and a sound mixer (footsteps, hits, explosions and more), with your own `.ogg` or `.wav` files if you want.
@@ -31,7 +33,7 @@ and put it in the same `mods` folder. OpenClient sees it and sets OptiFine up fo
 - **Screenshots:** an in-game gallery, auto-copy to paste straight into Discord, Photo Mode and 2K / 4K screenshots.
 - **Pause Menu UI:** a clean side bar or card pause menu, with its size and every part adjustable.
 - **Performance:** Performance Boost, Memory Saver, background FPS limit, raw input mouse, FPS settings, FPS Benchmark and Borderless Window.
-- **Looks:** Light or Dark theme, any accent color, animated title screens (Space, Ocean sunset, Night city) or your own picture or GIF, a custom game sky, Simple F3, Colorblind Mode and Reduce Motion.
+- **Looks:** Light or Dark theme, any accent color, animated title screens (Space, Ocean sunset, Midnight) or your own picture or GIF, a custom game sky, Simple F3, Colorblind Mode and Reduce Motion.
 - **Cosmetics (only you see them):** 45 Minecraft capes built in, your own cape, wings, skin changer, emotes and custom 3D models.
 - **Christmas Mode:** snow, snowy buttons, a Santa hat and a festive pause menu every December.
 - **Also:** Keybinds page that shows which keys are free, profiles you can share as a code or file, Discord status and voice overlay, and crash reports you can copy to ask for help.

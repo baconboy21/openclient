@@ -1,0 +1,364 @@
+package com.openclient;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.openclient.compat.Keyboard;
+import com.openclient.compat.Minecraft;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
+
+/** OpenClient for Minecraft 1.21.11 (Fabric). Starts everything up and runs the things that happen every tick. */
+public class OpenClient implements ClientModInitializer {
+    public static final String VERSION = "2.0";
+    /** Your Discord invite link. Leave it empty and every Discord button stays hidden. */
+    public static final String DISCORD = "https://discord.gg/uQzRFDnJmD";
+    public static long sessionStart = System.currentTimeMillis();
+    public static boolean sneakToggled = false;
+    public static boolean hitColorOk = false;
+    public static volatile boolean openMenuNext = false;
+
+    private static KeyMapping menuKey;
+    private boolean menuWasDown = false;
+
+    // zoom
+    public static boolean zoomHeld = false;
+    public static float zoomScroll = 1f;
+    /** How zoomed in we are right now (1 = not at all). Smooth Zoom glides this toward the target. */
+    public static float zoomNow = 1f;
+    private static long zoomFrame = 0L;
+
+    // things we change and put back
+    private boolean fbActive = false, fovActive = false;
+    private double savedGamma;
+    private int savedFov;
+    private boolean sneakWasDown = false;
+    private int lastHurt = 0;
+    private Object lastLevel;
+
+    private static OpenClient INSTANCE;
+
+    @Override
+    public void onInitializeClient() {
+        INSTANCE = this;
+        Settings.load();
+        if (Settings.fresh) PresetStore.applyBuiltInDefault();   // the very first start: the built-in default profile
+        Theme.refresh();
+        Ui.refreshAccent();
+        Registry.init();
+        DiscordRpc.start();          // Discord Status (always on; never shows the server)
+
+        KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("openclient", "openclient"));
+        menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("Open OpenClient menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, cat));
+
+        // our HUD pieces are drawn just under the chat
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("openclient", "hud"),
+                (g, t) -> Hud.renderAll(g));
+        // Hotbar Numbers and the Disable Hotbar Scrolling marks go on top of the hotbar
+        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath("openclient", "hotbar"), (g, t) -> {
+            com.openclient.compat.Gfx.begin(g);
+            try { GameEvents.drawHotbar(g.guiWidth(), g.guiHeight()); } finally { com.openclient.compat.Gfx.end(); }
+        });
+
+        // every hit you land: Combo Counter, Reach Display, Combo Sound, W-Tap Trainer
+        net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            if (world.isClientSide() && player == Minecraft.real().player && entity instanceof net.minecraft.world.entity.LivingEntity) onAttack(entity);
+            return net.minecraft.world.InteractionResult.PASS;
+        });
+
+        // our own scoreboard replaces Minecraft's while it is on
+        // Ghost Module: the little floating ghost
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
+            try { GhostFloat.render(ctx); } catch (Throwable ignored) {}
+            try { GlowRain.render(ctx); } catch (Throwable ignored) {}
+        });
+        // Wings: an extra layer on the player picture
+        // DonutSMP tab: Shulker Preview, Inventory Search, Auction House Helper, Combat Timer, TPA Alert
+        net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback.EVENT.register(data ->
+                data instanceof QolExtra.ShulkerTip t ? new QolExtra.ShulkerTipDraw(t) : null);
+        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, ctx, flag, lines) -> {
+            try { DonutMods.tooltip(stack, lines); } catch (Throwable ignored) {}
+        });
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
+            try { DonutMods.onGameMessage(msg, overlay); } catch (Throwable ignored) {}
+        });
+        net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if (level.isClientSide()) { try { DonutMods.onAttack(entity); } catch (Throwable ignored) {} }
+            return net.minecraft.world.InteractionResult.PASS;
+        });
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            try { QolExtra.afterInit(screen); } catch (Throwable ignored) {}
+            try { QolHold.chatInit(screen); } catch (Throwable ignored) {}
+            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.beforeRender(screen).register((sc, g, mx, my, d) -> {
+                try { QolExtra.beforeRender(sc); } catch (Throwable ignored) {}
+            });
+            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((sc, g, mx, my, d) -> {
+                try { QolExtra.afterRender(sc, g); } catch (Throwable ignored) {}
+            });
+            net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.beforeMouseClick(screen).register((sc, e) -> {
+                try { QolExtra.click(sc, e.x(), e.y()); } catch (Throwable ignored) {}
+            });
+        });
+        // Custom 3D Model on the title screen
+        net.fabricmc.fabric.api.client.rendering.v1.SpecialGuiElementRegistry.register(ctx -> new CustomModel.MenuRenderer(ctx.vertexConsumers()));
+        net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
+            if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer) { helper.register(new Wings(renderer)); helper.register(new Hats(renderer)); }
+        });
+        HudElementRegistry.replaceElement(VanillaHudElements.BOSS_BAR, old -> (g, t) -> {
+            if (!ViewMods.hideBossBar()) old.render(g, t);       // Hide Boss Bar
+        });
+        HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, old -> (g, t) -> {
+            boolean donut = DonutMods.onDonut() && Registry.donutBoard != null && Registry.donutBoard.isOn();
+            boolean ours = donut || (Registry.scoreboard != null && Registry.scoreboard.isOn());
+            if (!ours) old.render(g, t);                          // Minecraft's own scoreboard only when neither of ours is drawn
+        });
+        // Stats Overlay: in Bed Wars our player list replaces Minecraft's tab list
+        HudElementRegistry.replaceElement(VanillaHudElements.PLAYER_LIST, old -> (g, t) -> {
+            boolean hide = false;
+            try { hide = StatsOverlay.hidesTab(com.openclient.compat.Minecraft.getMinecraft()); } catch (Throwable ignored) {}
+            if (!hide) old.render(g, t);
+        });
+
+        // Custom Crosshair
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, old -> (g, t) -> {
+            boolean f5 = !Minecraft.real().options.getCameraType().isFirstPerson();
+            boolean f5Cross = Registry.f5Cross != null && Registry.f5Cross.isOn() && Minecraft.real().screen == null;
+            if (Registry.crosshair == null || !Registry.crosshair.isOn()) {
+                if (f5 && f5Cross) {     // Crosshair in F5: Minecraft's own one, also in third person
+                    g.blitSprite(net.minecraft.client.renderer.RenderPipelines.CROSSHAIR, Identifier.withDefaultNamespace("hud/crosshair"), g.guiWidth() / 2 - 7, g.guiHeight() / 2 - 7, 15, 15);
+                } else old.render(g, t);
+                return;
+            }
+            if (f5 && !f5Cross) return;
+            com.openclient.compat.Gfx.begin(g);
+            try {
+                Crosshair.draw(Registry.crosshair, g.guiWidth() / 2f, g.guiHeight() / 2f);
+            } finally {
+                com.openclient.compat.Gfx.end();
+            }
+        });
+
+        // /openclient (or /oc) opens the menu (handled on your PC only, never sent to the server)
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> {
+            dispatcher.register(ClientCommandManager.literal("openclient").executes(c -> { openMenuNext = true; return 1; }));
+            dispatcher.register(ClientCommandManager.literal("oc").executes(c -> { openMenuNext = true; return 1; })
+                    .then(ClientCommandManager.literal("coords").executes(c -> { Waypoints.copyCoords(); return 1; })));
+            dispatcher.register(ClientCommandManager.literal("emote")
+                    .then(ClientCommandManager.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(c -> {
+                        if (!Registry.emotes.isOn()) return 0;
+                        Emotes.reloadUser();
+                        String n = Emotes.find(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name"));
+                        if (n != null) Emotes.playMine(n);
+                        return 1;
+                    })));
+        });
+
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> onTick());
+
+        // a Mods button on Minecraft's own pause menu and title screen (Shift + Esc, or with Pause Menu UI off)
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            if (screen.getClass() != net.minecraft.client.gui.screens.PauseScreen.class
+                    && screen.getClass() != net.minecraft.client.gui.screens.TitleScreen.class) return;
+            net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(screen).add(
+                    net.minecraft.client.gui.components.Button.builder(net.minecraft.network.chat.Component.literal("Mods"),
+                            b -> client.setScreen(new ModMenu())).bounds(w / 2 - 102, h - 28, 204, 20).build());
+        });
+    }
+
+    /** The game's key picked for "Open OpenClient menu", as an old (1.8.9) key number, or 0. */
+    private static int menuKeyCode() {
+        InputConstants.Key k = ((com.openclient.mixin.KeyMappingAccess) menuKey).oc$key();
+        if (k == null || k.getType() != InputConstants.Type.KEYSYM) return 0;
+        return Keyboard.fromGlfw(k.getValue());
+    }
+
+    // ---------------- every game tick ----------------
+    private void onTick() {
+        Minecraft mc = Minecraft.getMinecraft();
+        mc.refresh();
+        net.minecraft.client.Minecraft real = Minecraft.real();
+        Settings.autoSaveTick();
+
+        // open the menu: Right Shift (checked two ways so servers/other mods can't swallow it) or /openclient
+        int mk = menuKeyCode();
+        boolean menuDown = mk > 0 && Keyboard.isKeyDown(mk);
+        boolean menuPressed = menuKey.consumeClick() || (menuDown && !menuWasDown);
+        while (menuKey.consumeClick()) { /* empty the queue */ }
+        menuWasDown = menuDown;
+        if ((menuPressed || openMenuNext) && real.screen == null) {
+            openMenuNext = false;
+            mc.displayGuiScreen(new ModMenu());
+        }
+        if (real.level != lastLevel) {               // joined (or left) a world
+            if (real.level != null) GameEvents.joinedAt = System.currentTimeMillis();
+            lastLevel = real.level;
+        }
+        if (real.player == null || real.level == null) return;
+        net.minecraft.client.Options gs = real.options;
+
+        // ----- toggle sneak -----
+        int sneakKey = keyOf(gs.keyShift);
+        if (Registry.toggleSneak.isOn() && real.screen == null && sneakKey != 0) {
+            boolean down = Keys.down(sneakKey);
+            if (down && !sneakWasDown) sneakToggled = !sneakToggled;
+            sneakWasDown = down;
+            gs.keyShift.setDown(sneakToggled || down);
+        } else if (sneakToggled) {
+            sneakToggled = false;
+            gs.keyShift.setDown(false);
+        }
+
+        // ----- toggle sprint -----
+        int sprintKey = keyOf(gs.keySprint);
+        if (Registry.toggleSprint.isOn() && real.screen == null) {
+            boolean physical = sprintKey != 0 && Keys.down(sprintKey);
+            gs.keySprint.setDown(physical || (gs.keyUp.isDown() && !real.player.isShiftKeyDown()));
+        }
+
+        // ----- zoom -----
+        zoomHeld = Registry.zoom.isOn() && real.screen == null && Keys.down(Registry.zoom.getI("key"));
+        if (!zoomHeld) zoomScroll = 1f;
+
+        // ----- break block progress -----
+        Elements2.breakProgress = gs.keyAttack.isDown() && real.screen == null ? Elements2.readBreak(mc) : 0f;
+        Elements2.trackBreak(mc);
+
+        // ----- fullbright -----
+        if (Registry.fullbright.isOn()) {
+            if (!fbActive) { savedGamma = gs.gamma().get(); fbActive = true; }
+            ((com.openclient.mixin.OptionInstanceAccess) (Object) gs.gamma()).oc$setValue(100.0);
+        } else if (fbActive) {
+            ((com.openclient.mixin.OptionInstanceAccess) (Object) gs.gamma()).oc$setValue(savedGamma);
+            fbActive = false;
+        }
+
+        // ----- FOV changer -----
+        if (Registry.fov.isOn()) {
+            if (!fovActive) { savedFov = gs.fov().get(); fovActive = true; }
+            int want = Math.max(30, Math.min(110, Math.round(Registry.fov.getF("fov"))));
+            if (gs.fov().get() != want) gs.fov().set(want);
+        } else if (fovActive) {
+            gs.fov().set(savedFov);
+            fovActive = false;
+        }
+
+        // ----- small quality-of-life mods -----
+        QolMods.tick();
+        ViewMods.tick();
+        VisualMods.tick();
+        LooksMods.tick();
+        Weather.tick();
+        Waypoints.tick();
+        GameEvents.tick();
+        Extras.tick();
+        MiscMods.tick();
+        try { QolExtra.tick(); DonutMods.tick(); QolHold.tick(); } catch (Throwable ignored) {}
+        Emotes.tick();
+        if (Keys.pressed("emote", Registry.emotes.getI("emotekey")) && real.screen == null && Registry.emotes.isOn() && Registry.emotes.getB("wheel")) mc.displayGuiScreen(new EmoteScreen());
+        CooldownHud.tick(mc);
+        try { Bedwars.tickTab(mc); } catch (Throwable ignored) {}
+        if (Registry.resourceHud != null && Registry.resourceHud.isOn()) ResourceHud.tick(mc);
+
+        // ----- animated cape -----
+        Capes.tick();
+
+        // ----- combo reset when you get hit -----
+        int hurt = real.player.hurtTime;
+        if (hurt > lastHurt && hurt > 0) Elements.combo = 0;
+        lastHurt = hurt;
+        if (Elements.combo > 0 && System.currentTimeMillis() - Elements.lastHit > 3000L) Elements.combo = 0;
+    }
+
+    /** Fullbright goes above the normal brightness limit; Minecraft must never save that, so the real value is put back while it saves. */
+    public static void beforeOptionsSave() {
+        OpenClient oc = INSTANCE;
+        if (oc != null && oc.fbActive) ((com.openclient.mixin.OptionInstanceAccess) (Object) Minecraft.real().options.gamma()).oc$setValue(oc.savedGamma);
+    }
+
+    public static void afterOptionsSave() {
+        OpenClient oc = INSTANCE;
+        if (oc != null && oc.fbActive) ((com.openclient.mixin.OptionInstanceAccess) (Object) Minecraft.real().options.gamma()).oc$setValue(100.0);
+    }
+
+    // ---------------- our own screens instead of Minecraft's ----------------
+    /** Called every time Minecraft opens a screen: gives back the screen to really open. */
+    public static net.minecraft.client.gui.screens.Screen swapScreen(net.minecraft.client.gui.screens.Screen s) {
+        try {
+            // nothing to show and no world: Minecraft would make its own title screen right after this, so ours goes there instead
+            if (s == null && Minecraft.real().level == null) return new OpenMainMenu();
+            if (s != null && s.getClass() == net.minecraft.client.gui.screens.TitleScreen.class) return new OpenMainMenu();
+            if (s != null && s.getClass() == net.minecraft.client.gui.screens.PauseScreen.class
+                    && ((net.minecraft.client.gui.screens.PauseScreen) s).showsPauseMenu()) {
+                if (PauseScreen.vanillaOnce) { PauseScreen.vanillaOnce = false; return s; }          // Minecraft's own one, once
+                if (Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT)) return s;   // Shift + Esc: Minecraft's own menu
+                if (Registry.pauseMenu != null && Registry.pauseMenu.isOn()) return new PauseScreen();
+            }
+        } catch (Throwable t) {
+            System.out.println("[OpenClient] could not open our screen: " + t);
+        }
+        return s;
+    }
+
+    private static void onAttack(net.minecraft.world.entity.Entity target) {
+        Elements.combo++;
+        Elements.lastHit = System.currentTimeMillis();
+        GameEvents.onHit();
+        net.minecraft.client.player.LocalPlayer p = Minecraft.real().player;
+        net.minecraft.world.phys.HitResult hr = Minecraft.real().hitResult;
+        if (p != null && hr != null && hr.getType() == net.minecraft.world.phys.HitResult.Type.ENTITY)
+            Elements.reach = hr.getLocation().distanceTo(p.getEyePosition(1.0F));
+    }
+
+    /** A game key as an old (1.8.9) key number: keyboard keys as before, mouse buttons as -100, -99... (0 = none). */
+    public static boolean isMenuKey(KeyMapping km) { return km == menuKey; }
+
+    public static int keyOf(KeyMapping km) {
+        InputConstants.Key k = ((com.openclient.mixin.KeyMappingAccess) km).oc$key();
+        if (k == null) return 0;
+        if (k.getType() == InputConstants.Type.MOUSE) return k.getValue() - 100;
+        if (k.getType() == InputConstants.Type.KEYSYM) return Keyboard.fromGlfw(k.getValue());
+        return 0;
+    }
+
+    // ---------------- zoom (called by the FOV mixin every frame) ----------------
+    /** Changes the field of view: zoom, and "no FOV change while sprinting". */
+    public static float fov(float fov) {
+        Module z = Registry.zoom;
+        if (z == null) return fov;
+        float target = zoomHeld ? Math.max(1f, z.getF("amount") * zoomScroll) : 1f;
+        if (z.getB("smooth")) {
+            long now = System.nanoTime();
+            float dt = zoomFrame == 0L ? 0f : Math.min(0.1f, (now - zoomFrame) / 1e9f);
+            zoomFrame = now;
+            float k = 1f - (float) Math.exp(-z.getF("speed") * dt);
+            zoomNow += (target - zoomNow) * k;
+            if (Math.abs(zoomNow - target) < 0.002f) zoomNow = target;
+        } else {
+            zoomNow = target;
+            zoomFrame = 0L;
+        }
+        return fov / zoomNow;
+    }
+
+    /** While zooming, the mouse wheel zooms in and out (instead of changing your hotbar slot). True = used up. */
+    public static boolean zoomScrolled(double dwheel) {
+        if (!zoomHeld || dwheel == 0 || !Registry.zoom.getB("scroll")) return false;
+        float amount = Math.max(1f, Registry.zoom.getF("amount"));
+        float next = zoomScroll * (dwheel > 0 ? 1.25f : 0.8f);
+        zoomScroll = Math.max(1.1f / amount, Math.min(50f / amount, next));
+        return true;
+    }
+
+    // ---------------- capes (see Capes) ----------------
+    public static void chooseCape() { Capes.chooseCape(); }
+    public static void chooseAnimCape() { Capes.chooseAnimCape(); }
+    public static void removeCape() { Capes.removeCape(); }
+    public static void applyCapeFile(java.io.File f) { Capes.applyCapeFile(f); }
+    public static void showRealCape(com.openclient.compat.ResourceLocation tex) { Capes.showRealCape(tex); }
+}

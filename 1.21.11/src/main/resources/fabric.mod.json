@@ -1,0 +1,23 @@
+{
+	"schemaVersion": 1,
+	"id": "openclient",
+	"version": "${version}",
+	"name": "OpenClient",
+	"description": "A free, open source PvP client for Minecraft. No account, no server, no tracking.",
+	"authors": ["baconboy21"],
+	"contact": {
+		"sources": "https://github.com/baconboy21/openclient"
+	},
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["com.openclient.OpenClient"]
+	},
+	"mixins": ["openclient.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.18.1",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

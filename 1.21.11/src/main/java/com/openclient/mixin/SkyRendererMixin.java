@@ -1,0 +1,29 @@
+package com.openclient.mixin;
+
+import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.SkyRenderer;
+import net.minecraft.client.renderer.state.SkyRenderState;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Game Sky: our sky is drawn instead of Minecraft's, like in the 1.8.9 client. */
+@Mixin(SkyRenderer.class)
+public abstract class SkyRendererMixin {
+    @Inject(method = "renderSkyDisc(I)V", at = @At("HEAD"), cancellable = true)
+    private void oc$sky(int color, CallbackInfo ci) {
+        if (com.openclient.GameSky.draw()) ci.cancel();
+    }
+
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/multiplayer/ClientLevel;FLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/state/SkyRenderState;)V", at = @At("TAIL"))
+    private void oc$extras(ClientLevel lv, float pt, Camera cam, SkyRenderState st, CallbackInfo ci) {
+        try {
+            if (!com.openclient.GameSky.active()) return;
+            st.starBrightness = 0f;                           // our own stars instead
+            st.sunriseAndSunsetColor = 0;                     // no orange sunrise over our colors
+            if (!com.openclient.Registry.gameSky.getB("sun")) st.rainBrightness = 0f;   // hides the sun and moon
+        } catch (Throwable ignored) {}
+    }
+}
