@@ -78,7 +78,7 @@ public class Registry {
         });
         sec(smoothF5, "SMOOTH CAMERA"); sec(f5Cross, "CROSSHAIR IN F5");
         gF5 = group("g_f5", "Third Person (F5)", "Mechanic", "", smoothF5, skipFront, f5Cross);
-        gHand = group("g_hand", "Hand View", "Visual", "", itemPos, pvpLooks, lowFire, handSwitch);
+        gHand = group("g_hand", "Hand View", "Visual", "", itemPos, handSwitch);
         gHypixel = group("g_hypixel", "Hypixel Auto", "Server", "", autoGg, autoWho, questReminder);
         sec(timeChanger, "TIME OF DAY"); sec(fog, "FOG COLOR");
         gSky = group("g_sky", "Sky and World", "Visual", "", gameSky, timeChanger, fog, weather);
@@ -123,7 +123,6 @@ public class Registry {
         hud(new Elements.Keystrokes());
         hud(new Elements.Armor());
         hud(new Elements.Potions());
-        hud(new Elements.ItemCounter());
         hud(new Elements.ComboHud());
         hud(new Elements.ReachHud());
         hud(new Elements.Ping());

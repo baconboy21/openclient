@@ -2159,7 +2159,9 @@ public class ModMenu extends GuiScreen {
             {"b", "Crash Reports: if the game crashed, the title screen lets you copy the crash report to paste in the OpenClient Discord. Nothing is ever sent by itself."},
             {"h", "A tidier mod menu"},
             {"b", "Mods that change the same thing are now one card, with a section and its own switch for each part. Your settings stay the same."},
-            {"b", "Chat Settings, Game Sounds, Screenshots, Third Person (F5), Hand View, Hypixel Auto, Sky and World, Hits, Hide Popups, Toggle Sprint / Sneak, Name and Rank, Discord and Accessibility."}};
+            {"b", "Chat Settings, Game Sounds, Screenshots, Third Person (F5), Hand View, Hypixel Auto, Sky and World, Hits, Hide Popups, Toggle Sprint / Sneak, Name and Rank, Discord and Accessibility."},
+            {"b", "PvP Looks and Low Fire have their own cards again (Hand View is now Item Position and Hand Switch)."},
+            {"b", "New icons: Low Fire has a Minecraft-style fire icon and PvP Looks has a pixel sword icon."}};
 
     /** The OpenClient Discord server (opens in your browser when you click it in Credits). */
     static final String DISCORD_URL = "https://discord.gg/uQzRFDnJmD";

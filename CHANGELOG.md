@@ -102,6 +102,10 @@ A free, open source PvP client for Minecraft 1.8.9 (Forge).
 
 - Chat Settings, Game Sounds, Screenshots, Third Person (F5), Hand View, Hypixel Auto, Sky and World, Hits, Hide Popups, Toggle Sprint / Sneak, Name and Rank, Discord and Accessibility.
 
+- **PvP Looks and Low Fire:** have their own cards again (Hand View is now Item Position and Hand Switch).
+
+- **New icons:** Low Fire has a Minecraft-style fire icon and PvP Looks has a pixel sword icon.
+
 ### Other
 - Discord status, and a voice overlay with an easy setup screen.
 

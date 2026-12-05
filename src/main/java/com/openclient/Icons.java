@@ -9,7 +9,7 @@ import org.lwjgl.opengl.GL11;
 import java.util.HashMap;
 import java.util.Map;
 
-/** The little pictures on the mod cards. All of them live in one image (icons.png, 8 x 8 cells of 64 px). */
+/** The little pictures on the mod cards. All of them live in one image (icons.png, 8 cells across, 64 px each). */
 public final class Icons {
     public static final ResourceLocation ATLAS = new ResourceLocation("openclient", "textures/gui/icons.png");
     private static final String[] NAMES = {"cube", "list", "gauge", "mouse", "compass", "wifi", "chip", "hourglass", "sun", "bolt",
@@ -17,7 +17,8 @@ public final class Icons {
             "magnifier", "eye", "angle", "bulb", "dashedcube", "moon", "cloud", "crosshair", "tag", "cape", "drop", "cubeoutline",
             "ceiling", "gear", "sneak", "puzzle", "info", "bars", "grid", "shirt", "search", "close", "minus", "move",
             "reset", "back", "cursor", "play", "pause", "next", "prev", "music", "sword", "stickman",
-            "pencil", "user", "palette", "sparkle", "sliders", "doc", "heart", "forward"};
+            "pencil", "user", "palette", "sparkle", "sliders", "doc", "heart", "forward",
+            "fire", "pixelsword"};
     private static final Map<String, Integer> BY_NAME = new HashMap<String, Integer>();
     private static final Map<String, Integer> BY_MODULE = new HashMap<String, Integer>();
 
@@ -35,8 +36,8 @@ public final class Icons {
                 {"media", "music"}, {"discord", "chat"}, {"outline", "cubeoutline"}, {"heightlimit", "ceiling"},
                 {"capepresets", "cape"}, {"headless", "eye"}, {"skinchanger", "shirt"}, {"custommodel", "cube"}, {"menusky", "cloud"}, {"gamesky", "cloud"}, {"menufps", "gauge"}, {"hidearmor", "shield"}, {"cooldowns", "hourglass"}, {"motionblur", "arrows"}, {"colorsat", "drop"}, {"itemphysics", "cube"}, {"oldanim", "arrows"}, {"smoothf5", "arrows"}, {"celestialweather", "moon"}, {"tiktok", "play"}, {"wings", "cape"}, {"ghost", "eye"}, {"ranks", "cape"}, {"stars", "tag"}, {"smoothsneak", "arrows"}, {"fpsboost", "gauge"}, {"rawinput", "arrows"}, {"memsaver", "cube"}, {"hotbarlock", "gear"},
                 {"emotes", "stickman"}, {"perfboost", "bolt"}, {"discordrpc", "chat"}, {"unfocusedfps", "gauge"}, {"chattime", "clock"}, {"chat", "chat"}, {"hudborders", "layers"}, {"handswitch", "arrows"}, {"bossbar", "eye"}, {"statsoverlay", "bars"}, {"menupic", "palette"}, {"serverbtn", "play"},
-                {"autogg", "chat"}, {"chatcopy", "doc"}, {"killsound", "music"}, {"autowho", "search"}, {"sessionstats", "bars"}, {"hotbarnums", "list"}, {"photomode", "eye"}, {"lowfire", "drop"}, {"combosound", "music"}, {"wtap", "runner"}, {"pausemenu", "pause"}, {"simplef3", "info"}, {"skipfront", "eye"}, {"f5crosshair", "crosshair"}, {"questreminder", "doc"}, {"chatmacros", "keyboard"},
-                {"autocopy", "layers"}, {"benchmark", "gauge"}, {"soundmixer", "music"}, {"pvplooks", "sword"}, {"afkstatus", "hourglass"}, {"borderless", "move"},
+                {"autogg", "chat"}, {"chatcopy", "doc"}, {"killsound", "music"}, {"autowho", "search"}, {"sessionstats", "bars"}, {"hotbarnums", "list"}, {"photomode", "eye"}, {"lowfire", "fire"}, {"combosound", "music"}, {"wtap", "runner"}, {"pausemenu", "pause"}, {"simplef3", "info"}, {"skipfront", "eye"}, {"f5crosshair", "crosshair"}, {"questreminder", "doc"}, {"chatmacros", "keyboard"},
+                {"autocopy", "layers"}, {"benchmark", "gauge"}, {"soundmixer", "music"}, {"pvplooks", "pixelsword"}, {"afkstatus", "hourglass"}, {"borderless", "move"},
                 {"christmas", "sparkle"}, {"colorblind", "eye"}, {"reducemotion", "pause"}, {"mousetrail", "mouse"}, {"g_chat", "chat"}, {"g_sounds", "music"}, {"g_shots", "grid"}, {"g_f5", "eye"}, {"g_hand", "sword"}, {"g_hypixel", "tag"},
                 {"g_sky", "cloud"}, {"g_hits", "heart"}, {"g_popups", "eye"}, {"g_sprint", "runner"}, {"g_name", "tag"}, {"g_discord", "user"},
                 {"g_access", "bulb"}, {"hitparticles", "sparkle"}, {"respawnbeep", "music"}, {"crashreports", "doc"}, {"duelsstats", "sword"},
@@ -65,7 +66,7 @@ public final class Icons {
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
         GlStateManager.color(((argb >> 16) & 255) / 255f, ((argb >> 8) & 255) / 255f, (argb & 255) / 255f,
                 ((argb >>> 24) & 255) / 255f);
-        Gui.drawScaledCustomSizeModalRect(x, y, (idx % 8) * 64, (idx / 8) * 64, 64, 64, size, size, 512f, 512f);
+        Gui.drawScaledCustomSizeModalRect(x, y, (idx % 8) * 64, (idx / 8) * 64, 64, 64, size, size, 512f, 576f);
         GlStateManager.color(1f, 1f, 1f, 1f);
     }
 }
