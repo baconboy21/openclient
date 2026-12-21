@@ -2172,7 +2172,8 @@ public class ModMenu extends GuiScreen {
             {"b", "Stats Overlay: when it replaces the tab list it sits in the middle at the top, and FPS, CPS and Ping are shown centered right above it."},
             {"b", "Edit HUD: hold Alt to hide all guide lines and place things freely with no snapping."},
             {"b", "Server Button: the Play Hypixel button on the title screen is always there now."},
-            {"b", "Auto /who: on by default, so overlays like Cubelify get the player list without you typing /who."}};
+            {"b", "Auto /who: on by default, so overlays like Cubelify get the player list without you typing /who."},
+            {"b", "Hypixel API key: one key for everything. Put it in Stats Overlay or Name Tags and the other one (plus the Duels and SkyWars overlays) uses it too."}};
 
     /** The OpenClient Discord server (opens in your browser when you click it in Credits). */
     static final String DISCORD_URL = "https://discord.gg/uQzRFDnJmD";

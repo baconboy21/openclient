@@ -76,7 +76,7 @@ public class NameTags {
         NetworkPlayerInfo info = mc.getNetHandler() == null ? null : mc.getNetHandler().getPlayerInfo(p.getUniqueID());
         StringBuilder sb = new StringBuilder();
         if (m.getB("star") && !mineStar) {
-            int star = Bedwars.star(p.getUniqueID(), info, m.getS("apikey").trim());
+            int star = Bedwars.star(p.getUniqueID(), info, StatsOverlay.apiKey());
             if (star >= 0) sb.append(Bedwars.format(star)).append(' ');
         }
         sb.append(name);

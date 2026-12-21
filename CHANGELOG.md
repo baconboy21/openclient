@@ -119,6 +119,8 @@ A free, open source PvP client for Minecraft 1.8.9 (Forge).
 
 - **Auto /who:** On by default, so overlays like Cubelify get the player list without you typing /who.
 
+- **Hypixel API key:** One key for everything. Put it in Stats Overlay or Name Tags and the other one (plus the Duels and SkyWars overlays) uses it too.
+
 ### A tidier mod menu
 - Mods that change the same thing are now one card, with a section and its own switch for each part. Your settings stay the same.
 

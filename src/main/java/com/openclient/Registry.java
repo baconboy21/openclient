@@ -253,7 +253,7 @@ public class Registry {
                 .bool("keeprank", "Keep rank next to nickname", true)
                 .bool("star", "Show Bedwars star", true)
                 .bool("ping", "Show ping", true)
-                .text("apikey", "Hypixel API key (optional, for stars)", "")
+                .text("apikey", "Hypixel API key (shared with Stats Overlay, optional, for stars)", "")
                 .bool("bg", "Background", true)
                 .bool("shadow", "Text shadow", true)
                 .bool("under", "Score under name", false)

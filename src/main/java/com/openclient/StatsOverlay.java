@@ -61,7 +61,7 @@ public class StatsOverlay extends HudElement {
                 mc.displayGuiScreen(new HypixelKeyScreen(mc.currentScreen));
             }
         });
-        text("apikey", "Your Hypixel API key", "");
+        text("apikey", "Your Hypixel API key (Name Tags and the other overlays use it too)", "");
         bool("cping", "Ping column", true);
         bool("cwins", "Wins column", true);
         bool("cbeds", "Beds broken column", false);
@@ -176,9 +176,28 @@ public class StatsOverlay extends HudElement {
     }
 
     private String key() {
-        String k = getS("apikey").trim();
-        if (k.isEmpty() && Registry.nametags != null) k = Registry.nametags.getS("apikey").trim();   // older spot for the key
-        return k.replaceAll("[^0-9a-fA-F-]", "");
+        return shareKey().replaceAll("[^0-9a-fA-F-]", "");
+    }
+
+    private static String synced = null;   // the key both boxes had last time we looked
+
+    /**
+     * One Hypixel key for everything: the Stats Overlay box and the Name Tags box always hold the same key.
+     * Whichever box you typed in last wins, and the other one is filled in to match.
+     */
+    static String shareKey() {
+        Module s = Registry.statsOverlay, n = Registry.nametags;
+        String a = s == null ? "" : s.getS("apikey").trim();
+        String b = n == null ? "" : n.getS("apikey").trim();
+        if (a.equals(b)) { synced = a; return a; }
+        String use;
+        if (synced == null) use = a.isEmpty() ? b : a;          // first look after starting the game
+        else if (!b.equals(synced) && a.equals(synced)) use = b; // you changed the Name Tags box
+        else use = a;                                            // you changed the Stats Overlay box
+        if (s != null && !a.equals(use)) s.setOpt(s.opt("apikey"), use);
+        if (n != null && !b.equals(use)) n.setOpt(n.opt("apikey"), use);
+        synced = use;
+        return use;
     }
 
     // ---------------------------------------------------------------- drawing
