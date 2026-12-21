@@ -71,6 +71,8 @@ public class StatsOverlay extends HudElement {
         bool("pingcolors", "Color the ping (green good, red bad)", true);
         bool("pingms", "Add \"ms\" after the ping (tab list and the Ping column)", false);
         bool("lobbystars", "Bed Wars stars in the tab list in lobbies", true);
+        bool("center", "When it replaces the tab list, put it in the middle at the top (like the normal tab list)", true);
+        bool("tabinfo", "FPS, CPS and Ping in the middle, right above the tab list", true);
         section("SETTINGS");
         textOptions();
         bgOptions();
@@ -209,7 +211,7 @@ public class StatsOverlay extends HudElement {
                 UUID id = i.getGameProfile().getId();
                 if (id.version() == 2) continue;                                     // Hypixel's fake tab entries (NPCs)
                 Row r = new Row();
-                r.name = mc.ingameGUI.getTabList().getPlayerName(i);
+                r.name = mc.ingameGUI.getTabList().getPlayerName(i).trim();
                 r.ping = i.getResponseTime();
                 r.s = lookup(id, key);
                 rows.add(r);
@@ -396,7 +398,7 @@ public class StatsOverlay extends HudElement {
                 int reset = Integer.parseInt(c.getHeaderField("RateLimit-Reset"));
                 if (left <= 2) pauseUntil = System.currentTimeMillis() + Math.max(1, reset) * 1000L;
             } catch (Exception ignored) {}
-            if (code == 403) { problem = "your API key does not work (it may have run out)"; pauseUntil = System.currentTimeMillis() + 60000L; return; }
+            if (code == 403) { problem = "your API key does not work. Quick keys run out after 3 days: press Get my key for one that never runs out"; pauseUntil = System.currentTimeMillis() + 60000L; return; }
             if (code == 429) { problem = "Hypixel says slow down, waiting a bit"; pauseUntil = System.currentTimeMillis() + 60000L; queue.add(id); return; }
             if (code != 200) { pauseUntil = System.currentTimeMillis() + 15000L; return; }
             problem = "";
@@ -460,6 +462,40 @@ public class StatsOverlay extends HudElement {
         if (s != null && s.star >= 0) return Bedwars.format(s.star) + " ";
         int k = Bedwars.known(gp.getId());
         return k >= 0 ? Bedwars.format(k) + " " : "";
+    }
+
+    private static boolean tabHeld(Minecraft mc) {
+        return mc.currentScreen == null && Keys.down(mc.gameSettings.keyBindPlayerList.getKeyCode());
+    }
+
+    /** While it stands in for the tab list, it sits in the middle at the top, exactly where the tab list would be. */
+    @Override
+    public int[] fixedPos(net.minecraft.client.gui.ScaledResolution sr, int bw, int bh) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (!getB("center") || mc.theWorld == null || !tabHeld(mc) || !hidesTab(mc)) return null;
+        return new int[]{(sr.getScaledWidth() - bw) / 2, getB("tabinfo") ? 11 : 10};
+    }
+
+    /** "FPS 240 | CPS 8 | Ping 31ms", centered right above the tab list while you hold Tab. */
+    static void drawTabInfo(Minecraft mc) {
+        StatsOverlay m = (StatsOverlay) Registry.statsOverlay;
+        if (m == null || !m.isOn() || !m.getB("tabinfo") || mc.thePlayer == null || !tabHeld(mc)) return;
+        boolean tabShows = hidesTab(mc) || !mc.isIntegratedServerRunning() || mc.thePlayer.sendQueue.getPlayerInfoMap().size() > 1;
+        if (!tabShows) return;
+        int ping = 0;
+        NetworkPlayerInfo me = mc.getNetHandler().getPlayerInfo(mc.thePlayer.getUniqueID());
+        if (me != null) ping = me.getResponseTime();
+        String s = "\u00a77FPS \u00a7f" + Minecraft.getDebugFPS()
+                + "  \u00a78|  \u00a77CPS \u00a7f" + Elements.leftCps()
+                + "  \u00a78|  \u00a77Ping " + (ping > 0 ? pingColor(ping) + ping + "ms" : "\u00a78?");
+        net.minecraft.client.gui.ScaledResolution sr = new net.minecraft.client.gui.ScaledResolution(mc);
+        net.minecraft.client.gui.FontRenderer fr = mc.fontRendererObj;
+        int tw = fr.getStringWidth(s);
+        int x = (sr.getScaledWidth() - tw) / 2;
+        net.minecraft.client.gui.Gui.drawRect(x - 3, 0, x + tw + 3, 9, 0x80000000);
+        net.minecraft.client.renderer.GlStateManager.enableBlend();
+        fr.drawStringWithShadow(s, x, 1, 0xFFFFFFFF);
+        net.minecraft.client.renderer.GlStateManager.color(1f, 1f, 1f, 1f);
     }
 
     static boolean tabPingOn() {

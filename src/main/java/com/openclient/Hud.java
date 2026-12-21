@@ -17,6 +17,8 @@ public class Hud {
         float s = el.scale();
         int bw = (int) (el.w * s);
         int bh = (int) (el.h * s);
+        int[] fp = el.fixedPos(sr, bw, bh);
+        if (fp != null) return new int[]{fp[0], fp[1], bw, bh};
         int px = (int) (el.getX() * sr.getScaledWidth()) - (el.rightAnchor ? bw : 0);
         int py = (int) (el.getY() * sr.getScaledHeight());
         return new int[]{px, py, bw, bh};
@@ -75,6 +77,7 @@ public class Hud {
         if (mc.thePlayer == null || mc.theWorld == null || mc.gameSettings.hideGUI) return;
         Elements.poll();
         if (mc.currentScreen instanceof HudEditor) return; // the editor draws them itself
+        try { StatsOverlay.drawTabInfo(mc); } catch (Throwable ignored) {}
         boolean any = false;
         for (HudElement el : Registry.HUDS) if (el.isOn() || el == highlight) { any = true; break; }
         if (!any) return;                                  // nothing to draw: skip the work

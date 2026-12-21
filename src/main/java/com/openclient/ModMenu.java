@@ -45,7 +45,7 @@ public class ModMenu extends GuiScreen {
     private static final Map<String, Integer> CHIP_OF = new HashMap<String, Integer>();
     static {
         String[][] g = {
-                {"2", "statsoverlay", "hypixelutils", "bedwarsextras", "traphud", "resourcehud", "nametags", "heightlimit", "heightleft", "scoreboard", "cooldowns", "autogg", "killsound", "autowho", "sessionstats", "questreminder", "chatmacros", "duelsstats", "skywarsoverlay", "bridgegoals", "g_hypixel", "respawnbeep"},
+                {"2", "statsoverlay", "hypixelutils", "bedwarsextras", "traphud", "resourcehud", "nametags", "heightlimit", "heightleft", "scoreboard", "cooldowns", "autogg", "killsound", "autowho", "sessionstats", "questreminder", "chatmacros", "duelsstats", "skywarsoverlay", "bridgegoals", "g_hypixel", "respawnbeep", "bedsounds"},
                 {"-1", "perfboost", "fpsboost", "menufps", "memsaver", "unfocusedfps", "rawinput", "serverbtn", "benchmark", "borderless", "colorblind", "reducemotion", "g_access", "crashreports"},
                 {"3", "fullbright", "timechanger", "fog", "crosshair", "outline", "menusky", "gamesky", "motionblur", "colorsat",
                         "itemphysics", "oldanim", "celestialweather", "hidearmor", "hitcolor", "hitboxes", "hurtcam", "hotbarnums", "lowfire", "itempos", "pvplooks", "f5crosshair", "christmas", "g_hand", "g_sky", "g_hits", "hitparticles"},
@@ -2165,7 +2165,14 @@ public class ModMenu extends GuiScreen {
             {"b", "Title screen: the OPENCLIENT title is now above the buttons."},
             {"b", "Menu Background: Night city is gone. Midnight (a calm dark blue night sky) takes its place."},
             {"b", "Block Counter (new HUD piece): how many blocks you have left, with the block's own picture (your texture pack's too). Count the block in your hand, only wool, or every block."},
-            {"b", "Zoom: fixed zoom not working. It now works with or without Smooth zoom, and alongside OptiFine."}};
+            {"b", "Zoom: fixed zoom not working. It now works with or without Smooth zoom, and alongside OptiFine."},
+            {"b", "Bed Break Sounds: you hear the bed sounds again in Bed Wars, for your bed (wither) and other beds (dragon roar), even with Minecraft's Hostile Creatures sound turned off."},
+            {"b", "Combo Sound: no more combo sounds when you hit a teammate. Only enemies count."},
+            {"b", "Tab list: ping numbers get their own space, so they never run into names and the list stays centered."},
+            {"b", "Stats Overlay: when it replaces the tab list it sits in the middle at the top, and FPS, CPS and Ping are shown centered right above it."},
+            {"b", "Edit HUD: hold Alt to hide all guide lines and place things freely with no snapping."},
+            {"b", "Server Button: the Play Hypixel button on the title screen is always there now."},
+            {"b", "Auto /who: on by default, so overlays like Cubelify get the player list without you typing /who."}};
 
     /** The OpenClient Discord server (opens in your browser when you click it in Credits). */
     static final String DISCORD_URL = "https://discord.gg/uQzRFDnJmD";

@@ -9,6 +9,7 @@ import net.minecraft.util.ScreenShotHelper;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.client.event.sound.PlaySoundEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -96,6 +97,7 @@ public class GameEvents {
 
         // beds: "BED DESTRUCTION > Blue Bed was destroyed by Name!"
         if (t.startsWith("BED DESTRUCTION >")) {
+            bedChat(t.contains("Your Bed"));
             String last = lastWord(t);
             if (last.equalsIgnoreCase(me)) {
                 beds++;
@@ -155,6 +157,65 @@ public class GameEvents {
         if (left <= 0L) { respawnAt = 0L; beepBack(mc); return; }
         int sec = (int) ((left + 999L) / 1000L);                // 3, 2, 1
         if (sec <= 3 && sec < beeped) { beeped = sec; beep(mc, 1f); }
+    }
+
+    // ====================================================== Bed Break Sounds
+
+    private static final String BED_MINE = "mob.wither.death", BED_OTHER = "mob.enderdragon.growl";
+    private static long bedSoundAt = 0L;          // last time Hypixel sent a bed sound
+    private static long bedChatAt = 0L;           // a bed message we may still need a sound for
+    private static boolean bedChatMine = false;
+
+    /**
+     * Hypixel's bed sounds are Minecraft "hostile mob" sounds, so they were silent with the Hostile Creatures slider
+     * at 0. We take them over and play them at your Master volume instead (no double sound when the slider is up).
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onSound(PlaySoundEvent e) {
+        if (e.name == null || e.result == null) return;
+        boolean mine = e.name.equals(BED_MINE), other = e.name.equals(BED_OTHER);
+        if (!mine && !other) return;
+        Module m = Registry.bedSounds;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (m == null || !m.isOn() || mc.thePlayer == null || !QolMods.onHypixel(mc)) return;
+        float pitch = 1f;
+        try { pitch = e.result.getPitch(); } catch (Throwable ignored) {}
+        e.result = null;                                         // ours plays instead
+        bedSoundAt = System.currentTimeMillis();
+        bedChatAt = 0L;
+        playBed(mine, pitch);
+    }
+
+    private static void playBed(boolean mine, float pitch) {
+        Module m = Registry.bedSounds;
+        if (m == null || !m.isOn() || !m.getB(mine ? "mine" : "others")) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        String n = mine ? BED_MINE : BED_OTHER;
+        float vol = m.getF("volume") / 100f;
+        if (!KillAudio.playVanilla(n, vol, pitch) && mc.thePlayer != null) mc.thePlayer.playSound(n, vol, pitch);
+    }
+
+    /** A bed message in chat: if Hypixel's own sound doesn't arrive, we play it ourselves. */
+    private static void bedChat(boolean mine) {
+        if (System.currentTimeMillis() - bedSoundAt < 1500L) return;   // the sound already came
+        bedChatAt = System.currentTimeMillis() + 700L;
+        bedChatMine = mine;
+    }
+
+    private static void bedTick() {
+        if (bedChatAt == 0L || System.currentTimeMillis() < bedChatAt) return;
+        bedChatAt = 0L;
+        if (System.currentTimeMillis() - bedSoundAt > 1500L) playBed(bedChatMine, 1f);
+    }
+
+    /** The Test button: your bed sound, then the other one. */
+    public static void testBedSounds() {
+        playBed(true, 1f);
+        new java.util.Timer(true).schedule(new java.util.TimerTask() {
+            public void run() {
+                Minecraft.getMinecraft().addScheduledTask(new Runnable() { public void run() { playBed(false, 1f); } });
+            }
+        }, 2200L);
     }
 
     // ====================================================== Lobby Music (in the Media Player)
@@ -249,6 +310,7 @@ public class GameEvents {
             }
             if (mc.theWorld == null || mc.thePlayer == null) return;
             respawnTick(mc);
+            bedTick();
             musicTick(newWorld && musicPauseAt == 0L);
 
             if (glAt != 0L && System.currentTimeMillis() >= glAt) {

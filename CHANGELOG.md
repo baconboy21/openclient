@@ -105,6 +105,20 @@ A free, open source PvP client for Minecraft 1.8.9 (Forge).
 
 - **Zoom:** fixed zoom not working. It now works with or without Smooth zoom, and alongside OptiFine.
 
+- **Bed Break Sounds:** You hear the bed sounds again in Bed Wars, for your bed (wither) and other beds (dragon roar), even with Minecraft's Hostile Creatures sound turned off.
+
+- **Combo Sound:** No more combo sounds when you hit a teammate. Only enemies count.
+
+- **Tab list:** Ping numbers get their own space, so they never run into names and the list stays centered.
+
+- **Stats Overlay:** When it replaces the tab list it sits in the middle at the top, and FPS, CPS and Ping are shown centered right above it.
+
+- **Edit HUD:** Hold Alt to hide all guide lines and place things freely with no snapping.
+
+- **Server Button:** The Play Hypixel button on the title screen is always there now.
+
+- **Auto /who:** On by default, so overlays like Cubelify get the player list without you typing /who.
+
 ### A tidier mod menu
 - Mods that change the same thing are now one card, with a section and its own switch for each part. Your settings stay the same.
 

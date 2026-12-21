@@ -376,10 +376,54 @@ public class OpenClient {
     }
 
     // ---------------- combo + reach ----------------
+    /**
+     * True when the player you hit is on your team: the same scoreboard team (how Hypixel colors names),
+     * the same name color, or the same color leather armor (Bed Wars teams).
+     */
+    static boolean teammate(Minecraft mc, EntityLivingBase t) {
+        if (!(t instanceof net.minecraft.entity.player.EntityPlayer) || mc.thePlayer == null) return false;
+        try {
+            if (mc.thePlayer.isOnSameTeam(t)) return true;
+            net.minecraft.scoreboard.ScorePlayerTeam a = (net.minecraft.scoreboard.ScorePlayerTeam) mc.thePlayer.getTeam();
+            net.minecraft.scoreboard.ScorePlayerTeam b = (net.minecraft.scoreboard.ScorePlayerTeam) t.getTeam();
+            if (a != null && b != null) {
+                char ca = lastColor(a.getColorPrefix()), cb = lastColor(b.getColorPrefix());
+                if (ca != 0 && ca == cb && ca != 'f' && ca != '7') return true;   // white / gray = no team color
+            }
+            int am = armorColor(mc.thePlayer), bm = armorColor(t);
+            if (am != -1 && am != 10511680 && am == bm) return true;   // 10511680 = plain undyed leather
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private static char lastColor(String s) {
+        char c = 0;
+        if (s == null) return 0;
+        for (int i = 0; i + 1 < s.length(); i++) {
+            if (s.charAt(i) == '\u00a7') {
+                char k = Character.toLowerCase(s.charAt(i + 1));
+                if ((k >= '0' && k <= '9') || (k >= 'a' && k <= 'f')) c = k;
+            }
+        }
+        return c;
+    }
+
+    /** The color of leather armor (chestplate, else helmet, leggings, boots), or -1. */
+    private static int armorColor(EntityLivingBase e) {
+        for (int slot : new int[]{3, 4, 2, 1}) {
+            net.minecraft.item.ItemStack st = e.getEquipmentInSlot(slot);
+            if (st != null && st.getItem() instanceof net.minecraft.item.ItemArmor) {
+                net.minecraft.item.ItemArmor ar = (net.minecraft.item.ItemArmor) st.getItem();
+                if (ar.getArmorMaterial() == net.minecraft.item.ItemArmor.ArmorMaterial.LEATHER) return ar.getColor(st);
+            }
+        }
+        return -1;
+    }
     @SubscribeEvent
     public void onAttack(AttackEntityEvent e) {
         Minecraft mc = Minecraft.getMinecraft();
         if (e.entityPlayer != mc.thePlayer || !(e.target instanceof EntityLivingBase)) return;
+        if (teammate(mc, (EntityLivingBase) e.target)) return;    // hitting a teammate is not part of a combo
         Elements.combo++;
         Elements.lastHit = System.currentTimeMillis();
         GameEvents.onHit(mc);

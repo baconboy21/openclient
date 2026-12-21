@@ -56,14 +56,19 @@ public class Module {
         this.defaultOn = defaultOn;
     }
 
+    /** Always on: its switch can't turn it off (like the title screen's server button). */
+    public boolean lockedOn = false;
+
     private String onKey;
     public boolean isOn() {
+        if (lockedOn) return parent == null || parent.isOn();
         if (onKey == null) onKey = id + ".on";
         return Settings.getBool(onKey, defaultOn) && (parent == null || parent.isOn());
     }
 
     /** Only this mod's own switch (ignores the merged mod it lives in). */
     public boolean isOnSelf() {
+        if (lockedOn) return true;
         if (onKey == null) onKey = id + ".on";
         return Settings.getBool(onKey, defaultOn);
     }
@@ -82,7 +87,7 @@ public class Module {
 
     /** The heading for this mod inside a merged mod. */
     public String sectionTitle() { return sectionName.length() > 0 ? sectionName : name.toUpperCase(java.util.Locale.US); }
-    public void setOn(boolean b) { Settings.set(id + ".on", b); }
+    public void setOn(boolean b) { if (lockedOn) b = true; Settings.set(id + ".on", b); }
 
     /** Clicking the card runs this (opens a screen) instead of showing an options page. The switch still turns the module on/off. */
     public Module opens(Runnable r) { opener = r; return this; }

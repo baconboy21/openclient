@@ -123,6 +123,7 @@ public final class Desc {
         d.put("hitparticles", "Hit sparks in white, or none at all.");
         d.put("crashreports", "Copy a crash report to ask for help. Nothing is sent.");
         d.put("respawnbeep", "Beeps 3, 2, 1 before you respawn in Bed Wars.");
+        d.put("bedsounds", "Hear the bed break sounds in Bed Wars, even with hostile mob sounds off.");
         d.put("g_chat", "Chat look and size, timestamps and copying messages.");
         d.put("g_sounds", "Kill sounds, combo sound, respawn beep and the sound mixer.");
         d.put("g_shots", "Your screenshots, auto-copy, photo mode and 4K shots.");

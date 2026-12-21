@@ -40,7 +40,7 @@ public final class Icons {
                 {"autocopy", "layers"}, {"benchmark", "gauge"}, {"soundmixer", "music"}, {"pvplooks", "pixelsword"}, {"blockcounter", "cube"}, {"afkstatus", "hourglass"}, {"borderless", "move"},
                 {"christmas", "sparkle"}, {"colorblind", "eye"}, {"reducemotion", "pause"}, {"mousetrail", "mouse"}, {"g_chat", "chat"}, {"g_sounds", "music"}, {"g_shots", "grid"}, {"g_f5", "eye"}, {"g_hand", "sword"}, {"g_hypixel", "tag"},
                 {"g_sky", "cloud"}, {"g_hits", "heart"}, {"g_popups", "eye"}, {"g_sprint", "runner"}, {"g_name", "tag"}, {"g_discord", "user"},
-                {"g_access", "bulb"}, {"hitparticles", "sparkle"}, {"respawnbeep", "music"}, {"crashreports", "doc"}, {"duelsstats", "sword"},
+                {"g_access", "bulb"}, {"hitparticles", "sparkle"}, {"respawnbeep", "music"}, {"bedsounds", "music"}, {"crashreports", "doc"}, {"duelsstats", "sword"},
                 {"skywarsoverlay", "bars"}, {"bridgegoals", "tag"}, {"itempos", "move"}, {"gallery", "grid"}, {"noachieve", "eye"}, {"textui", "list"}, {"elytra", "cape"}, {"enchants", "flask"}};
         for (String[] p : m) BY_MODULE.put(p[0], BY_NAME.get(p[1]));
     }

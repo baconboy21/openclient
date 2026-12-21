@@ -46,6 +46,9 @@ public class Elements {
         else if (button == 1) R.add(now);
     }
 
+    /** Left clicks in the last second (used by the line above the tab list). */
+    public static int leftCps() { return cps(L); }
+
     private static int cps(Deque<Long> q) {
         long cut = System.currentTimeMillis() - 1000;
         while (!q.isEmpty() && q.peekFirst() < cut) q.pollFirst();

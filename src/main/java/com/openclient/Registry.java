@@ -15,7 +15,7 @@ public class Registry {
     public static Module handSwitch, menuPic, bossBar, autoSave, smoothSneak, menuFps, fpsBoost, rawInput, hotbarLock, memSaver;
     public static Module perfBoost, discordRpc, chatTime, chat, unfocusedFps, autoGg, noAchieve, serverBtn, hudBorders, chatCopy, gallery, killSound, autoWho, hotbarNums, photoMode, lowFire, itemPos, comboSound, pauseMenu, wtap, simpleF3,
             skipFront, f5Cross, questReminder, chatMacros, autoCopy, benchmark, soundMixer, pvpLooks, afkStatus, borderless,
-            christmas, colorblind, reduceMotion, mouseTrail, hitParticles, respawnBeep, crashReports;
+            christmas, colorblind, reduceMotion, mouseTrail, hitParticles, respawnBeep, bedSounds, crashReports;
     /** The merged mods (each holds a few old mods as sections). */
     public static Module gChat, gSounds, gShots, gF5, gHand, gHypixel, gSky, gHits, gPopups, gSprint, gName, gDiscord, gAccess;
     public static Module statsOverlay, tiktok, discordOverlay, targetHud, hypixelUtils, bedwarsExtras, trapHud, resourceHud, hurtCam;   // only shown in the Misc tab
@@ -67,7 +67,7 @@ public class Registry {
     private static void merge() {
         sec(chat, "CHAT LOOK"); sec(chatTime, "TIMESTAMPS"); sec(chatCopy, "COPY CHAT");
         gChat = group("g_chat", "Chat Settings", "Misc", "", chat, chatTime, chatCopy);
-        gSounds = group("g_sounds", "Game Sounds", "Misc", "", killSound, comboSound, respawnBeep, soundMixer);
+        gSounds = group("g_sounds", "Game Sounds", "Misc", "", killSound, comboSound, respawnBeep, bedSounds, soundMixer);
         sec(gallery, "GALLERY"); sec(autoCopy, "AUTO-COPY");
         gShots = group("g_shots", "Screenshots", "Misc", "Click the card to see your screenshots. The gear in the top right of the gallery opens these settings.", gallery, autoCopy, photoMode);
         gShots.opens(new Runnable() {
@@ -522,7 +522,8 @@ public class Registry {
         serverBtn = mod(new Module("serverbtn", "Server Button", "Misc", true)
                 .textLen("name", "Button text (any name you want)", "Play Hypixel", 24)
                 .textLen("ip", "Server address", "mc.hypixel.net", 60));
-        serverBtn.note = "The quick-join button on the title screen, next to Mods. Change what it says and which server it joins. Turn this off to hide it (Mods then fills the whole row).";
+        serverBtn.lockedOn = true;
+        serverBtn.note = "The quick-join button on the title screen, next to Mods. It is always there: change what it says and which server it joins.";
         // older versions kept these in Menu Background: carry them over once
         if (Settings.getStr("serverbtn.name", "").isEmpty() && !Settings.getStr("menusky.srvname", "").isEmpty())
             Settings.set("serverbtn.name", Settings.getStr("menusky.srvname", ""));
@@ -688,10 +689,18 @@ public class Registry {
                 .num("volume", "Volume (%)", 10f, 100f, 5f, 60f)
                 .bool("back", "A higher beep when you are back in the game", true));
         respawnBeep.note = "When you die in Bed Wars, a small beep counts down 3, 2, 1 before you respawn, so you are ready to move. Reads Hypixel's own respawn message.";
-        autoWho = mod(new Module("autowho", "Auto /who", "Server", false)
+        bedSounds = mod(new Module("bedsounds", "Bed Break Sounds", "Server", true)
+                .bool("mine", "When YOUR bed is broken (wither sound)", true)
+                .bool("others", "When another team's bed is broken (dragon roar)", true)
+                .num("volume", "Volume (%)", 10f, 100f, 5f, 100f)
+                .action("test", "Hear them", "Test", new Runnable() {
+                    public void run() { GameEvents.testBedSounds(); }
+                }));
+        bedSounds.note = "Hypixel plays a wither sound when your bed is broken and a dragon roar for other beds. Minecraft files those under Hostile Creatures, so with that slider down you heard nothing. OpenClient now plays them at your Master volume, whatever the Hostile slider says.";
+        autoWho = mod(new Module("autowho", "Auto /who", "Server", true)
                 .num("delay", "Extra wait after the game starts (seconds)", 0f, 5f, 0.5f, 1f)
                 .bool("bwonly", "Only in Bed Wars", false));
-        autoWho.note = "Types /who for you once when a Hypixel game starts, so you can see everyone in your game. Only once per game.";
+        autoWho.note = "Types /who for you once when a Hypixel game starts, so you can see everyone in your game. Only once per game. Overlays like Cubelify read the /who list from Minecraft's log to find the players, so with this on you never have to type it yourself.";
         hotbarNums = mod(new Module("hotbarnums", "Hotbar Numbers", "Visual", false)
                 .num("size", "Size", 0.5f, 1f, 0.05f, 0.6f)
                 .bool("shadow", "Text shadow", true)

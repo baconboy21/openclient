@@ -24,6 +24,9 @@ public abstract class HudElement extends Module {
 
     public HudElement cat(String c) { this.category = c; return this; }
 
+    /** A spot this piece must be drawn at right now ({x, y} in GUI pixels), or null to use where you placed it. */
+    public int[] fixedPos(net.minecraft.client.gui.ScaledResolution sr, int bw, int bh) { return null; }
+
     public float getX() { return Settings.getFloat(id + ".x", defX); }
     public float getY() { return Settings.getFloat(id + ".y", defY); }
     public float scale() { return getF("scale"); }

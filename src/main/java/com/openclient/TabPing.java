@@ -21,15 +21,34 @@ public class TabPing {
     static final class Tab extends GuiPlayerTabOverlay {
         Tab(Minecraft mc, GuiIngame g) { super(mc, g); }
 
+        private boolean drawing = false;      // true only while Minecraft draws the tab list
+        private String pad = "";
+
+        @Override
+        public void renderPlayerlist(int width, net.minecraft.scoreboard.Scoreboard sb, net.minecraft.scoreboard.ScoreObjective obj) {
+            pad = "";
+            if (StatsOverlay.tabPingOn()) {
+                // a ping number ("120" or "120ms") is wider than Minecraft's little bars: give every row that much
+                // extra room, so the numbers never run into the names and the whole list stays centered
+                Minecraft mc = Minecraft.getMinecraft();
+                int need = mc.fontRendererObj.getStringWidth(Registry.statsOverlay.getB("pingms") ? "999ms" : "999") - 10;
+                int sp = Math.max(0, (need + 3) / 4 + 1);
+                StringBuilder b = new StringBuilder("\u00a7r");
+                for (int i = 0; i < sp; i++) b.append(' ');
+                pad = b.toString();
+            }
+            drawing = true;
+            try { super.renderPlayerlist(width, sb, obj); } finally { drawing = false; }
+        }
+
         @Override
         public String getPlayerName(NetworkPlayerInfo info) {
             String n = super.getPlayerName(info);
             try {
                 String star = StatsOverlay.lobbyStar(Minecraft.getMinecraft(), info, n);
-                return star.isEmpty() ? n : star + n;
-            } catch (Throwable t) {
-                return n;
-            }
+                if (!star.isEmpty()) n = star + n;
+            } catch (Throwable ignored) {}
+            return drawing ? n + pad : n;
         }
 
         @Override
