@@ -35,10 +35,12 @@ void main() {
     vec3 col;
     if (Params.w > 1.5) {
         // your picture, wrapped all the way round like a panorama (top of the picture = straight up)
-        float u = atan(d.x, d.z) * 0.15915494;
+        float u = atan(-d.x, d.z) * 0.15915494;       // minus: seen from the inside, so your picture is not backwards
         if (u < 0.0) u += 1.0;
         float v = 0.5 - asin(clamp(h, -1.0, 1.0)) * 0.31830989;
-        col = texture(Sampler0, vec2(u, v)).rgb * amt;
+        float edge = 0.5 / float(textureSize(Sampler0, 0).y);
+        v = clamp(v, edge, 1.0 - edge);
+        col = textureLod(Sampler0, vec2(u, v), 0.0).rgb * amt;
     } else {
         // Nebula: the cloud picture, slowly flowing, in your color
         vec3 c2 = C2.rgb;
@@ -48,8 +50,10 @@ void main() {
         vec2 uv = vec2(atan(d.z, d.x) * 0.3183099 + t * 0.35, h * 0.55 + 0.5 + t * 0.12);
         uv += (q - 0.5) * 0.45;
         uv = abs(fract(uv * 0.5) * 2.0 - 1.0);
+        vec2 edge = 0.5 / vec2(textureSize(Sampler0, 0));       // stay inside the picture, or its far side shows as a thin line
+        uv = clamp(uv, edge, 1.0 - edge);
         vec3 tint = c2 / max(max(c2.r, c2.g), max(c2.b, 0.001));
-        col = tint * texture(Sampler0, uv).r * 1.6;
+        col = tint * textureLod(Sampler0, uv, 0.0).r * 1.6;
         col *= 0.8 + 0.5 * fbm3(p * 2.2 + 3.2 * q + vec2(t, -t));
         col += tint * pow(1.0 - clamp(abs(h), 0.0, 1.0), 5.0) * 0.18;
         col *= mix(1.0, 0.55, smoothstep(0.0, -0.5, h));

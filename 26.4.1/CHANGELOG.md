@@ -19,3 +19,7 @@ The first version for the newest Minecraft (Fabric).
 - **Dungeon Timer:** the whole run, blood room and boss times, how much is cleared, secrets, crypts and deaths.
 
 - **Raw Input Mouse:** always on in this version, because the new Minecraft always reads your mouse that way.
+
+- **Katana trail:** a smooth swoosh with a thin end, no more white block next to the blade.
+
+- **Game Sky:** your own picture is no longer backwards, and Nebula has no thin lines.
