@@ -28,7 +28,7 @@ static HWND win; static std::mutex qm; static vector<function<void()>> queue_;
 static void ui(function<void()> f) { { std::lock_guard<std::mutex> g(qm); queue_.push_back(std::move(f)); } if (win) PostMessageW(win, WM_APP, 0, 0); }
 static vector<Target> targets; static bool looked = false; static J rel; static bool relOk = false;
 static int tab = 0; static float scroll = 0, scrollMax = 0; static vector<Mod> mods; static string toastT; static double toastAt = -99, toastLen = 5;
-static string work; static double part = 0; static bool busy = false, quitting = false;
+static string work; static double part = 0; static bool busy = false, hidden = false; static std::atomic<int> launch{0};   // launch: which press of Play is the newest
 static bool typing = false; static int field = 0; static string typed;   // field: 0 = your name (Settings), 1 = find a skin
 static vector<Skin> skins; static string pickFile, realFile; static bool realSlim = false; static Want want; static string wantNote; static double typedAt = 0;
 static std::atomic<bool> drawing{false};
@@ -52,6 +52,7 @@ static std::pair<const void*, size_t> res(const wchar_t* n) { HRSRC r = FindReso
 struct Look3 { ID2D1Bitmap1 *big = 0, *soft = 0; } static scene[3]; static Pix pixBig[3], pixSoft[3];
 static const wchar_t* BIG[3] = {L"SAKURA", L"NEON", L"SKY"}; static const wchar_t* SOFT[3] = {L"SAKURA_S", L"NEON_S", L"SKY_S"};
 static void unpack(int i) { auto a = res(BIG[i]), b = res(SOFT[i]); pixBig[i] = decode(a.first, a.second, true); pixSoft[i] = decode(b.first, b.second, true); }
+static void unpackLater(int i) { auto a = res(BIG[i]), b = res(SOFT[i]); auto x = std::make_shared<Pix>(decode(a.first, a.second, true)), y = std::make_shared<Pix>(decode(b.first, b.second, true)); ui([i, x, y] { if (!scene[i].big) pixBig[i] = std::move(*x), pixSoft[i] = std::move(*y); }); }
 static ID2D1Bitmap1* upload(const Pix& p) { ID2D1Bitmap1* b = 0; D2D1_BITMAP_PROPERTIES1 q{{DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96, D2D1_BITMAP_OPTIONS_NONE, 0}; COM(g->CreateBitmap({p.w, p.h}, p.d.data(), p.w * 4, &q, &b)); return b; }
 static void show(int i) { if (scene[i].big || pixBig[i].d.empty()) return; scene[i].big = upload(pixBig[i]); scene[i].soft = upload(pixSoft[i]); if (real_) pixBig[i] = pixSoft[i] = {}; }
 
@@ -105,6 +106,7 @@ static void drawCharacter() {
 }
 
 // ------------------------------------------------------------------ drawing helpers
+static void hide(); static void comeBack(bool); static void watchGame(Target, vector<DWORD>);
 struct Hit { R r; function<void()> f; bool text; }; static vector<Hit> hits; static R clip{0, 0, 1280, 800}; static function<void(float)> slide; static R slideR;
 static bool in(const R& r, float x, float y) { return x >= r.left && x < r.right && y >= r.top && y < r.bottom; }
 static bool hot(const R& r) { return in(r, mx, my) && in(clip, mx, my) && !dragging; }
@@ -153,6 +155,21 @@ static void sayUi(const string& w, double p) { ui([w, p] { if (busy) work = w, p
 static void freshen(int v) {   // quietly gets updates ready while you look around
     fs::path m = modsDir(v); bg([v, m] { Need n; { static J r; static std::mutex rm; std::lock_guard<std::mutex> k(rm); if (!r) { r = release(); J x = r; ui([x] { rel = x; relOk = true; }); } n = newest(r, v); } if (listMods(m).empty()) return; std::lock_guard<std::mutex> l(stockM); stock(n, m, VERS[v].forge, [](const string&, double) {}); });
 }
+/** Waits for the game this press of Play starts. The launcher hides once the game is really running and comes back when it closes. It only looks at whether the program is running, never inside it. */
+static void watchGame(Target t, vector<DWORD> old) {
+    int id = ++launch; std::thread([t, old, id] {
+        CoInitializeEx(0, COINIT_MULTITHREADED); std::map<DWORD, double> seen; double t0 = now(), ended = 0; bool freed = false, played = false; auto mine = [id] { return launch == id; };
+        while (mine()) {
+            DWORD pid = 0; for (DWORD p : gamesOf(t)) if (std::find(old.begin(), old.end(), p) == old.end()) { double& s = seen[p]; if (!s) s = now(); if (now() - s > 3) pid = p; }   // a quick Java check by MultiMC is gone before that
+            if (!pid) { double w = now() - t0; if (!freed && w > 25) { freed = true; ui([mine] { if (mine()) busy = false; }); }
+                if (played ? now() - ended > 5 : w > 3600 || (t.direct() && w > 12 && seen.empty() && running({low(name(t.exe))}).empty())) break; Sleep(250); continue; }
+            HANDLE h = OpenProcess(SYNCHRONIZE, FALSE, pid); logLine("game is running"); freed = played = true; ui([mine] { if (!mine()) return; busy = false; if (set.close && !hidden) hide(); });
+            if (h) WaitForSingleObject(h, INFINITE), CloseHandle(h); else for (bool on = true; on; Sleep(1000)) { auto l = gamesOf(t); on = std::find(l.begin(), l.end(), pid) != l.end(); }
+            ended = now(); double lived = ended - seen[pid]; seen.erase(pid); if (lived > 20) break;
+        }
+        if (!mine()) return; if (!played) { ui([mine] { if (mine()) busy = false; }); return; } logLine("game closed"); Sleep(400); PostMessageW(win, WM_APP + 2, 0, 0);
+    }).detach();
+}
 static void play() {
     if (busy) return; const Target* p = target(); if (!p) { if (looked) needTarget(); return; } busy = true; work = "Getting ready"; part = 0; Target t = *p; int v = set.version; double t0 = now(); Want w = want;
     std::thread([t, v, t0, w] {
@@ -162,9 +179,9 @@ static void play() {
             if (!newerInside(md, n.mod.version)) { if (!inPlace(n, md, forge)) { try { std::lock_guard<std::mutex> l(stockM); stock(n, md, forge, sayUi); place(n, md, forge); } catch (const NetFail& e) { bool any = false; for (auto& m : listMods(md)) any |= m.label == "OpenClient"; if (!any) throw Oops(string("Couldn't download OpenClient: ") + e.what() + "."); } }
             else place(n, md, forge);
             } if (w) leaveForGame(w, game);
-            bool stale = false; if (t.direct()) { stale = made.changed && !running({low(name(t.exe))}).empty(); double w = 2.5 - (now() - born); if (made.fresh && w > 0) Sleep((DWORD)(w * 1000)); run(t.exe, L"-l \"" + folder(v) + L"\"", t.exe.parent_path(), false, false); } else { setupOfficial(v, n.mod.mc, game, sayUi, env(L"APPDATA") / L".minecraft", true); openOfficial(t); }
+            bool stale = false; if (t.direct()) { stale = made.changed && !running({low(name(t.exe))}).empty(); double w = 2.5 - (now() - born); if (made.fresh && w > 0) Sleep((DWORD)(w * 1000)); auto old = gamesOf(t); run(t.exe, L"-l \"" + folder(v) + L"\"", t.exe.parent_path(), false, false); watchGame(t, old); } else { watchGame(t, gamesOf(t)); setupOfficial(v, n.mod.mc, game, sayUi, env(L"APPDATA") / L".minecraft", true); openOfficial(t); }
             char b[160]; snprintf(b, 160, "started %s with %s, %d ms after pressing Play", VERS[v].id, t.label.c_str(), (int)((now() - t0) * 1000)); logLine(b);
-            ui([t, v, stale] { work = t.direct() ? "Starting the game" : "Opening the launcher"; part = 1; if (stale) toast(t.label + " was already open, so your new settings start after you close " + t.label + " once.", 12); else if (!t.direct()) toast(string("Now press Play in the Minecraft Launcher. OpenClient ") + VERS[v].id + " is already picked.", 12); else if (set.close) quitting = true; SetTimer(win, 1, stale || !set.close || !t.direct() ? 6000 : 2500, 0); });
+            ui([t, v, stale] { work = t.direct() ? "Starting the game" : "Opening the launcher"; part = 1; if (stale) toast(t.label + " was already open, so your new settings start after you close " + t.label + " once.", 12); else if (!t.direct()) toast(string("Now press Play in the Minecraft Launcher. OpenClient ") + VERS[v].id + " is already picked.", 12); if (!t.direct()) SetTimer(win, 1, 6000, 0); });
         } catch (const std::exception& e) { string m = e.what(); logLine("play failed: " + m); if (!dynamic_cast<const Oops*>(&e)) m = "Something went wrong: " + m; ui([m] { busy = false; toast(m, 9); }); }
     }).detach();
 }
@@ -173,7 +190,7 @@ static vector<fs::path> ask(const wchar_t* title, const wchar_t* filter, bool ma
 static void openDir(fs::path d) { std::error_code e; fs::create_directories(d, e); ShellExecuteW(win, L"open", d.make_preferred().c_str(), 0, 0, SW_SHOWNORMAL); }
 static void web(const char* u) { ShellExecuteW(win, L"open", W(u).c_str(), 0, 0, SW_SHOWNORMAL); }
 static void search(bool deep) { bg([deep] { auto t = findTargets(deep); ui([t, deep] { bool first = targets.empty(); if (!t.empty() || deep) targets = t; looked = looked || deep || !t.empty(); if (first && !targets.empty()) { checkWant(); loadCape(); if (tab == 1) loadMods(); freshen(set.version); } if (targets.empty() && !deep) search(true); }); }); }
-static void getSkin(string n, bool loud) { vector<Target> t = targets; bg([n, loud, t] { string who = n; if (who.empty()) who = set.name.empty() ? nameFromLogs(t) : set.name; if (who.empty()) return; Found l = getLook(who); ui([l, loud] { if (!l.skin.empty()) { bool sel = pickFile.empty() || pickFile == realFile; Skin s = addSkin(skins, l.skin, l.look.name, l.look.slim); realFile = s.file; realSlim = s.slim; if (sel && !want) pickFile = s.file; } dress(); loadCape(); if (loud) toast("Got " + l.look.name + "'s skin"); }); }); }
+static void getSkin(string n, bool loud) { vector<Target> t = targets; bg([n, loud, t] { string who = n; if (who.empty()) who = set.name.empty() ? nameFromLogs(t) : set.name; if (who.empty()) return; Found l = getLook(who); ui([l, loud] { if (!l.skin.empty()) { bool sel = pickFile.empty() || pickFile == realFile; Skin s = addSkin(skins, l.skin, l.look.name, l.look.slim, true); realFile = s.file; realSlim = s.slim; if (sel && !want) pickFile = s.file; } dress(); loadCape(); if (loud) toast("Got " + l.look.name + "'s skin"); }); }); }
 
 // ------------------------------------------------------------------ the pages
 static void pageHome(float) {
@@ -202,7 +219,7 @@ static void pageSettings() {
     else { rowText("Minecraft Launcher", looked ? "Install it and sign in once, then come back" : "Looking for it...", y, 420); btn("Get it", [] { web("https://www.minecraft.net/download"); }); rowText("Already have it?", "Look for it again", y, 420); btn("Look again", [] { search(true); }); }
     rowText("MultiMC or Prism", "Pick it yourself if it wasn't found", y, 440); btn("Find", [] { auto f = ask(L"Find MultiMC.exe or prismlauncher.exe", L"MultiMC or Prism\0MultiMC.exe;prismlauncher.exe\0", false); if (f.empty()) return; string n = low(name(f[0])); if (n != "multimc.exe" && n != "prismlauncher.exe") return toast("Pick MultiMC.exe or prismlauncher.exe.", 6); set.exe = set.with = U(f[0].wstring()); saveSet(); search(false); });
     fs::path gd = gameDir(t, v); rowText(string("Game folder (") + VERS[v].id + ")", "Your worlds and mods", y, 440); btn("Open", [gd] { openDir(gd); }); rowText(string("Logs (") + VERS[v].id + ")", "Send these if something breaks", y, 440); btn("Open", [gd] { openDir(isDir(gd / L"logs") ? gd / L"logs" : HOME()); });
-    rowText("Close when the game opens", "Saves some memory", y, 480); toggle(574, y + 34, set.close, [] { set.close = !set.close; saveSet(); }); y += 68; rowLine(y); rowText("Microsoft sign-in", "Turns on once Microsoft approves it", y, 480); text("Soon", {400, y, 574, y + 68}, 14, false, m, 2); y += 68; rowLine(y);
+    rowText("Hide while you play", set.close ? "Comes back when you close Minecraft" : "Off: it stays open the whole time", y, 480); toggle(574, y + 34, set.close, [] { set.close = !set.close; saveSet(); }); y += 68; rowLine(y); rowText("Microsoft sign-in", "Turns on once Microsoft approves it", y, 480); text("Soon", {400, y, 574, y + 68}, 14, false, m, 2); y += 68; rowLine(y);
     text(string("Launcher ") + APP + ". Collects nothing about you.", {74, y + 12, 574, y + 34}, 13, false, m); text("Not made by Mojang or Microsoft.", {74, y + 32, 574, y + 54}, 13, false, m); scrollMax = std::max(0.f, y + 64 - top - 564); g->PopAxisAlignedClip(); if (scrollMax > 0) { float hh = 564 * 564 / (564 + scrollMax), yy = 178 + (560 - hh) * scroll / scrollMax; fill({591, yy, 595, yy + hh}, 2, {1, 1, 1, .25f}); } clip = {0, 0, 1280, 800};
 }
 static void pageSkin() {
@@ -242,11 +259,33 @@ static void useCard(ID3D11Device* card) {
     for (auto p : olds) if (p) p->Release(); std::get<5>(o)->Release(); std::get<3>(o)->SetTarget(0); std::get<4>(o)->Release(); std::get<3>(o)->Release(); std::get<2>(o)->Release(); std::get<1>(o)->ClearState(); std::get<1>(o)->Flush(); std::get<1>(o)->Release(); std::get<0>(o)->Release(); char b[60]; snprintf(b, 60, "graphics card took over after %d ms", (int)sinceBirth()); logLine(b);
 }
 
+// ------------------------------------------------------------------ out of the way while you play
+/** Gives everything back to the graphics card, so the game has it all. */
+static void letGo() {
+    if (comp) compV->SetContent(0), comp->Commit(); if (g) g->SetTarget(0); for (auto& f : faces) drop(f.second); faces.clear(); for (auto& x : scene) drop(x.big), drop(x.soft); for (int i = 0; i < 3; i++) pixBig[i] = pixSoft[i] = {};
+    drop(hero); drop(msR); drop(msD); drop(msTex); drop(msZ); drop(flat); drop(vs); drop(ps); drop(il); drop(vb); drop(cb); drop(sn); drop(sl); drop(rs); drop(ds); drop(bs); drop(skinT); drop(capeT); drop(ink); drop(screen); drop(g); drop(chain); if (ctx) ctx->ClearState(), ctx->Flush(); drop(ctx); drop(dev);
+}
+static void hide() { hidden = true; typing = dragging = false; mx = my = -1; ShowWindow(win, SW_HIDE); letGo(); SetProcessWorkingSetSize(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1); logLine("hidden while you play"); }
+static void comeBack(bool raise) {
+    if (hidden) {
+        double t0 = now(); try { ID3D11Device* d = makeDevice(D3D_DRIVER_TYPE_HARDWARE); real_ = d; if (!d) d = makeDevice(D3D_DRIVER_TYPE_WARP); if (!d) throw std::runtime_error("no Direct3D"); int v = set.version; unpack(v); startGraphics(d); startCharacter(); if (!wornSkin.d.empty()) wearSkin(wornSkin, wornSlim); if (!wornCape.d.empty()) wearCape(wornCape, wornKind); for (int i = 0; i < 3; i++) mix_[i] = i == v; hidden = false; lastT = 0; go(0); draw(); onWindow();
+            bg([v] { for (int i = 0; i < 3; i++) if (i != v) unpackLater(i); }); } catch (const std::exception& e) { logLine(string("couldn't come back: ") + e.what()); PostQuitMessage(3); return; }
+        char b[60]; snprintf(b, 60, "back after %d ms", (int)((now() - t0) * 1000)); logLine(b); PostMessageW(win, WM_APP, 0, 0);
+    }
+    if (!raise) { ShowWindow(win, SW_SHOWNOACTIVATE); return; } ShowWindow(win, IsIconic(win) ? SW_RESTORE : SW_SHOW); SetWindowPos(win, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE); SetWindowPos(win, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE); SetForegroundWindow(win);
+}
+/** The game closed. If something else is full screen, don't jump in front of it. */
+static void gameClosed() {
+    QUERY_USER_NOTIFICATION_STATE q; bool full = SUCCEEDED(SHQueryUserNotificationState(&q)) && q == QUNS_RUNNING_D3D_FULL_SCREEN; if (set.close || hidden) comeBack(!full);
+    bool had = !!want; checkWant(); if (had && want && !wantNote.empty()) toast("Your skin didn't change yet: " + wantNote, 10); else if (had && !want) dress(); if (tab == 1) loadMods(); freshen(set.version);
+}
+
 // ------------------------------------------------------------------ the window
 static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     float x = GET_X_LPARAM(l) / Z, y = GET_Y_LPARAM(l) / Z; static bool sliding = false; static double dragT; static R body{MID - 210, 220, MID + 230, 715};
     switch (m) {
-        case WM_APP: { vector<function<void()>> q; { std::lock_guard<std::mutex> k(qm); q.swap(queue_); } for (auto& f : q) try { f(); } catch (const std::exception& e) { logLine(e.what()); } return 0; }
+        case WM_APP + 1: comeBack(true); return 0; case WM_APP + 2: gameClosed(); return 0;
+        case WM_APP: { if (hidden) return 0; vector<function<void()>> q; { std::lock_guard<std::mutex> k(qm); q.swap(queue_); } for (auto& f : q) try { f(); } catch (const std::exception& e) { logLine(e.what()); } return 0; }
         case WM_NCHITTEST: { POINT p{GET_X_LPARAM(l), GET_Y_LPARAM(l)}; ScreenToClient(h, &p); float a = p.x / Z, b = p.y / Z; if (b < 70) { for (auto& t : hits) if (in(t.r, a, b)) return HTCLIENT; return HTCAPTION; } return HTCLIENT; }
         case WM_LBUTTONDOWN: SetCapture(h); if (typing) { bool inside = false; for (auto& t : hits) inside |= t.text && in(t.r, x, y); if (!inside) saveName(); } if (slide && in(slideR, x, y) && in({44, 176, 604, 742}, x, y)) { sliding = true; slide(x); } else { bool hit = false; for (auto& t : hits) hit |= in(t.r, x, y); if (!hit && in(body, x, y) && !(tab && x < 604)) dragging = true, dragAt = {GET_X_LPARAM(l), GET_Y_LPARAM(l)}, dragT = now(), spin = 0; } return 0;
         case WM_MOUSEMOVE: { mx = x; my = y; TRACKMOUSEEVENT t{sizeof t, TME_LEAVE, h, 0}; TrackMouseEvent(&t); if (sliding && slide) slide(x); if (dragging) { float d = (GET_X_LPARAM(l) - dragAt.x) / Z * .011f; double n = now(), k = std::max(.004, n - dragT); dragAt.x = GET_X_LPARAM(l); dragT = n; turn += d; spin = spin * .6f + .4f * (float)(d / k); } return 0; }
@@ -257,7 +296,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         case WM_CHAR: if (typing) { wchar_t c = (wchar_t)w; if (c == 8) { if (!typed.empty()) typed.pop_back(); } else if (c == 13) saveName(); else if (c == 27) typing = false; else if (c == 22) { if (OpenClipboard(h)) { if (HANDLE d = GetClipboardData(CF_UNICODETEXT)) if (auto p = (const wchar_t*)GlobalLock(d)) { typed.clear(); for (; *p && typed.size() < 16; p++) if (*p < 128 && (isalnum(*p) || *p == '_')) typed += (char)*p; GlobalUnlock(d); } CloseClipboard(); } } else if (c < 128 && (isalnum(c) || c == '_') && typed.size() < 16) typed += (char)c; typedAt = now(); return 0; } break;
         case WM_KEYDOWN: if (!typing) { if (w == VK_RETURN && tab == 0) play(); else if (w == VK_ESCAPE) go(0); else if (w == VK_TAB) { const int next[4] = {3, 2, 0, 1}; go(next[tab]); } else if (tab == 0 && (w == VK_LEFT || w == VK_RIGHT)) setVersion((set.version + (w == VK_LEFT ? 2 : 1)) % 3); } return 0;
         case WM_DROPFILES: { HDROP d = (HDROP)w; vector<fs::path> f; for (UINT i = 0, n = DragQueryFileW(d, ~0u, 0, 0); i < n && i < 50; i++) { wchar_t b[2048]; if (DragQueryFileW(d, i, b, 2048)) f.push_back(b); } DragFinish(d); addFiles(f); return 0; }
-        case WM_TIMER: KillTimer(h, 1); busy = false; if (quitting) DestroyWindow(h); return 0;
+        case WM_TIMER: KillTimer(h, 1); busy = false; return 0;
         case WM_ERASEBKGND: return 1; case WM_DESTROY: PostQuitMessage(0); return 0;
         case WM_COPYDATA: return 0;
     }
@@ -266,7 +305,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
 #include "test.hpp"
 int WINAPI wWinMain(HINSTANCE me, HINSTANCE, PWSTR args, int) {
     mark("main"); CoInitializeEx(0, COINIT_APARTMENTTHREADED); if (wstring(args) == L"--test") return selfTest(); bool shots = wstring(args).rfind(L"--shots", 0) == 0;
-    if (!shots) { CreateMutexW(0, FALSE, L"OpenClientLauncher"); if (GetLastError() == ERROR_ALREADY_EXISTS) { if (HWND o = FindWindowW(L"OpenClientLauncher", 0)) { ShowWindow(o, SW_RESTORE); SetForegroundWindow(o); } return 0; } }
+    if (!shots) { CreateMutexW(0, FALSE, L"OpenClientLauncher"); if (GetLastError() == ERROR_ALREADY_EXISTS) { if (HWND o = FindWindowW(L"OpenClientLauncher", 0)) { DWORD p = 0; GetWindowThreadProcessId(o, &p); AllowSetForegroundWindow(p); PostMessageW(o, WM_APP + 1, 0, 0); } return 0; } }
     loadSet(); skins = loadSkins(); int v = set.version; std::thread pics([v] { CoInitializeEx(0, COINIT_MULTITHREADED); unpack(v); mark("pics"); }), letters([] { IDWriteFactory5* f = 0; COM(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory5), (IUnknown**)&f)); IDWriteInMemoryFontFileLoader* l = 0; COM(f->CreateInMemoryFontFileLoader(&l)); COM(f->RegisterFontFileLoader(l)); IDWriteFontSetBuilder1* b = 0; COM(f->CreateFontSetBuilder(&b)); for (auto n : {L"FONT5", L"FONT6"}) { auto r = res(n); IDWriteFontFile* q = 0; COM(l->CreateInMemoryFontFileReference(f, r.first, (UINT32)r.second, 0, &q)); COM(b->AddFontFile(q)); } IDWriteFontSet* s = 0; COM(b->CreateFontSet(&s)); COM(f->CreateFontCollectionFromFontSet(s, &fonts)); dw = f; mark("font"); }), skin([] { CoInitializeEx(0, COINIT_MULTITHREADED); loadLooks(); mark("skin"); });
     WNDCLASSEXW c{sizeof c}; c.lpfnWndProc = proc; c.hInstance = me; c.lpszClassName = L"OpenClientLauncher"; c.hIcon = LoadIconW(me, MAKEINTRESOURCEW(1)); c.hbrBackground = 0; RegisterClassExW(&c); UINT dpi = GetDpiForSystem(); RECT wa; SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0); Z = std::min(dpi / 96.f, std::min((wa.right - wa.left) * .94f / 1280, (wa.bottom - wa.top) * .94f / 800)); PW = (int)(1280 * Z); PH = (int)(800 * Z);
     win = CreateWindowExW(WS_EX_APPWINDOW | WS_EX_NOREDIRECTIONBITMAP, c.lpszClassName, L"OpenClient Launcher", WS_POPUP | WS_MINIMIZEBOX | WS_SYSMENU, (wa.left + wa.right - PW) / 2, (wa.top + wa.bottom - PH) / 2, PW, PH, 0, 0, me, 0); DWORD corner = 2; DwmSetWindowAttribute(win, 33, &corner, sizeof corner); DragAcceptFiles(win, TRUE);
@@ -275,6 +314,6 @@ int WINAPI wWinMain(HINSTANCE me, HINSTANCE, PWSTR args, int) {
     // the rest happens after the window is already there
     std::thread([] { ID3D11Device* d = makeDevice(D3D_DRIVER_TYPE_HARDWARE); ui([d] { if (d) useCard(d); else logLine("no graphics card, the processor keeps drawing"); }); }).detach();
         { auto r = res(L"ICONPNG"); DWORD n = 0; CryptBinaryToStringA((const BYTE*)r.first, (DWORD)r.second, CRYPT_STRING_BASE64 | CRYPT_STRING_NOCRLF, 0, &n); string s(n, 0); CryptBinaryToStringA((const BYTE*)r.first, (DWORD)r.second, CRYPT_STRING_BASE64 | CRYPT_STRING_NOCRLF, s.data(), &n); s.resize(n); iconUri = "data:image/png;base64," + s; }
-    search(false); bg([v] { for (int i = 0; i < 3; i++) if (i != v) unpack(i); Sleep(400); ui([] { getSkin("", false); for (int i = 0; i < 3; i++) if (i != set.version) freshen(i); }); }); if (shots) startShots(args);
-    MSG m; while (true) { while (PeekMessageW(&m, 0, 0, 0, PM_REMOVE)) { if (m.message == WM_QUIT) { logLine("closed"); ExitProcess((UINT)m.wParam); } TranslateMessage(&m); DispatchMessageW(&m); } bool front = GetForegroundWindow() == win; if (IsIconic(win)) { WaitMessage(); lastT = 0; continue; } draw(); if (!front && !shots) MsgWaitForMultipleObjects(0, 0, FALSE, 50, QS_ALLINPUT); }
+    search(false); bg([v] { for (int i = 0; i < 3; i++) if (i != v) unpackLater(i); Sleep(400); ui([] { getSkin("", false); for (int i = 0; i < 3; i++) if (i != set.version) freshen(i); }); }); if (shots) startShots(args);
+    MSG m; while (true) { while (PeekMessageW(&m, 0, 0, 0, PM_REMOVE)) { if (m.message == WM_QUIT) { logLine("closed"); ExitProcess((UINT)m.wParam); } TranslateMessage(&m); DispatchMessageW(&m); } bool front = GetForegroundWindow() == win; if (hidden || IsIconic(win)) { WaitMessage(); lastT = 0; continue; } draw(); if (!front && !shots) MsgWaitForMultipleObjects(0, 0, FALSE, 50, QS_ALLINPUT); }
 }

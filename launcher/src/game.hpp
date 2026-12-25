@@ -43,6 +43,12 @@ inline vector<Target> findTargets(bool deep) {
 inline wstring folder(int v) { return W(string("OpenClient ") + VERS[v].id); }
 inline fs::path gameDir(const Target* t, int v) { if (!t || !t->direct()) return HOME() / L"games" / W(VERS[v].id); fs::path d = t->inst / folder(v); return isDir(d / L"minecraft") ? d / L"minecraft" : d / L".minecraft"; }
 
+/** Running games that were started by this launcher (MultiMC, Prism or the Minecraft Launcher). */
+inline vector<DWORD> gamesOf(const Target& t) {
+    std::map<DWORD, string> all; vector<std::pair<DWORD, DWORD>> java; HANDLE h = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0); PROCESSENTRY32W e{sizeof e}; if (Process32FirstW(h, &e)) do { string n = low(U(e.szExeFile)); all[e.th32ProcessID] = n; if (n == "javaw.exe" || n == "java.exe") java.push_back({e.th32ProcessID, e.th32ParentProcessID}); } while (Process32NextW(h, &e)); CloseHandle(h);
+    vector<DWORD> r; for (auto& j : java) { string p = all.count(j.second) ? all[j.second] : ""; if (t.direct() ? p == low(name(t.exe)) : p == "minecraftlauncher.exe" || p == "minecraft.exe") r.push_back(j.first); } return r;
+}
+
 // ------------------------------------------------------------------ OpenClient and Fabric API
 struct Asset { string name, url, version, mc; Sum sum; uint64_t size = 0; };
 inline bool digits(const string& s) { return !s.empty() && isdigit((unsigned char)s[0]) && s.find_first_not_of("0123456789.") == string::npos; }
@@ -194,8 +200,8 @@ inline fs::path skinDir() { return HOME() / L"skins"; }
 inline vector<Skin> loadSkins() { vector<Skin> r; for (auto& x : J::tryParse(slurp(skinDir() / L"list.json")).a) { Skin s{x.at("file").s, x.at("name").s, x.at("slim").b}; if (name(W(s.file)) == s.file && has(skinDir() / W(s.file))) r.push_back(s); } return r; }
 inline void saveSkins(const vector<Skin>& l) { J a = J::arr(); for (auto& s : l) { J j = J::obj(); j["file"] = s.file; j["name"] = s.name; j["slim"] = s.slim; a.a.push_back(j); } try { spit(skinDir() / L"list.json", a.dump()); } catch (...) {} }
 /** Adds a skin at the top. The same picture is only kept once. */
-inline Skin addSkin(vector<Skin>& l, const string& png, const string& n, bool slim) {
-    for (size_t i = 0; i < l.size(); i++) if (sizeOf(skinDir() / W(l[i].file)) == png.size() && slurp(skinDir() / W(l[i].file)) == png) { Skin s = l[i]; s.slim = slim; if (!n.empty()) s.name = n; l.erase(l.begin() + i); l.insert(l.begin(), s); saveSkins(l); return s; }
+inline Skin addSkin(vector<Skin>& l, const string& png, const string& n, bool slim, bool keepName = false) {
+    for (size_t i = 0; i < l.size(); i++) if (sizeOf(skinDir() / W(l[i].file)) == png.size() && slurp(skinDir() / W(l[i].file)) == png) { Skin s = l[i]; s.slim = slim; if (!n.empty() && !keepName) s.name = n; l.erase(l.begin() + i); l.insert(l.begin(), s); saveSkins(l); return s; }
     Hash h(false); h.add(png.data(), png.size()); Skin s{h.hex().substr(0, 20) + ".png", n.empty() ? "My skin" : n, slim}; spit(skinDir() / W(s.file), png); l.insert(l.begin(), s); saveSkins(l); return s;
 }
 /**
