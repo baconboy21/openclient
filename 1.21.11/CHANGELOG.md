@@ -11,6 +11,8 @@ Custom swords, wings, hats, pets, auras, kill effects, spawn effects, skies, loa
 
 - **Fixes:** the katana's trail is a smooth swoosh (no more white block next to the blade), your own Game Sky picture is no longer backwards, and Nebula has no thin lines.
 
+- **A clean start:** new players begin with every mod off and the first-time setup, just like in 1.8.9.
+
 - White and blue look, with a Dark theme. Pick any accent color in Themes.
 
 - Mod menu with a sidebar, categories, search and big mod cards.

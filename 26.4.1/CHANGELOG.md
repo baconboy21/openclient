@@ -23,3 +23,5 @@ The first version for the newest Minecraft (Fabric).
 - **Katana trail:** a smooth swoosh with a thin end, no more white block next to the blade.
 
 - **Game Sky:** your own picture is no longer backwards, and Nebula has no thin lines.
+
+- **A clean start:** new players begin with every mod off and the first-time setup, just like in 1.8.9.

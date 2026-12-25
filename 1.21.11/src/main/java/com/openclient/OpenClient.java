@@ -48,8 +48,7 @@ public class OpenClient implements ClientModInitializer {
     public void onInitializeClient() {
         INSTANCE = this;
         Settings.load();
-        if (Settings.fresh) PresetStore.firstStart();              // the very first start: everything off, small HUD, FPS boost
-        else if (Settings.getStr("loadscreen.on", "").isEmpty()) Settings.set("loadscreen.on", true);      // you already played: show the new loading screen
+        if (!Settings.fresh && Settings.getStr("loadscreen.on", "").isEmpty()) Settings.set("loadscreen.on", true);      // you already played: show the new loading screen
         if (!Settings.getBool("ui.menu3", false)) {                // the new title screen: a painted sky, unless you had picked something yourself
             String th = Settings.getStr("menusky.theme", "");
             boolean own = Settings.getStr("menusky.c0", "").length() + Settings.getStr("menusky.c1", "").length() + Settings.getStr("menusky.c2", "").length() > 0;
@@ -59,6 +58,7 @@ public class OpenClient implements ClientModInitializer {
         Theme.refresh();
         Ui.refreshAccent();
         Registry.init();
+        if (Settings.fresh) PresetStore.firstStart();              // the very first start: everything off, small HUD, FPS boost (needs the list of mods, so after it)
         Wings.updateSettings();
         DiscordRpc.start();          // Discord Status (always on; never shows the server)
 
