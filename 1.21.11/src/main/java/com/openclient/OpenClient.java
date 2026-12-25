@@ -216,7 +216,7 @@ public class OpenClient implements ClientModInitializer {
 
         // ----- toggle sneak -----
         int sneakKey = keyOf(gs.keyShift);
-        if (Registry.toggleSneak.isOn() && real.screen == null && sneakKey != 0) {
+        if (Registry.toggleSneak.isOn() && (real.screen == null || real.screen instanceof EmoteScreen) && sneakKey != 0) {
             boolean down = Keys.down(sneakKey);
             if (down && !sneakWasDown) sneakToggled = !sneakToggled;
             sneakWasDown = down;
@@ -228,7 +228,7 @@ public class OpenClient implements ClientModInitializer {
 
         // ----- toggle sprint -----
         int sprintKey = keyOf(gs.keySprint);
-        if (Registry.toggleSprint.isOn() && real.screen == null) {
+        if (Registry.toggleSprint.isOn() && (real.screen == null || real.screen instanceof EmoteScreen)) {
             boolean physical = sprintKey != 0 && Keys.down(sprintKey);
             gs.keySprint.setDown(physical || (gs.keyUp.isDown() && !real.player.isShiftKeyDown()));
         }

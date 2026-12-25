@@ -249,8 +249,8 @@ public final class Keyboard {
     public static boolean isKeyDown(int lwjgl2) {
         int k = toGlfw(lwjgl2);
         if (k < 0) return false;
-        long w = GLFW.glfwGetCurrentContext();
-        return w != 0L && GLFW.glfwGetKey(w, k) == GLFW.GLFW_PRESS;
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        return mc != null && mc.getWindow() != null && com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(), k);
     }
 
     public static String getKeyName(int lwjgl2) { return lwjgl2 > 0 && lwjgl2 < 256 ? NAMES[lwjgl2] : null; }

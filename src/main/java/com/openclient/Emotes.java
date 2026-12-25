@@ -493,11 +493,20 @@ public final class Emotes {
         play(mc.thePlayer.getUniqueID(), name, System.currentTimeMillis());
         if (!restorePersp) savedPersp = mc.gameSettings.thirdPersonView;       // one emote after another: still back to where you started
         restorePersp = true;
-        mc.gameSettings.thirdPersonView = 2;                                   // from the front, so you see it
+        mc.gameSettings.thirdPersonView = shown = view();                      // so you see it
         myId = name;
         myStart = System.currentTimeMillis();
         myEnd = Long.MAX_VALUE;                 // your emote repeats until you move, click, jump or sneak
     }
+
+    /** Your emote is on and the mouse moves the camera around you instead of turning you ("Move the camera while I emote"). */
+    static boolean camera() {
+        return myId != null && Registry.emotes != null && Registry.emotes.getB("cam") && Minecraft.getMinecraft().gameSettings.thirdPersonView != 0;
+    }
+
+    /** "Emote view": 2 = you see your face, 1 = you see your back (Minecraft's own numbers for F5). */
+    private static int view() { return Registry.emotes != null && Registry.emotes.getI("view") == 1 ? 1 : 2; }
+    private static int shown = 2;
 
     public static void tick() {
         Minecraft mc = Minecraft.getMinecraft();
@@ -518,7 +527,7 @@ public final class Emotes {
         }
         if (restorePersp && now > myEnd) {
             restorePersp = false;
-            if (mc.gameSettings.thirdPersonView == 2) mc.gameSettings.thirdPersonView = savedPersp;      // you pressed F5 yourself: that stays
+            if (mc.gameSettings.thirdPersonView == shown) mc.gameSettings.thirdPersonView = savedPersp;      // you pressed F5 yourself: that stays
         }
     }
 

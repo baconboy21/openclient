@@ -182,10 +182,12 @@ public class Registry {
 
         emotes = mod(new Module("emotes", "Emotes", "Cosmetics", true)
                 .bool("wheel", "Emote wheel", true)
+                .cycle("view", "Emote view", new String[]{"Front (see your face)", "Back"}, 0)
+                .bool("cam", "Move the camera while I emote", true)
                 .bool("emotecancel", "Moving cancels my emote", false)
                 .bool("nocosmetics", "Hide my cosmetics while I do an emote", true)
                 .key("emotekey", "Emote wheel key", com.openclient.compat.Keyboard.KEY_B));
-        emotes.note = "Press your emote key (default B) to open the emote wheel. With the wheel off you can still type /emote name. Emotes only play on your own screen. Your cape, wings, hat, mask, pet, aura and trail are hidden while an emote plays. Turn that off to keep them on.";
+        emotes.note = "Press your emote key (default B) to open the emote wheel. With the wheel off you can still type /emote name. You can keep walking while the wheel is open. Emotes only play on your own screen. While you emote, your mouse moves the camera around you and you keep facing the same way. Your cape, wings, hat, mask, pet, aura and trail are hidden while an emote plays. Turn that off to keep them on.";
 
         toggleSprint = mod(new Module("togglesprint", "Toggle Sprint", "Mechanic", false));
         toggleSneak = mod(new Module("togglesneak", "Toggle Sneak", "Mechanic", false));

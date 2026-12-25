@@ -14,6 +14,9 @@ public final class ViewMods {
 
     /** True while the Free Look key is held. */
     public static boolean freeOn = false;
+    /** Free because you are doing an emote (not because of the key). */
+    private static boolean emoteCam = false;
+    private static boolean free() { return freeOn && (!emoteCam || Emotes.camera()); }
     /** Where the camera looks while Free Look is on (your character keeps facing the old way). */
     public static float camYaw, camPitch;
     private static net.minecraft.client.CameraType oldView;
@@ -27,13 +30,18 @@ public final class ViewMods {
     public static void tick() {
         net.minecraft.client.Minecraft mc = Minecraft.real();
         Module m = Registry.freeLook;
-        boolean want = m != null && m.isOn() && mc.player != null && mc.screen == null && Keys.down(m.getI("key"));
+        boolean emote = mc.player != null && Emotes.camera();                // while you emote the camera is free too
+        boolean want = emote || m != null && m.isOn() && mc.player != null && mc.screen == null && Keys.down(m.getI("key"));
+        if (freeOn && emoteCam != emote) want = false;                       // from one to the other: put everything back first
         if (want && !freeOn) {
             freeOn = true;
+            emoteCam = emote;
             camYaw = mc.player.getYRot();
             camPitch = mc.player.getXRot();
-            oldView = mc.options.getCameraType();
-            mc.options.setCameraType(VIEWS[Math.max(0, Math.min(2, m.getI("persp")))]);
+            if (!emote) {                                                    // an emote picks its own view
+                oldView = mc.options.getCameraType();
+                mc.options.setCameraType(VIEWS[Math.max(0, Math.min(2, m.getI("persp")))]);
+            }
         } else if (!want && freeOn) {
             freeOn = false;
             if (oldView != null) mc.options.setCameraType(oldView);
@@ -46,7 +54,7 @@ public final class ViewMods {
     /** The mouse moved. True = Free Look took it (your character does not turn). */
     public static boolean turn(net.minecraft.world.entity.Entity e, double dx, double dy) {
         if (TikTok.mouseLocked() && e == Minecraft.real().player) return true;     // TikTok Recorder: mouse locked
-        if (!freeOn || e != Minecraft.real().player) return false;
+        if (!free() || e != Minecraft.real().player) return false;
         camYaw += (float) dx * 0.15f;
         camPitch = net.minecraft.util.Mth.clamp(camPitch + (float) dy * 0.15f, -90f, 90f);
         return true;
@@ -56,7 +64,7 @@ public final class ViewMods {
     public static float[] camOffset() {
         net.minecraft.client.Minecraft mc = Minecraft.real();
         if (mc.player == null) return null;
-        if (!freeOn) return null;
+        if (!free()) return null;
         return new float[]{camYaw - mc.player.getYRot(), camPitch - mc.player.getXRot()};
     }
 

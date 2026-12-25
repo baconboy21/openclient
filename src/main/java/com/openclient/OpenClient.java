@@ -228,7 +228,7 @@ public class OpenClient {
 
         // ----- toggle sneak -----
         int sneakKey = gs.keyBindSneak.getKeyCode();
-        if (Registry.toggleSneak.isOn() && mc.currentScreen == null && sneakKey > 0) {
+        if (Registry.toggleSneak.isOn() && (mc.currentScreen == null || mc.currentScreen instanceof EmoteScreen) && sneakKey > 0) {
             boolean down = Keyboard.isKeyDown(sneakKey);
             if (down && !sneakWasDown) sneakToggled = !sneakToggled;
             sneakWasDown = down;
@@ -239,6 +239,7 @@ public class OpenClient {
         }
 
         // ----- emotes -----
+        EmoteScreen.tick(mc);
         Emotes.tick();
         try { Knives.tick(); } catch (Throwable ignored) {}
         if (Keys.pressed("emote", Registry.emotes.getI("emotekey")) && mc.currentScreen == null && Registry.emotes.isOn() && Registry.emotes.getB("wheel")) mc.displayGuiScreen(new EmoteScreen());
@@ -252,7 +253,7 @@ public class OpenClient {
 
         // ----- toggle sprint -----
         int sprintKey = gs.keyBindSprint.getKeyCode();
-        if (Registry.toggleSprint.isOn() && mc.currentScreen == null && sprintKey > 0) {
+        if (Registry.toggleSprint.isOn() && (mc.currentScreen == null || mc.currentScreen instanceof EmoteScreen) && sprintKey > 0) {
             boolean physical = Keyboard.isKeyDown(sprintKey);
             KeyBinding.setKeyBindState(sprintKey, physical || (gs.keyBindForward.isKeyDown() && !mc.thePlayer.isSneaking()));
         }
@@ -262,8 +263,11 @@ public class OpenClient {
         if (!zoomHeld) zoomScroll = 1f;
 
         // ----- free look -----
-        boolean held = Registry.freeLook.isOn() && mc.currentScreen == null && Keys.down(Registry.freeLook.getI("key"));
+        boolean emoteCam = Emotes.camera();                          // while you emote the camera is free too
+        boolean held = emoteCam || Registry.freeLook.isOn() && mc.currentScreen == null && Keys.down(Registry.freeLook.getI("key"));
+        if (freeLooking && flEmote != emoteCam) held = false;         // from one to the other: put everything back first
         if (held && !freeLooking) {
+            flEmote = emoteCam;
             lockYaw = mc.thePlayer.rotationYaw;
             lockPitch = mc.thePlayer.rotationPitch;
             camYaw = lockYaw;
@@ -580,6 +584,7 @@ public class OpenClient {
     // put the locked body direction back.
     private boolean flSwapped = false;
     private int flSavedPersp = 0;
+    private boolean flEmote = false, flView = false;     // flEmote: free because you emote; flView: free look changed the view
 
     @SubscribeEvent
     public void onRenderTick(TickEvent.RenderTickEvent e) {
@@ -591,8 +596,14 @@ public class OpenClient {
                 mc.theWorld.setWorldTime(Registry.TIME_TICKS[Registry.timeChanger.getI("time")]);
             if (!freeLooking || p == null) return;
             if (!flSwapped) {
-                flSavedPersp = mc.gameSettings.thirdPersonView;
-                mc.gameSettings.thirdPersonView = Registry.freeLook.getI("persp");
+                flView = !flEmote;                                   // an emote picks its own view
+                if (flView) {
+                    flSavedPersp = mc.gameSettings.thirdPersonView;
+                    mc.gameSettings.thirdPersonView = Registry.freeLook.getI("persp");
+                }
+            } else {                                                 // the server turned you (a teleport): keep that
+                lockYaw = p.rotationYaw;
+                lockPitch = p.rotationPitch;
             }
             p.rotationYaw = p.prevRotationYaw = camYaw;
             p.rotationPitch = p.prevRotationPitch = camPitch;
@@ -604,7 +615,7 @@ public class OpenClient {
             p.rotationYaw = p.prevRotationYaw = lockYaw;
             p.rotationPitch = p.prevRotationPitch = lockPitch;
             if (!freeLooking) {
-                mc.gameSettings.thirdPersonView = flSavedPersp;
+                if (flView) mc.gameSettings.thirdPersonView = flSavedPersp;
                 flSwapped = false;
             }
         }

@@ -121,6 +121,8 @@ Custom swords, wings, hats, pets, auras, kill effects, spawn effects, skies, loa
 
 - **Hypixel API key:** One key for everything. Put it in Stats Overlay or Name Tags and the other one (plus the Duels and SkyWars overlays) uses it too.
 
+- **Emotes:** you can keep walking while the emote wheel is open. New Emote view setting (front or back), and your mouse moves the camera around you while you emote.
+
 - **Emotes:** Brand new set of 15, made for OpenClient. Dab, Griddy, Floss, Money Spread (flicks bills off a stack), Breakdance, Take the L, Backflip, The Worm, Robot, Air Guitar, Laugh and Point, Bow, Clap, Sit and Muscle Flex (he suddenly gets huge). Elbows and knees really bend now, and your cape, wings and hat move with you. You see yourself from the front while you do one. Opening the emote wheel again does not stop the emote you are doing. Your cosmetics are hidden while an emote plays, and you can turn that off in the Emotes settings. The old emotes are gone.
 
 - **Custom Sword (new, Cosmetics):** Every sword you hold becomes a Butterfly or Bayonet knife. It pulls out when you switch to it, does a smooth 3-hit combo when you hit (slash, backhand, stab; it speeds up a little when you click faster but spam clicking never makes it go crazy), blocks with the blade flat across the screen like a Minecraft sword, with quick block-hit taps, and press F to inspect it: each knife plays its own inspect. Pick a blade color, size, speed and how low it sits (it sits low by default and the arm runs off the bottom corner, so you only see the hand and forearm), see your arm holding it, hold it in F5 too, and watch it all with the Preview button. Only you see it.

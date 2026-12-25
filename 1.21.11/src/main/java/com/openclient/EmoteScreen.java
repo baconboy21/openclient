@@ -27,6 +27,49 @@ public class EmoteScreen extends GuiScreen {
     @Override
     public void initGui() {
         Emotes.reloadUser();
+        net.minecraft.client.Options o = com.openclient.compat.Minecraft.real().options;
+        if (!begun) {                                        // Minecraft lets go of every key when a screen opens: press them again right away
+            begun = true;
+            if (sneak) o.keyShift.setDown(true);
+            if (sprint) o.keySprint.setDown(true);
+        }
+        walk(o);
+    }
+
+    // ---- you keep walking while the wheel is open
+    private boolean begun = false;
+    private final boolean sneak = com.openclient.compat.Minecraft.real().options.keyShift.isDown(), sprint = com.openclient.compat.Minecraft.real().options.keySprint.isDown();
+
+    private static void hand(net.minecraft.client.KeyMapping k) { k.setDown(Keys.down(OpenClient.keyOf(k))); }
+
+    /** The keys you really hold right now move you. */
+    private static void walk(net.minecraft.client.Options o) {
+        hand(o.keyUp); hand(o.keyDown); hand(o.keyLeft); hand(o.keyRight); hand(o.keyJump);
+    }
+
+    @Override
+    public void updateScreen() {
+        net.minecraft.client.Options o = com.openclient.compat.Minecraft.real().options;
+        walk(o);
+        // Toggle Sneak and Toggle Sprint (ours and Minecraft's own) take care of these two themselves
+        if (!Registry.toggleSneak.isOn() && !o.toggleCrouch().get()) hand(o.keyShift);
+        if (!Registry.toggleSprint.isOn() && !o.toggleSprint().get()) hand(o.keySprint);
+    }
+
+    @Override
+    public void onGuiClosed() {
+        // Minecraft's own "Toggle" sneak and sprint: it switches them on again itself right after this, so they have to be off here
+        net.minecraft.client.Options o = com.openclient.compat.Minecraft.real().options;
+        if (sneak && o.toggleCrouch().get() && o.keyShift.isDown()) o.keyShift.setDown(true);
+        if (sprint && o.toggleSprint().get() && o.keySprint.isDown()) o.keySprint.setDown(true);
+    }
+
+    /** Back to the game. A toggled sneak stays on, so you never fall off a block for a moment. */
+    private void close() {
+        net.minecraft.client.Options o = com.openclient.compat.Minecraft.real().options;
+        boolean down = Registry.toggleSneak.isOn() && !o.toggleCrouch().get() && o.keyShift.isDown();
+        mc.displayGuiScreen(null);
+        if (down) o.keyShift.setDown(true);
     }
 
     private int sliceAt(int mx, int my) {
@@ -111,6 +154,7 @@ public class EmoteScreen extends GuiScreen {
     protected void keyTyped(char c, int key) throws IOException {
         if (key == Keyboard.KEY_RIGHT) setWheel(wheel + 1);
         else if (key == Keyboard.KEY_LEFT) setWheel(wheel - 1);
+        else if (key == Keyboard.KEY_ESCAPE) close();
         else super.keyTyped(c, key);
     }
 
@@ -120,7 +164,7 @@ public class EmoteScreen extends GuiScreen {
         if (i < 0) return;
         String id = Emotes.slotId(wheel, i);
         if (id.length() == 0) return;
-        mc.displayGuiScreen(null);
+        close();
         Emotes.playMine(id);
     }
 

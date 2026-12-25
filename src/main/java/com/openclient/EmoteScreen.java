@@ -28,6 +28,43 @@ public class EmoteScreen extends GuiScreen {
     @Override
     public void initGui() {
         Emotes.reloadUser();
+        if (!begun) {                                        // Minecraft lets go of every key when a screen opens: press them again right away
+            begun = true;
+            net.minecraft.client.settings.GameSettings g = mc.gameSettings;
+            press(g.keyBindSneak, sneak || Keys.down(g.keyBindSneak.getKeyCode()));
+            press(g.keyBindSprint, sprint || Keys.down(g.keyBindSprint.getKeyCode()));
+        }
+        walk(mc);
+    }
+
+    // ---- you keep walking while the wheel is open
+    private boolean begun = false;
+    private final boolean sneak = net.minecraft.client.Minecraft.getMinecraft().gameSettings.keyBindSneak.isKeyDown(),
+            sprint = net.minecraft.client.Minecraft.getMinecraft().gameSettings.keyBindSprint.isKeyDown();
+    private static boolean open = false;
+
+    private static void press(net.minecraft.client.settings.KeyBinding k, boolean down) { net.minecraft.client.settings.KeyBinding.setKeyBindState(k.getKeyCode(), down); }
+    private static void hand(net.minecraft.client.settings.KeyBinding k) { press(k, Keys.down(k.getKeyCode())); }
+
+    /** The keys you really hold right now move you. Toggle Sneak and Toggle Sprint do their own key (in OpenClient). */
+    private static void walk(net.minecraft.client.Minecraft mc) {
+        net.minecraft.client.settings.GameSettings g = mc.gameSettings;
+        hand(g.keyBindForward); hand(g.keyBindBack); hand(g.keyBindLeft); hand(g.keyBindRight); hand(g.keyBindJump);
+        open = true;
+    }
+
+    @Override
+    public void updateScreen() {
+        walk(mc);
+        if (!Registry.toggleSneak.isOn()) hand(mc.gameSettings.keyBindSneak);
+        if (!Registry.toggleSprint.isOn()) hand(mc.gameSettings.keyBindSprint);
+    }
+
+    /** Every tick: another screen came right after the wheel (a chest, the death screen): there you must stand still. */
+    static void tick(net.minecraft.client.Minecraft mc) {
+        if (!open || mc.currentScreen instanceof EmoteScreen) return;
+        open = false;
+        if (mc.currentScreen != null) net.minecraft.client.settings.KeyBinding.unPressAllKeys();
     }
 
     private int sliceAt(int mx, int my) {

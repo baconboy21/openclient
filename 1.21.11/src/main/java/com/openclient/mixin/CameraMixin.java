@@ -9,13 +9,18 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 /** Free Look: the camera turns, your character does not. */
 @Mixin(Camera.class)
 public abstract class CameraMixin {
+    private boolean oc$turned = false;
+
+    @org.spongepowered.asm.mixin.injection.Inject(method = "setup", at = @At("HEAD"), require = 0)
+    private void oc$start(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) { oc$turned = false; }
+
     @ModifyArgs(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FF)V"), require = 0)
     private void oc$freeLook(Args a) {
         float[] off = com.openclient.ViewMods.camOffset();
-        if (off == null) return;
-        boolean front = net.minecraft.client.Minecraft.getInstance().options.getCameraType() == net.minecraft.client.CameraType.THIRD_PERSON_FRONT;
+        if (off == null || oc$turned) return;           // the front view turns the camera a second time, from here: do not add it twice
+        oc$turned = true;
         a.set(0, (Float) a.get(0) + off[0]);
-        a.set(1, (Float) a.get(1) + (front ? -off[1] : off[1]));
+        a.set(1, (Float) a.get(1) + off[1]);
     }
 
     @org.spongepowered.asm.mixin.Shadow protected abstract void setRotation(float yaw, float pitch);
