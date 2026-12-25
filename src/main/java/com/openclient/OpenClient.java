@@ -117,6 +117,7 @@ public class OpenClient {
                 if (n != null) Emotes.playMine(n);
             }
         });
+        Skins.fromLauncher();        // a skin you picked in the OpenClient Launcher
         MinecraftForge.EVENT_BUS.register(new InvBinds());
         MinecraftForge.EVENT_BUS.register(new CpsEvents());
         MinecraftForge.EVENT_BUS.register(new InvCenter());

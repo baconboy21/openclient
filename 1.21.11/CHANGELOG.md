@@ -4,6 +4,8 @@
 
 - **Real Skin Changer:** type any Minecraft name or pick a skin from your PC, see it in 3D (drag to spin), and wear it for everyone. It changes your real Minecraft skin, so it stays after you close the game and everybody sees it.
 
+- **Skins in the launcher:** pick your skin in the OpenClient Launcher, and it changes when you press Play.
+
 - **Your old skin is saved first,** so you can always go back. *Only me* still changes it just on your screen.
 
 - **Update Checker:** a small note on the title screen when a new OpenClient is out, with a button to the download page. It sends nothing about you, installs nothing by itself, and you can turn it off.

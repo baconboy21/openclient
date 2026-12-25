@@ -60,6 +60,7 @@ public class OpenClient implements ClientModInitializer {
         Registry.init();
         if (Settings.fresh) PresetStore.firstStart();              // the very first start: everything off, small HUD, FPS boost (needs the list of mods, so after it)
         Wings.updateSettings();
+        Skins.fromLauncher();        // a skin you picked in the OpenClient Launcher
         DiscordRpc.start();          // Discord Status (always on; never shows the server)
 
         KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("openclient", "openclient"));

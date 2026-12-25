@@ -172,6 +172,7 @@ public final class Skins {
             if (!e.name.equalsIgnoreCase(name)) continue;
             File f = new File(dir(), e.file);
             if (f.exists() && sameBytes(f, png)) {
+                e.slim = slim;
                 history.remove(i);
                 e.time = System.currentTimeMillis();
                 history.add(0, e);
@@ -223,7 +224,7 @@ public final class Skins {
     private static volatile boolean realAsked = false;
 
     /** Something to tell the player, in plain words. */
-    private static final class Say extends IOException { Say(String s) { super(s); } }
+    private static final class Say extends IOException { final boolean later; Say(String s) { this(s, true); } Say(String s, boolean later) { super(s); this.later = later; } }
 
     /** Is this the skin everybody sees right now? */
     public static boolean isReal(Entry e) { return e.file.equals(realFile); }
@@ -252,7 +253,7 @@ public final class Skins {
         int code = c.getResponseCode();
         if (code == 401 || code == 403) throw new Say("Your login ran out. Restart Minecraft and try again.");
         if (code == 429) throw new Say("Too many skin changes. Wait a minute, then try again.");
-        if (code == 400) throw new Say("Minecraft didn't accept that skin picture.");
+        if (code == 400) throw new Say("Minecraft didn't accept that skin picture.", false);
         if (code != 200) throw new Say("Minecraft's skin server has a problem (" + code + "). Try again later.");
         InputStream in = c.getInputStream();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -278,11 +279,11 @@ public final class Skins {
         String url = s.get("url").getAsString().replace("http://", "https://");
         load();
         String f = Settings.getStr("skin.realfile", "");
-        if (url.equals(Settings.getStr("skin.realurl", ""))) for (Entry e : history) if (e.file.equals(f) && new File(dir(), f).exists()) { realFile = f; return; }
+        boolean slim = s.has("variant") && "SLIM".equalsIgnoreCase(s.get("variant").getAsString());
+        if (url.equals(Settings.getStr("skin.realurl", ""))) for (Entry e : history) if (e.file.equals(f) && e.slim == slim && new File(dir(), f).exists()) { realFile = f; return; }
         byte[] png = get(url);
         BufferedImage img = png == null ? null : ImageIO.read(new ByteArrayInputStream(png));
         if (img == null) throw new Say("Couldn't save your old skin, so nothing was changed. Try again.");
-        boolean slim = s.has("variant") && "SLIM".equalsIgnoreCase(s.get("variant").getAsString());
         Entry e = null;
         for (Entry h : history) if (h.slim == slim && samePicture(h, img)) { e = h; break; }
         if (e == null) e = addToHistory(p.get("name").getAsString(), slim, png);
@@ -319,6 +320,64 @@ public final class Skins {
         }, "OpenSkinReal").start();
     }
 
+    private static void change(final Entry e) throws IOException {
+        byte[] png = java.nio.file.Files.readAllBytes(new File(dir(), e.file).toPath());
+        keepReal();
+        if (isReal(e)) return;                              // it already is your real skin
+        String b = "OpenClient" + Long.toHexString(System.nanoTime());
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        o.write(("--" + b + "\r\nContent-Disposition: form-data; name=\"variant\"\r\n\r\n" + (e.slim ? "slim" : "classic") + "\r\n--" + b
+                + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"skin.png\"\r\nContent-Type: image/png\r\n\r\n").getBytes("UTF-8"));
+        o.write(png);
+        o.write(("\r\n--" + b + "--\r\n").getBytes("UTF-8"));
+        JsonObject s = active(api("POST", "/minecraft/profile/skins", "multipart/form-data; boundary=" + b, o.toByteArray()));
+        realFile = e.file;
+        if (s != null && s.has("url")) remember(s.get("url").getAsString().replace("http://", "https://"), e.file);
+        onGame(new Runnable() { public void run() { put(e, false); status = "Done! Others see it after you rejoin."; } });
+    }
+
+    /**
+     * The OpenClient Launcher can't change skins by itself, because it has no login. When you pick a skin there and press Play,
+     * it leaves the picture in our folder, and the game changes it here. Then we write down how it went.
+     */
+    public static void fromLauncher() {
+        final File want = new File(dir(), "wear.json"), pic = new File(dir(), "wear.png"), done = new File(dir(), "worn.json");
+        if (!want.exists() || !pic.exists() || busy) return;
+        busy = true;
+        new Thread(new Runnable() {
+            public void run() {
+                String id = "", how = "";
+                boolean again = true;
+                try {
+                    JsonObject o = new JsonParser().parse(new String(java.nio.file.Files.readAllBytes(want.toPath()), "UTF-8")).getAsJsonObject();
+                    id = o.get("id").getAsString();
+                    for (int i = 0; i < 60; i++) { try { token(); break; } catch (Say s) { break; } catch (Throwable early) { Thread.sleep(500L); } }
+                    String n = o.get("name").getAsString().replaceAll("[^A-Za-z0-9_ -]", "").trim();
+                    Entry e = addToHistory(n.isEmpty() ? "My skin" : n.length() > 24 ? n.substring(0, 24) : n, o.get("slim").getAsBoolean(), java.nio.file.Files.readAllBytes(pic.toPath()));
+                    change(e);
+                    how = "ok";
+                    again = false;
+                } catch (Say s) {
+                    how = s.getMessage();
+                    again = s.later;
+                    status = how;
+                } catch (Throwable t) {
+                    how = "Couldn't reach Minecraft's skin server.";
+                } finally {
+                    busy = false;
+                }
+                try {
+                    JsonObject o = new JsonObject();
+                    o.addProperty("id", id);
+                    o.addProperty("result", how);
+                    java.nio.file.Files.write(done.toPath(), o.toString().getBytes("UTF-8"));
+                    if (!again) { want.delete(); pic.delete(); }
+                } catch (IOException ignored) {}
+                System.out.println("[OpenClient] skin from the launcher: " + how);
+            }
+        }, "OpenSkinLauncher").start();
+    }
+
     /** Changes your real Minecraft skin. Your old one is saved first. */
     public static void wearForEveryone(final Entry e) {
         if (busy) return;
@@ -327,18 +386,7 @@ public final class Skins {
         new Thread(new Runnable() {
             public void run() {
                 try {
-                    byte[] png = java.nio.file.Files.readAllBytes(new File(dir(), e.file).toPath());
-                    keepReal();
-                    String b = "OpenClient" + Long.toHexString(System.nanoTime());
-                    ByteArrayOutputStream o = new ByteArrayOutputStream();
-                    o.write(("--" + b + "\r\nContent-Disposition: form-data; name=\"variant\"\r\n\r\n" + (e.slim ? "slim" : "classic") + "\r\n--" + b
-                            + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"skin.png\"\r\nContent-Type: image/png\r\n\r\n").getBytes("UTF-8"));
-                    o.write(png);
-                    o.write(("\r\n--" + b + "--\r\n").getBytes("UTF-8"));
-                    JsonObject s = active(api("POST", "/minecraft/profile/skins", "multipart/form-data; boundary=" + b, o.toByteArray()));
-                    realFile = e.file;
-                    if (s != null && s.has("url")) remember(s.get("url").getAsString().replace("http://", "https://"), e.file);
-                    onGame(new Runnable() { public void run() { put(e, false); status = "Done! Others see it after you rejoin."; } });
+                    change(e);
                 } catch (Say s) {
                     status = s.getMessage();
                 } catch (Throwable t) {

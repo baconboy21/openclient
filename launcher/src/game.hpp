@@ -178,13 +178,39 @@ inline string nameFromLogs(const vector<Target>& ts) {
 inline string unb64(const string& s) { DWORD n = 0; CryptStringToBinaryA(s.c_str(), (DWORD)s.size(), CRYPT_STRING_BASE64, 0, &n, 0, 0); string r(n, 0); CryptStringToBinaryA(s.c_str(), (DWORD)s.size(), CRYPT_STRING_BASE64, (BYTE*)r.data(), &n, 0, 0); r.resize(n); return r; }
 struct Look { string name; bool slim = false; };
 inline Look savedLook() { J j = J::tryParse(slurp(HOME() / L"skin/look.json")); return {j.at("name").s, j.at("slim").b}; }
-/** Downloads skin and cape from Mojang into our own folder. Throws if the name doesn't exist. */
-inline Look getLook(const string& n) {
-    string who; try { who = fetch("https://api.mojang.com/users/profiles/minecraft/" + n); } catch (const NetFail& e) { if (e.status == 404 || e.status == 400) throw Oops("There's no Minecraft player called " + n + "."); throw; } J id = J::parse(who); J p = J::parse(fetch("https://sessionserver.mojang.com/session/minecraft/profile/" + id.at("id").s)); Look l{id.at("name").s, false}; string skin, cape;
-    for (auto& x : p.at("properties").a) if (x.at("name").s == "textures") { J t = J::parse(unb64(x.at("value").s)).at("textures"); skin = t.at("SKIN").at("url").s; cape = t.at("CAPE").at("url").s; l.slim = t.at("SKIN").at("metadata").at("model").s == "slim"; }
-    auto https = [](string u) { return starts(u, "http://textures.minecraft.net/") ? "https" + u.substr(4) : starts(u, "https://textures.minecraft.net/") ? u : string(); }; skin = https(skin); cape = https(cape); fs::path d = HOME() / L"skin"; std::error_code e;
-    if (skin.empty()) fs::remove(d / L"skin.png", e); else spit(d / L"skin.png", fetch(skin)); if (cape.empty()) fs::remove(d / L"cape.png", e); else spit(d / L"cape.png", fetch(cape)); J j = J::obj(); j["name"] = l.name; j["slim"] = l.slim; spit(d / L"look.json", j.dump()); return l;
+struct Found { Look look; string skin, cape; };
+/** A player's skin and cape from Mojang. Throws if the name doesn't exist. */
+inline Found findSkin(const string& n) {
+    string who; try { who = fetch("https://api.mojang.com/users/profiles/minecraft/" + n); } catch (const NetFail& e) { if (e.status == 404 || e.status == 400) throw Oops("There's no Minecraft player called " + n + "."); throw; } J id = J::parse(who); J p = J::parse(fetch("https://sessionserver.mojang.com/session/minecraft/profile/" + id.at("id").s)); Found l{{id.at("name").s, false}}; string skin, cape;
+    for (auto& x : p.at("properties").a) if (x.at("name").s == "textures") { J t = J::parse(unb64(x.at("value").s)).at("textures"); skin = t.at("SKIN").at("url").s; cape = t.at("CAPE").at("url").s; l.look.slim = t.at("SKIN").at("metadata").at("model").s == "slim"; }
+    auto https = [](string u) { return starts(u, "http://textures.minecraft.net/") ? "https" + u.substr(4) : starts(u, "https://textures.minecraft.net/") ? u : string(); }; skin = https(skin); cape = https(cape); if (!skin.empty()) l.skin = fetch(skin); if (!cape.empty()) l.cape = fetch(cape); return l;
 }
+/** Your own skin and cape, kept in our folder so the next start shows them right away. */
+inline Found getLook(const string& n) { Found f = findSkin(n); fs::path d = HOME() / L"skin"; std::error_code e; if (f.skin.empty()) fs::remove(d / L"skin.png", e); else spit(d / L"skin.png", f.skin); if (f.cape.empty()) fs::remove(d / L"cape.png", e); else spit(d / L"cape.png", f.cape); J j = J::obj(); j["name"] = f.look.name; j["slim"] = f.look.slim; spit(d / L"look.json", j.dump()); return f; }
+
+// ------------------------------------------------------------------ the skin list, and changing your real skin
+struct Skin { string file, name; bool slim = false; };
+inline fs::path skinDir() { return HOME() / L"skins"; }
+inline vector<Skin> loadSkins() { vector<Skin> r; for (auto& x : J::tryParse(slurp(skinDir() / L"list.json")).a) { Skin s{x.at("file").s, x.at("name").s, x.at("slim").b}; if (name(W(s.file)) == s.file && has(skinDir() / W(s.file))) r.push_back(s); } return r; }
+inline void saveSkins(const vector<Skin>& l) { J a = J::arr(); for (auto& s : l) { J j = J::obj(); j["file"] = s.file; j["name"] = s.name; j["slim"] = s.slim; a.a.push_back(j); } try { spit(skinDir() / L"list.json", a.dump()); } catch (...) {} }
+/** Adds a skin at the top. The same picture is only kept once. */
+inline Skin addSkin(vector<Skin>& l, const string& png, const string& n, bool slim) {
+    for (size_t i = 0; i < l.size(); i++) if (sizeOf(skinDir() / W(l[i].file)) == png.size() && slurp(skinDir() / W(l[i].file)) == png) { Skin s = l[i]; s.slim = slim; if (!n.empty()) s.name = n; l.erase(l.begin() + i); l.insert(l.begin(), s); saveSkins(l); return s; }
+    Hash h(false); h.add(png.data(), png.size()); Skin s{h.hex().substr(0, 20) + ".png", n.empty() ? "My skin" : n, slim}; spit(skinDir() / W(s.file), png); l.insert(l.begin(), s); saveSkins(l); return s;
+}
+/**
+ * The skin you want to wear for everyone. This launcher has no login, so it can't change it by itself:
+ * when you press Play it leaves the skin in the game's folder, and OpenClient (3.1 or newer) changes it with the login the game already has.
+ */
+struct Want { string id, file, name; bool slim = false; explicit operator bool() const { return !id.empty(); } };
+inline Want loadWant() { J j = J::tryParse(slurp(HOME() / L"skin/want.json")); Want w{j.at("id").s, j.at("file").s, j.at("name").s, j.at("slim").b}; if (!has(skinDir() / W(w.file)) || w.file.empty()) w = {}; return w; }
+inline void saveWant(const Want& w) { std::error_code e; if (!w) { fs::remove(HOME() / L"skin/want.json", e); return; } J j = J::obj(); j["id"] = w.id; j["file"] = w.file; j["name"] = w.name; j["slim"] = w.slim; spit(HOME() / L"skin/want.json", j.dump()); }
+inline void leaveForGame(const Want& w, const fs::path& game) { fs::path d = game / L"openclient/skins"; std::error_code e; if (!w) { fs::remove(d / L"wear.json", e); return; } fs::remove(d / L"worn.json", e); spit(d / L"wear.png", slurp(skinDir() / W(w.file))); J j = J::obj(); j["id"] = w.id; j["name"] = w.name; j["slim"] = w.slim; spit(d / L"wear.json", j.dump()); }
+/** What the game said about it: "" = nothing yet, "ok" = done, anything else = why not. */
+inline string askGame(const Want& w, const vector<fs::path>& games) { string r; for (auto& g : games) { J j = J::tryParse(slurp(g / L"openclient/skins/worn.json")); if (w && j.at("id").s == w.id) { if (j.at("result").s == "ok") return "ok"; r = j.at("result").s; } } return r; }
+inline double number(const string& v) { return atof(v.c_str()); }
+/** A newer OpenClient that somebody put in by hand is left alone. */
+inline bool newerInside(const fs::path& mods, const string& than) { string v, mc; for (auto& f : ls(mods)) for (int i = 0; i < 3; i++) if (parseName(name(f), i, v, mc) && number(v) > number(than)) return true; return false; }
 struct CapeFile { string bytes; enum { NONE, NORMAL, STRIP, SHEET } kind = NONE; };
 /** The cape picked in OpenClient: first the version you're looking at, then the one played last. Otherwise the normal Minecraft cape. */
 inline CapeFile findCape(const vector<Target>& ts, const fs::path& game) {

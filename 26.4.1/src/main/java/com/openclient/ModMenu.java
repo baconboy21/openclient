@@ -44,7 +44,7 @@ public class ModMenu extends GuiScreen {
     static {
         String[][] g = {
                 {"2", "statsoverlay", "hypixelutils", "bedwarsextras", "traphud", "resourcehud", "nametags", "heightlimit", "heightleft", "scoreboard", "cooldowns", "autogg", "killsound", "bedsounds", "autowho", "sessionstats", "questreminder", "chatmacros", "duelsstats", "skywarsoverlay", "bridgegoals", "g_hypixel", "respawnbeep"},
-                {"-1", "g_fps", "perfboost", "fpsboost", "menufps", "memsaver", "unfocusedfps", "rawinput", "serverbtn", "benchmark", "borderless", "colorblind", "reducemotion", "g_access", "updatecheck", "crashreports"},
+                {"-1", "g_fps", "perfboost", "fpsboost", "menufps", "memsaver", "unfocusedfps", "rawinput", "serverbtn", "benchmark", "borderless", "colorblind", "reducemotion", "g_access", "crashreports"},
                 {"3", "fullbright", "timechanger", "fog", "crosshair", "outline", "menusky", "loadscreen", "gamesky", "motionblur", "colorsat",
                         "itemphysics", "oldanim", "celestialweather", "hidearmor", "hitcolor", "hitboxes", "hurtcam", "hotbarnums", "lowfire", "itempos", "pvplooks", "f5crosshair", "killfx", "hitfx", "bedfx", "winfx", "christmas", "g_hand", "g_sky", "g_hits", "hitparticles"},
                 {"4", "textui", "hudborders", "hudthemes", "glasshud"},
@@ -2191,8 +2191,8 @@ public class ModMenu extends GuiScreen {
             {"h", "OpenClient " + OpenClient.VERSION + " for Minecraft " + OpenClient.MC},
             {"h", "New in 3.1"},
             {"b", "Real Skin Changer: type any Minecraft name or pick a skin from your PC, see it in 3D (drag to spin), and wear it for everyone. It changes your real Minecraft skin, so it stays after you close the game and everybody sees it."},
+            {"b", "You can also pick your skin in the OpenClient Launcher. It changes when you press Play."},
             {"b", "Your old skin is saved in the list first, so you can always go back. Only me still changes it just on your screen."},
-            {"b", "Update Checker: a small note on the title screen when a new OpenClient is out, with a button to the download page. It sends nothing about you, installs nothing by itself, and you can turn it off."},
             {"h", "New in the " + OpenClient.MC + " version"},
             {"b", "Every mod, sword, cosmetic and effect from the 1.21.11 version, made to work with the new Minecraft and its new Vulkan graphics."},
             {"b", "Skyblock tab: Health and Mana Bars, Item Prices (live from Hypixel), Slayer Timer and Dungeon Timer."},
@@ -2423,7 +2423,7 @@ public class ModMenu extends GuiScreen {
             {"h", "Privacy"},
             {"p", "OpenClient has no server of its own, no accounts and no tracking. It never collects anything about you, and it never sends your computer ID or the server you play on anywhere."},
             {"p", "Discord Status shows your Discord friends that you are playing OpenClient, and whether you are in the menu, in singleplayer, in multiplayer or AFK. It never shows which server you are on."},
-            {"p", "A few features go online, straight to the site they need and nowhere else: Mojang (skins and your real capes), Hypixel (Stats Overlay and Bedwars stars, only with your own API key, and its public price list for Item Prices while you are in Skyblock), Discord (the voice overlay, only if you set it up) and GitHub (Update Checker reads the public release list when the game starts, and you can turn it off). Like any website, those sites can see your IP. Discord Status only talks to the Discord app on your own PC. Cape pictures come inside OpenClient, nothing is downloaded for them."},
+            {"p", "A few features go online, straight to the site they need and nowhere else: Mojang (skins and your real capes), Hypixel (Stats Overlay and Bedwars stars, only with your own API key, and its public price list for Item Prices while you are in Skyblock) and Discord (the voice overlay, only if you set it up). Like any website, those sites can see your IP. Discord Status only talks to the Discord app on your own PC. Cape pictures come inside OpenClient, nothing is downloaded for them."},
             {"h", "Built with"},
             {"b", "Fabric for Minecraft " + OpenClient.MC + " and LWJGL"},
             {"b", "Emote animations and the Tung Tung Sahur model by their creators"},
