@@ -9,6 +9,8 @@ Custom swords, wings, pets, kill effects, spawn effects, painted skies and a cle
 
 **Playing on 1.21.11?** There is a Fabric version too, with the same cosmetics and effects plus its own DonutSMP tab: see the [`1.21.11`](1.21.11) folder.
 
+**Playing on 26.4.1, or want to play Hypixel Skyblock?** There is a Fabric version for the newest Minecraft too, with a Skyblock tab: see the [`26.4.1`](26.4.1) folder.
+
 ## Discord
 
 Join the OpenClient Discord for help, updates and to share your setups: **[discord.gg/uQzRFDnJmD](https://discord.gg/uQzRFDnJmD)**
@@ -62,7 +64,7 @@ you, and it never sends your computer ID or the server you play on anywhere.
 A few features go online, straight to the site they need and nowhere else:
 
 - **Mojang**: skins, and the capes your account really owns.
-- **Hypixel**: Stats Overlay and Bedwars stars, only with *your own* API key.
+- **Hypixel**: Stats Overlay and Bedwars stars, only with *your own* API key. The 26.4.1 version also downloads Hypixel's public price list for Item Prices, only while you are in Skyblock with it on.
 - **Discord**: the voice overlay, only if you set it up with your own Discord app.
 
 Like any website, those sites can see your IP. Discord Status only talks to the Discord app on your own PC: it shows your

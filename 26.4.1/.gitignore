@@ -1,0 +1,11 @@
+.gradle/
+.buildtools/
+build/
+run/
+out/
+*.iml
+.idea/
+.vscode/
+
+# the built mod goes in a GitHub Release, not in the code
+*.jar
