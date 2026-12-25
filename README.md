@@ -3,6 +3,10 @@
 A free, open source PvP client for **Minecraft 1.8.9** (Forge), made for Hypixel Bedwars.
 White and blue, sharp Minecraft font, no account and no server.
 
+> **Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.**
+
+**Coming soon:** OpenClient Launcher, a free launcher that installs and starts OpenClient for you. You sign in on Microsoft's own page, and you need to own Minecraft: Java Edition.
+
 **Playing on 1.21.11?** There is a Fabric version too: see the [`1.21.11`](1.21.11) folder (it has every mod from 1.8.9, plus a DonutSMP tab).
 
 ## Discord
