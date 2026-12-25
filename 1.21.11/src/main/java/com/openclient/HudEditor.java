@@ -78,7 +78,7 @@ public class HudEditor extends GuiScreen {
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         Gui.drawRect(0, 0, width, height, 0x66000000);
         ScaledResolution sr = new ScaledResolution(mc);
-        drawGuides();
+        if (!altDown()) drawGuides();                       // hold Alt: no guide lines at all
         HudElement hov = under(mouseX, mouseY);
         for (HudElement el : Registry.HUDS) {
             if (!el.isOn() && el != focus) continue;
@@ -142,7 +142,7 @@ public class HudEditor extends GuiScreen {
 
         String msg = focus != null
                 ? "Preview: " + focus.name + (focus.isOn() ? "" : " (off)") + "  |  Drag to move  |  Wheel to resize  |  X or Backspace to remove  |  ESC back"
-                : "Drag to move (Shift = no snap)  |  Wheel to resize  |  X or Backspace to remove  |  Right-click scoreboard line: align  |  Gear = settings  |  ESC to go back";
+                : "Drag to move (Shift = no snap, Alt = no lines)  |  Wheel to resize  |  X or Backspace to remove  |  Right-click scoreboard line: align  |  Gear = settings  |  ESC to go back";
         UIFont sf = UIFont.get(6);
         sf.drawCentered(msg, width / 2f, height - sf.height() - 3, 0xFFD8D8E0, true);
         super.drawScreen(mouseX, mouseY, partialTicks);
@@ -151,6 +151,10 @@ public class HudEditor extends GuiScreen {
     private int[] gearR() { return new int[]{6, height - 30, 22, 22}; }
 
     private HudElement settingsTarget() { return focus != null ? focus : (hoverEl != null ? hoverEl : lastSel); }
+
+    private static boolean altDown() {
+        return Keyboard.isKeyDown(Keyboard.KEY_LMENU) || Keyboard.isKeyDown(Keyboard.KEY_RMENU);
+    }
 
     /** Faint guides: screen edges, corners and the middle, so you can see where things line up. */
     private void drawGuides() {
@@ -252,7 +256,7 @@ public class HudEditor extends GuiScreen {
         int px = mx - dx;
         int py = my - dy;
         snapX = -1; snapY = -1;
-        if (!isShiftKeyDown()) {                       // hold Shift to move freely with no snapping
+        if (!isShiftKeyDown() && !altDown()) {         // hold Shift or Alt to move freely with no snapping
             int bw = Math.max(b[2], 12), bh = Math.max(b[3], 10);
             List<Integer> tx = new ArrayList<Integer>(), ty = new ArrayList<Integer>();
             tx.add(0); tx.add(width / 2); tx.add(width - 1);

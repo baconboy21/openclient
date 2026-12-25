@@ -88,10 +88,13 @@ public final class MiscMods {
     /** Draws the ping as a number where the bars go. True = the bars are skipped. */
     public static boolean tabPing(net.minecraft.client.gui.GuiGraphics g, int width, int x, int y, int ping) {
         Module m = Registry.tabPing;
-        if (m == null || !m.isOn()) return false;
+        Module so = Registry.statsOverlay;
+        boolean own = m != null && m.isOn(), stats = StatsOverlay.tabPingOn();
+        if (!own && !stats) return false;
         net.minecraft.client.gui.Font f = com.openclient.compat.Minecraft.real().font;
-        String t = ping <= 0 ? "?" : String.valueOf(Math.min(ping, 9999));
+        String t = ping <= 0 ? "?" : String.valueOf(Math.min(ping, 9999)) + (stats && so.getB("pingms") ? "ms" : "");
         int col = ping <= 0 ? 0xFFAAAAAA : ping < 80 ? 0xFF55FF55 : ping < 150 ? 0xFFA8FF55 : ping < 250 ? 0xFFFFFF55 : ping < 400 ? 0xFFFFAA00 : 0xFFFF5555;
+        if (!own && !so.getB("pingcolors")) col = 0xFFAAAAAA;
         int tw = f.width(t);
         g.drawString(f, t, x + width - tw - 1, y, col, true);
         return true;

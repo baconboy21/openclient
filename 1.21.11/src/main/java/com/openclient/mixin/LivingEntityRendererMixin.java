@@ -15,6 +15,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LivingEntityRendererMixin {
     private static LivingEntityRenderState oc$drawing;
 
+    /** Photo Mode and FPS Boost: no names above players (Minecraft asks here for everything that lives). */
+    @Inject(method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;D)Z", at = @At("HEAD"), cancellable = true, require = 0)
+    private void oc$name(LivingEntity e, double distance, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        if (com.openclient.GameEvents.hideTags() || com.openclient.FpsBoost.hideName(e, distance)) cir.setReturnValue(false);
+    }
+
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V",
             at = @At("TAIL"))
     private void oc$extract(LivingEntity e, LivingEntityRenderState st, float pt, CallbackInfo ci) {

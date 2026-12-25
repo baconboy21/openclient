@@ -50,6 +50,14 @@ public final class FpsBoost {
         return dx * dx + dy * dy + dz * dz > (double) lim * lim;
     }
 
+    /** Names that are too far away to read. Holograms follow their own limit. */
+    public static boolean hideName(net.minecraft.world.entity.Entity e, double distSq) {
+        Module m = mod();
+        if (m == null || e instanceof net.minecraft.world.entity.decoration.ArmorStand) return false;
+        float lim = m.getF("names");
+        return lim < 127.9f && distSq > (double) lim * lim;
+    }
+
     // ------------------------------------------------------------ particles
 
     private static long tickAt = -1L;

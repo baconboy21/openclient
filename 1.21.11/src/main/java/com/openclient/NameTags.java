@@ -31,7 +31,7 @@ public final class NameTags {
             if (!want || mc.options.getCameraType().isFirstPerson() || mc.screen != null || p.isInvisible()) return;
             String real = p.getGameProfile().name();
             String full = G.legacy(p.getDisplayName());
-            String name = SelfName.apply(full, real, real, true);
+            String name = SelfName.apply(full, real, real, Registry.nick() == null || m.getB("keeprank"));
             StringBuilder sb = new StringBuilder();
             boolean mineStar = Stars.text().length() > 0;
             if (on() && m.getB("star") && !mineStar) {
@@ -71,9 +71,7 @@ public final class NameTags {
     }
 
     private static String key() {
-        String k = Registry.nametags.getS("apikey").trim();
-        if (k.isEmpty() && Registry.statsOverlay != null) k = Registry.statsOverlay.getS("apikey").trim();
-        return k.replaceAll("[^0-9a-fA-F-]", "");
+        return StatsOverlay.apiKey();
     }
 
     /** Size: tags are scaled around the point above the head. */

@@ -105,6 +105,47 @@ public final class VisualMods {
         if (m.getB("walls")) g.setAlwaysOnTop();
     }
 
+    public static void say(String what, Throwable t) { Knives.logOnce(what, t); }
+
+    // ---- Break Block Progress, inside the block: a box that grows until the block breaks
+    public static void breakBox() {
+        HudElement m = Registry.breakProgress;
+        if (m == null || !m.isOn() || !m.getB("world") || Elements2.breakPos == null) return;
+        float prog = Math.min(1f, Elements2.breakProgress);
+        net.minecraft.client.Minecraft mc = Minecraft.real();
+        if (prog <= 0.001f || mc.level == null) return;
+        net.minecraft.core.BlockPos pos = Elements2.breakPos;
+        net.minecraft.world.phys.shapes.VoxelShape shape = mc.level.getBlockState(pos).getShape(mc.level, pos);
+        if (shape.isEmpty()) return;
+        net.minecraft.world.phys.AABB full = shape.bounds().move(pos);
+        net.minecraft.world.phys.Vec3 c = full.getCenter();
+        double hx = full.getXsize() / 2 * prog, hy = full.getYsize() / 2 * prog, hz = full.getZsize() / 2 * prog;
+        net.minecraft.gizmos.Gizmos.cuboid(new net.minecraft.world.phys.AABB(c.x - hx, c.y - hy, c.z - hz, c.x + hx, c.y + hy, c.z + hz),
+                net.minecraft.gizmos.GizmoStyle.fill(0x96000000 | m.color() & 0xFFFFFF)).setAlwaysOnTop();
+        if (m.getB("outline")) net.minecraft.gizmos.Gizmos.cuboid(full.inflate(0.002), net.minecraft.gizmos.GizmoStyle.stroke(0xFF000000 | m.color("ocolor") & 0xFFFFFF, 2f)).setAlwaysOnTop();
+        if (m.getB("percent")) {
+            String txt = (int) (prog * 100) + "%";
+            if (Elements2.breakRate > 0.01f) txt += "  " + String.format(java.util.Locale.US, "%.1fs", Math.max(0f, (1f - prog) / Elements2.breakRate));
+            net.minecraft.gizmos.Gizmos.billboardText(txt, new net.minecraft.world.phys.Vec3(c.x, full.maxY + 0.35, c.z), net.minecraft.gizmos.TextGizmo.Style.whiteAndCentered()).setAlwaysOnTop();
+        }
+    }
+
+    // ---- Height Limit: a grid at the highest block you can place, when you are close to it
+    public static void heightGrid(float pt) {
+        Module m = on(Registry.heightLimit);
+        net.minecraft.client.Minecraft mc = Minecraft.real();
+        if (m == null || !m.getB("plane") || mc.player == null) return;
+        net.minecraft.world.phys.Vec3 p = mc.player.getPosition(pt);
+        double y = m.getF("limit");
+        if (Math.abs(p.y - y) > m.getF("range")) return;
+        int rgb = m.color("color") & 0xFFFFFF, R = 8, cx = (int) Math.floor(p.x), cz = (int) Math.floor(p.z);
+        for (int i = -R; i <= R; i++) {
+            int col = Math.max(30, 190 - Math.abs(i) * 18) << 24 | rgb;
+            net.minecraft.gizmos.Gizmos.line(new net.minecraft.world.phys.Vec3(cx + i, y, cz - R), new net.minecraft.world.phys.Vec3(cx + i, y, cz + R + 1), col, 2f);
+            net.minecraft.gizmos.Gizmos.line(new net.minecraft.world.phys.Vec3(cx - R, y, cz + i), new net.minecraft.world.phys.Vec3(cx + R + 1, y, cz + i), col, 2f);
+        }
+    }
+
     // ---- Show Hitboxes: only the white box, only around real players (like 1.8.9 with NPCs left out)
     public static void tick() {}
 

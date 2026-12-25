@@ -21,6 +21,16 @@ public abstract class GameRendererMixin {
         if (com.openclient.Fx3D.blur()) ci.cancel();
     }
 
+    @org.spongepowered.asm.mixin.Shadow private float fovModifier;
+    @org.spongepowered.asm.mixin.Shadow private float oldFovModifier;
+
+    /** FOV Changer: no zooming in and out when you sprint, have speed or draw a bow. */
+    @Inject(method = "tickFov", at = @At("TAIL"), require = 0)
+    private void oc$steadyFov(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        com.openclient.Module m = com.openclient.Registry.fov;
+        if (m != null && m.isOn() && m.getB("nodyn")) fovModifier = oldFovModifier = 1f;
+    }
+
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void oc$zoom(CallbackInfoReturnable<Float> cir) {
         cir.setReturnValue(OpenClient.fov(cir.getReturnValue()));

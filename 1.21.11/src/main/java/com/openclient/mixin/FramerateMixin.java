@@ -7,13 +7,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Minecraft holds the menus before a world at 60 FPS; OpenClient's animated screens go as fast as your monitor, so they stay smooth. */
+/** Minecraft holds the menus before a world at 60 FPS; OpenClient's animated screens follow your Main Menu FPS setting. */
 @Mixin(FramerateLimitTracker.class)
 public abstract class FramerateMixin {
     @Inject(method = "getFramerateLimit", at = @At("RETURN"), cancellable = true, require = 0)
     private void oc$menuFps(CallbackInfoReturnable<Integer> cir) {
         Minecraft mc = Minecraft.getInstance();
         if (cir.getReturnValue() != 60 || mc.level != null || !(mc.screen instanceof com.openclient.compat.GuiScreen) || !mc.isWindowActive()) return;
-        cir.setReturnValue(Math.max(60, Math.min(mc.options.framerateLimit().get(), mc.getWindow().getRefreshRate())));
+        com.openclient.Module m = com.openclient.Registry.menuFps;
+        if (m != null) cir.setReturnValue(m.getB("unlimited") ? 1000 : Math.max(30, Math.round(m.getF("limit"))));
     }
 }

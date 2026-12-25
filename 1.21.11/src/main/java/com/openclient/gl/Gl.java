@@ -343,7 +343,7 @@ public final class Gl {
         boolean lit = s.light && m.normals, map = s.unit1 && !s.tintMode, tint = s.unit1 && s.tintMode;
         float r = m.colored ? 1f : s.r, g = m.colored ? 1f : s.g, b = m.colored ? 1f : s.b, a = m.colored ? 1f : s.a;
         if (tint) { r *= s.tr; g *= s.tg; b *= s.tb; a *= s.ta; }
-        int flags = (lit ? 1 : 0) | (s.sphere ? 2 : 0) | (map ? 4 : 0) | (s.fog ? 8 : 0) | (s.cull ? ((s.cullFace == 1028) != flip ? 32 : 16) : 0);
+        int flags = (lit ? 1 : 0) | (s.sphere ? 2 : 0) | (map ? 4 : 0) | (s.fog ? 8 : 0) | (s.cull ? ((s.cullFace == 1028) != flip ? 32 : 16) : 0) | (t.linear ? 64 : 0);
         Matrix4f tm = tx.get(tx.size() - 1);
         Matrix4f pack = new Matrix4f(tm.m00(), tm.m01(), tm.m10(), tm.m11(), tm.m30(), tm.m31(), (s.lx + 8f) / 256f, (s.ly + 8f) / 256f,
                 s.l0.x, s.l0.y, s.l0.z, s.ambient, s.l1.x, s.l1.y, s.l1.z, 0f);

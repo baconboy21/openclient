@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(EntityRenderer.class)
 public abstract class EntityRendererMixin {
     @Inject(method = "shouldShowName", at = @At("HEAD"), cancellable = true, require = 0)
-    private void oc$hideTags(CallbackInfoReturnable<Boolean> cir) {
-        if (com.openclient.GameEvents.hideTags()) cir.setReturnValue(false);
+    private void oc$hideTags(net.minecraft.world.entity.Entity e, double distance, CallbackInfoReturnable<Boolean> cir) {
+        if (com.openclient.GameEvents.hideTags() || com.openclient.FpsBoost.hideName(e, distance)) cir.setReturnValue(false);
     }
 }

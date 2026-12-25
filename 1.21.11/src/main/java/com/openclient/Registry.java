@@ -288,7 +288,7 @@ public class Registry {
                 .bool("keeprank", "Keep rank next to nickname", true)
                 .bool("star", "Show Bedwars star", true)
                 .bool("ping", "Show ping", true)
-                .text("apikey", "Hypixel API key (optional, for stars)", "")
+                .text("apikey", "Hypixel API key (shared with Stats Overlay, optional, for stars)", "")
                 .bool("bg", "Background", true)
                 .bool("shadow", "Text shadow", true)
                 .bool("under", "Score under name", false)
@@ -593,7 +593,7 @@ public class Registry {
         menuFps = mod(new Module("menufps", "Main Menu FPS", "Visual", true)
                 .bool("unlimited", "Unlimited", true)
                 .num("limit", "FPS limit (when Unlimited is off)", 30f, 360f, 5f, 144f));
-        menuFps.note = "Minecraft limits the title screen to 30 FPS. This lifts that. It is always on, and Unlimited unless you set a limit yourself.";
+        menuFps.note = "Minecraft limits the title screen to 60 FPS. This lifts that. It is always on, and Unlimited unless you set a limit yourself.";
         hideArmor = mod(new Module("hidearmor", "Hide Armor", "Visual", false)
                 .cycle("who", "Whose armor", new String[]{"Only mine", "Everyone"}, 0));
         hideArmor.note = "Takes the armor off the picture so you can see your skin (like on Hypixel). It is only how it looks: you are still protected. Armor is also hidden by itself while an emote plays.";
@@ -646,6 +646,7 @@ public class Registry {
                 .num("mobs", "Mobs and animals farther than (blocks)", 16f, 128f, 4f, 48f)
                 .num("players", "Other players farther than (blocks)", 32f, 128f, 4f, 128f)
                 .num("stands", "Holograms and NPC stands farther than (blocks)", 16f, 128f, 4f, 48f)
+                .num("names", "Name tags farther than (blocks)", 16f, 128f, 4f, 64f)
                 .num("items", "Dropped items farther than (blocks)", 8f, 128f, 4f, 32f)
                 .section("PARTICLES")
                 .num("particles", "Most particles at once (4000 = no limit)", 100f, 4000f, 100f, 1000f)

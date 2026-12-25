@@ -236,6 +236,13 @@ public class OpenClient implements ClientModInitializer {
         zoomHeld = Registry.zoom.isOn() && real.screen == null && Keys.down(Registry.zoom.getI("key"));
         if (!zoomHeld) zoomScroll = 1f;
 
+        // ----- media keys -----
+        if (Registry.mediaHud != null && Registry.mediaHud.isOn() && real.screen == null) {
+            if (Keys.pressed("kp", Registry.mediaHud.getI("kplay"))) MediaPlayer.send("toggle");
+            if (Keys.pressed("kn", Registry.mediaHud.getI("knext"))) MediaPlayer.send("next");
+            if (Keys.pressed("kv", Registry.mediaHud.getI("kprev"))) MediaPlayer.send("prev");
+        }
+
         // ----- break block progress -----
         Elements2.breakProgress = gs.keyAttack.isDown() && real.screen == null ? Elements2.readBreak(mc) : 0f;
         Elements2.trackBreak(mc);
@@ -281,6 +288,7 @@ public class OpenClient implements ClientModInitializer {
 
         // ----- combo reset when you get hit -----
         int hurt = real.player.hurtTime;
+        trackJumpReset(real.player, hurt > lastHurt && hurt > 0);
         if (hurt > lastHurt && hurt > 0) Elements.combo = 0;
         lastHurt = hurt;
         if (Elements.combo > 0 && System.currentTimeMillis() - Elements.lastHit > 3000L) Elements.combo = 0;
@@ -318,7 +326,63 @@ public class OpenClient implements ClientModInitializer {
         return s;
     }
 
+    /** Someone on your team: Minecraft says so, the same team color, or the same color of leather armor (Hypixel). */
+    static boolean teammate(net.minecraft.world.entity.LivingEntity t) {
+        net.minecraft.client.player.LocalPlayer me = Minecraft.real().player;
+        if (!(t instanceof net.minecraft.world.entity.player.Player) || me == null) return false;
+        try {
+            if (me.isAlliedTo(t)) return true;
+            net.minecraft.world.scores.PlayerTeam a = me.getTeam(), b = t.getTeam();
+            if (a != null && b != null) {
+                char ca = teamColor(a), cb = teamColor(b);
+                if (ca != 0 && ca == cb && ca != 'f' && ca != '7') return true;   // white / gray = no team color
+            }
+            int am = armorColor(me), bm = armorColor(t);
+            if (am != -1 && am == bm) return true;
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private static char teamColor(net.minecraft.world.scores.PlayerTeam t) {
+        String s = G.legacy(t.getPlayerPrefix());
+        char c = 0;
+        for (int i = 0; i + 1 < s.length(); i++) if (s.charAt(i) == '\u00a7') {
+            char k = Character.toLowerCase(s.charAt(i + 1));
+            if (k >= '0' && k <= '9' || k >= 'a' && k <= 'f') c = k;
+        }
+        return c != 0 ? c : t.getColor() != null && t.getColor().isColor() ? t.getColor().getChar() : 0;
+    }
+
+    /** The dye of leather armor (chestplate, else helmet, leggings, boots), or -1. */
+    private static int armorColor(net.minecraft.world.entity.LivingEntity e) {
+        for (net.minecraft.world.entity.EquipmentSlot s : new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.HEAD,
+                net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) {
+            net.minecraft.world.item.component.DyedItemColor d = e.getItemBySlot(s).get(net.minecraft.core.component.DataComponents.DYED_COLOR);
+            if (d != null) return d.rgb();
+        }
+        return -1;
+    }
+
+    // ---- Jump Reset Counter
+    private static int jrWatch = -1;
+    private static boolean jrJumped = false;
+    private static double jrLastY = 0;
+
+    private static void trackJumpReset(net.minecraft.client.player.LocalPlayer p, boolean newHit) {
+        if (newHit) { jrWatch = 6; jrJumped = false; }
+        if (jrWatch >= 0) {
+            if (p.getDeltaMovement().y > 0.3 && !p.onGround() && p.getY() > jrLastY) jrJumped = true;
+            if (--jrWatch < 0) {
+                Elements2.jumpTotal++;
+                if (jrJumped) Elements2.jumpHits++;
+                Elements2.jumpResult = jrJumped ? "\u00a7aHit" : "\u00a7cMiss";
+            }
+        }
+        jrLastY = p.getY();
+    }
+
     private static void onAttack(net.minecraft.world.entity.Entity target) {
+        if (!(target instanceof net.minecraft.world.entity.LivingEntity) || teammate((net.minecraft.world.entity.LivingEntity) target)) return;    // hitting a teammate is not part of a combo
         Elements.combo++;
         Elements.lastHit = System.currentTimeMillis();
         GameEvents.onHit();

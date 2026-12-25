@@ -442,6 +442,7 @@ public final class GameEvents {
             mc.options.hideGui = true;
             snap = 2;                       // wait a frame or two so the HUD is gone, then take it
         }
+        if (m.isOn() && free && mc.level != null && Keys.pressed("photomode.hires", m.getI("hires"))) bigShot(mc, m.getI("hiresize") == 0 ? 1440 : 2160);
         if (snap > 0 && --snap == 0) {
             try {
                 net.minecraft.client.Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), msg -> mc.execute(() -> {
@@ -454,10 +455,41 @@ public final class GameEvents {
         }
     }
 
+    /** High quality screenshot: the world is drawn once more, bigger than your screen (without the HUD and your hand). */
+    static void bigShot(net.minecraft.client.Minecraft mc, int h) {
+        com.mojang.blaze3d.platform.Window win = mc.getWindow();
+        com.mojang.blaze3d.pipeline.RenderTarget rt = mc.getMainRenderTarget();
+        int ow = win.getWidth(), oh = win.getHeight(), w = Math.round(h * (ow / (float) Math.max(1, oh)));
+        boolean hid = mc.options.hideGui;
+        try {
+            mc.options.hideGui = true;
+            bigNow = true;
+            win.setWidth(w); win.setHeight(h);
+            rt.resize(w, h);
+            mc.gameRenderer.resize(w, h);
+            mc.gameRenderer.updateCamera(net.minecraft.client.DeltaTracker.ONE);
+            mc.gameRenderer.renderLevel(net.minecraft.client.DeltaTracker.ONE);
+            net.minecraft.client.Screenshot.grab(mc.gameDirectory, rt, msg -> mc.execute(() -> {
+                mc.gui.getChat().addMessage(msg);
+                Extras.afterScreenshot();
+            }));
+        } catch (Throwable t) {
+            Knives.logOnce("big screenshot", t);
+            Minecraft.getMinecraft().addChat("Couldn't take the big screenshot on this PC. Try 2K instead of 4K.");
+        } finally {
+            bigNow = false;
+            mc.options.hideGui = hid;
+            win.setWidth(ow); win.setHeight(oh);
+            rt.resize(ow, oh);
+            mc.gameRenderer.resize(ow, oh);
+        }
+    }
+    private static boolean bigNow = false;
+
     /** Photo Mode with "hide name tags": no names above players while it is on (or while a clean screenshot is taken). */
     public static boolean hideTags() {
         Module m = Registry.photoMode;
-        return m != null && (photo || snap > 0) && m.getB("nametags");
+        return m != null && (photo || snap > 0 || bigNow) && m.getB("nametags");
     }
 
     // ====================================================== W-Tap Trainer HUD
