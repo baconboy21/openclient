@@ -1,14 +1,11 @@
 package com.openclient;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.openclient.compat.Minecraft;
 import com.openclient.compat.EnumChatFormatting;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -37,9 +34,10 @@ public class StatsOverlay extends HudElement {
     }
 
     private static final Map<UUID, Stats> cache = new ConcurrentHashMap<UUID, Stats>();
-    private static final Set<UUID> queue = Collections.synchronizedSet(new LinkedHashSet<UUID>());
+    private static final Set<UUID> queue = Collections.synchronizedSet(new LinkedHashSet<UUID>());         // people in your game: always first
+    private static final Set<UUID> later = Collections.synchronizedSet(new LinkedHashSet<UUID>());         // stars in a lobby: only when there is room
     private static final long KEEP = 6L * 60L * 60L * 1000L;        // remember stats for 6 hours (Hypixel asks mods to cache)
-    private static volatile long pauseUntil = 0;
+    private static volatile long keyBad = 0;                           // your key was refused: try again after this
     private static volatile String problem = "";
     private static Thread worker;
 
@@ -56,7 +54,9 @@ public class StatsOverlay extends HudElement {
                 mc.displayGuiScreen(new HypixelKeyScreen(mc.currentScreen));
             }
         });
-        text("apikey", "Your Hypixel API key", "");
+        text("apikey", "Your Hypixel API key (Name Tags and the other overlays use it too)", "");
+        bool("chp", "Health column (while the game is on)", true);
+        cycle("hpmode", "Health scale", new String[]{"20 (default, HP)", "10 (hearts)"}, 0);
         bool("cping", "Ping column", true);
         bool("cwins", "Wins column", true);
         bool("cbeds", "Beds broken column", false);
@@ -70,7 +70,7 @@ public class StatsOverlay extends HudElement {
         textOptions();
         bgOptions();
         note = "Shows everyone in your Bedwars game with their star, FKDR (final kills per final death), WLR (wins per loss), "
-                + "finals and wins. The scariest players are on top, nicked players show NICK. It needs YOUR OWN Hypixel API key: "
+                + "finals and wins. In 2s, 3s and 4s everyone is grouped by team with your team on top and your name first. In 1s it starts with you, then the teams next to you in Hypixel's color order. Nicked players show NICK. It needs YOUR OWN Hypixel API key: "
                 + "go to developer.hypixel.net, log in, and press Create App > Personal API Key (it never runs out; the quick key "
                 + "from Create API Key stops working after 3 days). Paste it above. Never share your key. Stats are kept for 6 hours "
                 + "so Hypixel is not asked again and again. The tab list ping numbers are set here too. In lobbies it also puts each player's Bed Wars star in front of their name in the tab list: with your key everyone's star fills in over a minute or so, without a key only players who talked in chat get one. Nicked players show [?].";
@@ -169,15 +169,105 @@ public class StatsOverlay extends HudElement {
     private static final class Row {
         String name;
         int ping;
+        int hp = -1;              // health out of 20, -1 = not known
         Stats s;
+        boolean me;
+        int team = -1;            // place in TEAMS, -1 = not known
+    }
+
+    // Hypixel's color order, which is also the order used for "who is next to me"
+    private static final String[] TEAMS = {"Red", "Blue", "Green", "Yellow", "Aqua", "White", "Pink", "Gray"};
+    private static final String CODES = "c9aebfd8";
+    private static final Map<UUID, Integer> teams = new ConcurrentHashMap<UUID, Integer>();      // this game only, so somebody who died stays with their team
+    private static Object teamsWorld;
+    private static int biggest = 0;                                                            // most players seen in one team (1 = solo)
+
+    /** The Bed Wars team from the color in front of a name in the tab list, or -1. */
+    private static int teamOf(net.minecraft.client.multiplayer.PlayerInfo i) {
+        UUID id = G.infoId(i);
+        net.minecraft.world.scores.PlayerTeam t = i.getTeam();
+        String p = t == null ? null : G.legacy(t.getPlayerPrefix()) + (t.getColor() == null ? "" : t.getColor().toString());
+        if (p != null) for (int k = 0; k + 1 < p.length(); k++) {
+            if (p.charAt(k) != '\u00a7') continue;
+            int n = CODES.indexOf(Character.toLowerCase(p.charAt(k + 1)));
+            if (n >= 0) { teams.put(id, n); return n; }
+        }
+        Integer old = teams.get(id);
+        return old == null ? -1 : old;
+    }
+
+    /** How many teams this game has: 4 in 3s and 4s, 8 in 1s and 2s (the sidebar lists them all). */
+    private static int teamCount(Minecraft mc) {
+        for (String l : sidebarLines(mc)) if (l.matches(".*\\b(Aqua|White|Pink|Gray):.*")) return 8;
+        return 4;
+    }
+
+    /** 0 = your own team, then the team on each side of you, then the ones farther away. */
+    private static int away(int team, int mine, int count) {
+        if (team < 0) return 100;
+        if (mine < 0 || mine >= count || team >= count) return 10 + team;
+        int d = (team - mine + count) % count;
+        return d == 0 ? 0 : d * 2 > count ? (count - d) * 2 : d * 2 + 1;
+    }
+
+    private static void sort(List<Row> rows, final int mine, final int count) {
+        Collections.sort(rows, new Comparator<Row>() {
+            public int compare(Row a, Row b) {
+                int c = Integer.compare(away(a.team, mine, count), away(b.team, mine, count));
+                if (c == 0 && a.me != b.me) return a.me ? -1 : 1;                 // you are always the first name
+                return c != 0 ? c : Double.compare(b.s == null ? -1 : b.s.threat(), a.s == null ? -1 : a.s.threat());
+            }
+        });
+    }
+
+    /** Somebody's health out of 20, the way the server shows it in its own tab list or under their name. -1 = not known. */
+    private static int health(Minecraft mc, String name, boolean me) {
+        try {
+            if (me) return (int) Math.ceil(mc.thePlayer.getHealth() + mc.thePlayer.getAbsorptionAmount());
+            net.minecraft.world.scores.Scoreboard sb = mc.theWorld.getScoreboard();
+            for (net.minecraft.world.scores.DisplaySlot slot : new net.minecraft.world.scores.DisplaySlot[]{net.minecraft.world.scores.DisplaySlot.LIST, net.minecraft.world.scores.DisplaySlot.BELOW_NAME}) {
+                net.minecraft.world.scores.Objective o = sb.getDisplayObjective(slot);
+                net.minecraft.world.scores.ReadOnlyScoreInfo v = o == null ? null : sb.getPlayerScoreInfo(net.minecraft.world.scores.ScoreHolder.forNameOnly(name), o);
+                if (v != null) return Math.max(0, v.value());
+            }
+        } catch (Throwable ignored) {}
+        return -1;
+    }
+
+    /** 20 or 9.5, green when full and red when low. */
+    static String hpText(int hp, boolean hearts) {
+        if (hp < 0) return "\u00a78-";
+        String c = hp > 20 ? "\u00a76" : hp > 14 ? "\u00a7a" : hp > 9 ? "\u00a7e" : hp > 0 ? "\u00a7c" : "\u00a78";
+        return c + (!hearts ? String.valueOf(hp) : hp % 2 == 0 ? String.valueOf(hp / 2) : hp / 2 + ".5");
+    }
+
+    /** The little red heart from Minecraft (half or empty when somebody is low). */
+    private static void heart(Minecraft mc, float x, float y, float size, int hp) {
+        com.openclient.compat.GlStateManager.pushMatrix();
+        com.openclient.compat.GlStateManager.translate(x, y, 0f);
+        com.openclient.compat.GlStateManager.scale(size / 9f, size / 9f, 1f);
+        com.openclient.compat.GlStateManager.enableBlend();
+        com.openclient.compat.GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        com.openclient.compat.GlStateManager.color(1f, 1f, 1f, 1f);
+        net.minecraft.client.gui.GuiGraphics g = com.openclient.compat.Gfx.g;
+        if (g != null) {
+            g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.withDefaultNamespace("hud/heart/container"), 0, 0, 9, 9);
+            if (hp > 0) g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, net.minecraft.resources.Identifier.withDefaultNamespace(hp > 20 ? "hud/heart/absorbing_full" : hp > 9 ? "hud/heart/full" : "hud/heart/half"), 0, 0, 9, 9);
+        }
+        com.openclient.compat.GlStateManager.popMatrix();
     }
 
     @Override
     public void draw(Minecraft mc, boolean preview) {
         List<Row> rows = new ArrayList<Row>();
         String msg = null;
+        boolean groups = false;
+        int mine = -1;
         if (preview) {
             rows = sample();
+            groups = true;
+            mine = 1;
+            sort(rows, mine, 4);
         } else {
             if (!getB("list")) { w = 0; h = 0; return; }
             int at = whereCached(mc);
@@ -189,22 +279,32 @@ public class StatsOverlay extends HudElement {
             if (key.isEmpty() && !tab) { w = 0; h = 0; return; }             // no key yet: only show the hint while holding Tab
             if (key.isEmpty()) msg = "Stats Overlay needs your own Hypixel key: open its settings and press Get my key";
             else if (problem.length() > 0) msg = "Stats Overlay: " + problem;
+            int missing = 0;
+            later.clear();                                                       // your game goes first
+            if (teamsWorld != mc.theWorld || at != 2) { if (teamsWorld != mc.theWorld) queue.clear(); teamsWorld = mc.theWorld; teams.clear(); biggest = 0; }
             for (net.minecraft.client.multiplayer.PlayerInfo i : G.tabPlayers()) {
                 UUID id = G.infoId(i);
                 if (id == null) continue;
                 if (id.version() == 2) continue;                                     // Hypixel's fake tab entries (NPCs)
                 Row r = new Row();
-                r.name = G.tabName(i);
+                r.name = G.tabName(i).trim();
                 r.ping = i.getLatency();
-                r.s = lookup(id, key);
+                r.s = lookup(id, key, true);
+                if (r.s == null) missing++;
+                r.me = mc.thePlayer != null && id.equals(mc.thePlayer.getUUID());
+                if (at == 2) {
+                    r.hp = health(mc, i.getProfile().name(), r.me);
+                    r.team = teamOf(i);
+                    if (r.me) mine = r.team;
+                }
                 rows.add(r);
             }
-            Collections.sort(rows, new Comparator<Row>() {
-                public int compare(Row a, Row b) {
-                    double ta = a.s == null ? -1 : a.s.threat(), tb = b.s == null ? -1 : b.s.threat();
-                    return Double.compare(tb, ta);
-                }
-            });
+            long wait = missing > 0 && !key.isEmpty() ? HypixelApi.wait(true) : 0;
+            if (msg == null && wait > 1500L) msg = "The last " + missing + " load in " + (wait + 999L) / 1000L + "s";
+            int[] size = new int[TEAMS.length];
+            for (Row r : rows) if (r.team >= 0) biggest = Math.max(biggest, ++size[r.team]);
+            groups = biggest > 1;
+            sort(rows, mine, teamCount(mc));
             int max = (int) getF("max");
             if (rows.size() > max) rows = rows.subList(0, max);
         }
@@ -213,12 +313,14 @@ public class StatsOverlay extends HudElement {
         boolean sh = getB("shadow");
         int tc = color();
         boolean cPing = getB("cping"), cWins = getB("cwins"), cBeds = getB("cbeds");
-        // columns: star | name | FKDR | WLR | Finals | (Wins) | (Beds) | (Ping)
+        boolean hearts = getI("hpmode") == 1, cHp = getB("chp") && (preview || whereNow == 2);
+        // columns: star | name | (Health) | FKDR | WLR | Finals | (Wins) | (Beds) | (Ping)
         List<String> head = new ArrayList<String>();
         head.add("§7Star"); head.add("§7Player"); head.add("§7FKDR"); head.add("§7WLR"); head.add("§7Finals");
         if (cWins) head.add("§7Wins");
         if (cBeds) head.add("§7Beds");
         if (cPing) head.add("§7Ping");
+        if (cHp) head.add(2, hearts ? "\u00a77Hearts" : "\u00a77HP");
         List<List<String>> cells = new ArrayList<List<String>>();
         for (Row r : rows) {
             List<String> c = new ArrayList<String>();
@@ -243,21 +345,29 @@ public class StatsOverlay extends HudElement {
                 if (cBeds) c.add(countColor(s.beds, 500, 2500, 5000, 10000, 20000) + s.beds);
             }
             if (cPing) c.add(r.ping <= 0 ? "§8?" : pingColor(r.ping) + r.ping + (getB("pingms") ? "ms" : ""));
+            if (cHp) c.add(2, hpText(r.hp, hearts));
             cells.add(c);
         }
         int cols = head.size();
         float[] cw = new float[cols];
         for (int i = 0; i < cols; i++) cw[i] = f.width(head.get(i));
-        for (List<String> c : cells) for (int i = 0; i < cols; i++) cw[i] = Math.max(cw[i], f.width(c.get(i)));
+        for (List<String> c : cells) for (int i = 0; i < cols; i++) cw[i] = Math.max(cw[i], f.width(c.get(i)) + (cHp && i == 2 ? f.height() + 1 : 0));     // room for the heart
         float gap = 8;
         float total = 0;
         for (float v : cw) total += v;
         total += gap * (cols - 1);
         float fh = f.height();
         int rowH = (int) fh + 3;
+        int heads = 0;
+        if (groups) for (int i = 0; i < rows.size(); i++) if (i == 0 || rows.get(i).team != rows.get(i - 1).team) heads++;
         float msgW = msg != null ? f.width(msg) : 0;
         w = (int) Math.max(total, msgW) + 10;
-        h = 6 + rowH * (1 + Math.max(1, cells.size())) + (msg != null ? rowH : 0);
+        h = 6 + rowH * (1 + heads + Math.max(1, cells.size())) + (msg != null ? rowH : 0);
+        int fullW = w, fullH = h;
+        float fit = 1f;                                             // a full 4v4v4v4 never runs off the bottom of the screen
+        if (!preview) fit = Math.min(1f, (new com.openclient.compat.ScaledResolution(mc).getScaledHeight() - 14) / Math.max(0.1f, getF("scale")) / h);
+        com.openclient.compat.GlStateManager.pushMatrix();
+        com.openclient.compat.GlStateManager.scale(fit, fit, 1f);
         if (getB("bg")) drawBox(0, 0, w, h, bgColor());
         float y = 4;
         if (msg != null) { f.draw("§e" + msg, 5, y, tc, sh); y += rowH; }
@@ -265,16 +375,27 @@ public class StatsOverlay extends HudElement {
         for (int i = 0; i < cols; i++) { f.draw(head.get(i), x, y, tc, sh); x += cw[i] + gap; }
         y += rowH;
         if (cells.isEmpty()) f.draw("§7Nobody here yet.", 5, y, tc, sh);
-        for (List<String> c : cells) {
+        for (int n = 0; n < cells.size(); n++) {
+            List<String> c = cells.get(n);
+            int team = rows.get(n).team;
+            if (groups && (n == 0 || team != rows.get(n - 1).team)) {
+                f.draw(team < 0 ? "\u00a77\u00a7lNo team" : "\u00a7" + CODES.charAt(team) + "\u00a7l" + TEAMS[team], 5, y, tc, sh);
+                y += rowH;
+            }
             x = 5;
             for (int i = 0; i < cols; i++) {
                 String t = c.get(i);
                 boolean right = i >= 2;                                     // numbers line up on the right of their column
-                f.draw(t, right ? x + cw[i] - f.width(t) : x, y, tc, sh);
+                float hw = cHp && i == 2 ? f.height() + 1 : 0;
+                f.draw(t, right ? x + cw[i] - hw - f.width(t) : x, y, tc, sh);
+                if (hw > 0) heart(mc, x + cw[i] - f.height(), y - 0.5f, f.height(), rows.get(n).hp);
                 x += cw[i] + gap;
             }
             y += rowH;
         }
+        com.openclient.compat.GlStateManager.popMatrix();
+        w = Math.round(fullW * fit);
+        h = Math.round(fullH * fit);
     }
 
     private static String two(double v) {
@@ -307,6 +428,8 @@ public class StatsOverlay extends HudElement {
             s.wins = (Integer) o[4]; s.losses = (Integer) o[5];
             r.s = s;
             r.ping = (Integer) o[6];
+            r.hp = new int[]{20, 13, 7, 24}[l.size()];
+            r.team = l.size() < 2 ? 1 : 0;
             l.add(r);
         }
         Row nick = new Row();
@@ -314,19 +437,31 @@ public class StatsOverlay extends HudElement {
         nick.s = new Stats();
         nick.s.nicked = true;
         nick.ping = 44;
+        nick.hp = 17;
+        nick.team = 1;
         l.add(1, nick);
         return l;
     }
 
     // ---------------------------------------------------------------- asking Hypixel (one at a time, your own key)
 
-    private static Stats lookup(UUID id, String key) {
+    /** game: somebody in your game (goes first), otherwise a star in a lobby. Gives what we know right now. */
+    private static Stats lookup(UUID id, String key, boolean game) {
+        load();
         Stats s = cache.get(id);
         if (s != null && System.currentTimeMillis() - s.time < KEEP) return s;
         if (key.isEmpty()) return s;
-        if (queue.size() < 40) queue.add(id);
+        Set<UUID> q = game ? queue : later;
+        if (q.size() < 100) q.add(id);
         startWorker(key);
         return s;
+    }
+
+    /** Name tags: the star of somebody near you from the same memory (so nobody is asked about twice), or -1. */
+    static int star(UUID id, String key) {
+        if (id.version() != 4) return -1;                                      // NPCs
+        Stats s = lookup(id, key, whereCached(Minecraft.getMinecraft()) != 0);
+        return s == null || s.nicked ? -1 : s.star;
     }
 
     private static synchronized void startWorker(final String key) {
@@ -341,56 +476,54 @@ public class StatsOverlay extends HudElement {
 
     private static volatile String workerKey = "";
 
+    private static UUID next(Set<UUID> q) {
+        synchronized (q) {
+            if (q.isEmpty()) return null;
+            UUID id = q.iterator().next();
+            q.remove(id);
+            return id;
+        }
+    }
+
     private static void work() {
         long idleSince = System.currentTimeMillis();
         while (true) {
             try {
                 long now = System.currentTimeMillis();
-                if (now < pauseUntil) { Thread.sleep(500); continue; }
-                UUID next = null;
-                synchronized (queue) {
-                    if (!queue.isEmpty()) { next = queue.iterator().next(); queue.remove(next); }
+                boolean game = true;
+                UUID id = null;
+                if (now >= keyBad) {
+                    if (HypixelApi.allowed(true)) id = next(queue);
+                    if (id == null && queue.isEmpty() && HypixelApi.allowed(false)) { game = false; id = next(later); }
                 }
-                if (next == null) {
-                    if (now - idleSince > 60000L) return;                      // nothing to do for a minute: stop
-                    Thread.sleep(300);
+                if (id == null) {
+                    save();
+                    if (queue.isEmpty() && now - idleSince > 60000L) return;       // nothing to do for a minute: stop
+                    Thread.sleep(150);
                     continue;
                 }
                 idleSince = now;
-                Stats have = cache.get(next);
+                Stats have = cache.get(id);
                 if (have != null && now - have.time < KEEP) continue;
-                fetch(next, workerKey);
-                Thread.sleep(450);
+                fetch(id, workerKey, game);
+                Thread.sleep(game ? 40 : 450);
             } catch (InterruptedException e) {
                 return;
             } catch (Throwable ignored) {}
         }
     }
 
-    private static void fetch(UUID id, String key) {
+    private static void fetch(UUID id, String key, boolean game) {
         try {
-            HttpURLConnection c = (HttpURLConnection) new URL("https://api.hypixel.net/v2/player?uuid=" + id.toString().replace("-", "")).openConnection();
-            c.setConnectTimeout(6000);
-            c.setReadTimeout(12000);
-            c.setRequestProperty("API-Key", key);
-            c.setRequestProperty("User-Agent", "OpenClient");
-            int code = c.getResponseCode();
-            // slow down before Hypixel has to tell us to
-            try {
-                int left = Integer.parseInt(c.getHeaderField("RateLimit-Remaining"));
-                int reset = Integer.parseInt(c.getHeaderField("RateLimit-Reset"));
-                if (left <= 2) pauseUntil = System.currentTimeMillis() + Math.max(1, reset) * 1000L;
-            } catch (Exception ignored) {}
-            if (code == 403) { problem = "your API key does not work (it may have run out)"; pauseUntil = System.currentTimeMillis() + 60000L; return; }
-            if (code == 429) { problem = "Hypixel says slow down, waiting a bit"; pauseUntil = System.currentTimeMillis() + 60000L; queue.add(id); return; }
-            if (code != 200) { pauseUntil = System.currentTimeMillis() + 15000L; return; }
+            HypixelApi.Answer a = HypixelApi.player(id, key);
+            if (a.code == 403) { problem = "your API key does not work. Quick keys run out after 3 days: press Get my key for one that never runs out"; keyBad = System.currentTimeMillis() + 60000L; return; }
+            if (a.code != 200) {
+                if (a.code != 429) HypixelApi.rest(4000L);
+                if (game) queue.add(id);                                          // again as soon as we may
+                return;
+            }
             problem = "";
-            BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = r.readLine()) != null) sb.append(line);
-            r.close();
-            JsonObject o = new JsonParser().parse(sb.toString()).getAsJsonObject();
+            JsonObject o = a.json;
             Stats s = new Stats();
             s.time = System.currentTimeMillis();
             if (!o.has("player") || o.get("player").isJsonNull()) {
@@ -409,9 +542,62 @@ public class StatsOverlay extends HudElement {
                 } else s.star = 0;
             }
             cache.put(id, s);
+            changed = true;
         } catch (Exception e) {
-            pauseUntil = System.currentTimeMillis() + 15000L;
+            HypixelApi.rest(4000L);
+            if (game) queue.add(id);
         }
+    }
+
+    // ---------------------------------------------------------------- remembered between starts, so people you met in the last hours load right away
+    private static volatile boolean changed = false;
+    private static boolean loaded = false;
+    private static long savedAt = 0;
+
+    private static java.io.File file() { return new java.io.File(Minecraft.getMinecraft().mcDataDir, "openclient/stats-memory.txt"); }
+
+    private static synchronized void load() {
+        if (loaded) return;
+        loaded = true;
+        try {
+            java.io.File f = file();
+            if (!f.exists()) return;
+            BufferedReader r = new BufferedReader(new InputStreamReader(new java.io.FileInputStream(f), "UTF-8"));
+            String line;
+            long now = System.currentTimeMillis();
+            while ((line = r.readLine()) != null) {
+                try {
+                    String[] p = line.split(" ");
+                    Stats s = new Stats();
+                    s.time = Long.parseLong(p[1]);
+                    if (now - s.time > KEEP || s.time > now) continue;
+                    s.nicked = p[2].equals("1");
+                    s.star = Integer.parseInt(p[3]); s.finals = Integer.parseInt(p[4]); s.finalDeaths = Integer.parseInt(p[5]);
+                    s.wins = Integer.parseInt(p[6]); s.losses = Integer.parseInt(p[7]); s.beds = Integer.parseInt(p[8]);
+                    UUID id = UUID.fromString(p[0]);
+                    if (!cache.containsKey(id)) cache.put(id, s);
+                } catch (Exception ignored) {}
+            }
+            r.close();
+        } catch (Exception ignored) {}
+    }
+
+    private static void save() {
+        long now = System.currentTimeMillis();
+        if (!changed || now - savedAt < 15000L) return;
+        changed = false;
+        savedAt = now;
+        try {
+            java.io.File f = file();
+            f.getParentFile().mkdirs();
+            java.io.PrintWriter w = new java.io.PrintWriter(f, "UTF-8");
+            for (Map.Entry<UUID, Stats> e : cache.entrySet()) {
+                Stats s = e.getValue();
+                if (now - s.time > KEEP) continue;
+                w.println(e.getKey() + " " + s.time + " " + (s.nicked ? 1 : 0) + " " + s.star + " " + s.finals + " " + s.finalDeaths + " " + s.wins + " " + s.losses + " " + s.beds);
+            }
+            w.close();
+        } catch (Exception ignored) {}
     }
 
     private static int num(JsonObject o, String k) {
@@ -440,11 +626,40 @@ public class StatsOverlay extends HudElement {
         if (gid == null || gid.version() != 4) return "";   // NPCs and fake tab lines
         String plain = EnumChatFormatting.getTextWithoutFormattingCodes(shownName);
         if (plain != null && HAS_STAR.matcher(plain).find()) return "";     // Hypixel already shows a star there
-        Stats s = lookup(gid, m.key());
+        Stats s = lookup(gid, m.key(), false);
         if (s != null && s.nicked) return "\u00a77[?] ";
         if (s != null && s.star >= 0) return Bedwars.format(s.star) + " ";
         int k = Bedwars.known(gid);
         return k >= 0 ? Bedwars.format(k) + " " : "";
+    }
+
+    private static String wideFor = "";
+    private static float wide = 0f;
+
+    /** How wide the example list in Edit HUD is. You place that one, but the real list can be narrower or wider. */
+    private float exampleWidth(Minecraft mc) {
+        String k = getB("cping") + "" + getB("cwins") + getB("cbeds") + getB("bold") + getB("pingms");
+        if (!k.equals(wideFor)) {
+            wideFor = k;
+            int ow = w, oh = h;
+            com.openclient.compat.GlStateManager.colorMask(false, false, false, false);
+            try { draw(mc, true); wide = w; } finally { com.openclient.compat.GlStateManager.colorMask(true, true, true, true); w = ow; h = oh; }
+        }
+        return wide * scale();
+    }
+
+    /** Your own place, with Tab too. In the middle it stays in the middle, however wide the list gets. */
+    @Override
+    public int[] fixedPos(com.openclient.compat.ScaledResolution sr, int bw, int bh) {
+        Minecraft mc = Minecraft.getMinecraft();
+        int sw = sr.getScaledWidth();
+        if (Settings.getStr(id + ".x", null) == null) return new int[]{(sw - bw) / 2, 10};               // never moved: the middle at the top
+        if (mc.currentScreen instanceof HudEditor) return null;                                           // here you see the example itself
+        int x = (int) (getX() * sw), y = Math.min((int) (getY() * sr.getScaledHeight()), Math.max(2, sr.getScaledHeight() - bh - 2));     // a long list moves up a bit so it all fits
+        float ex = exampleWidth(mc), mid = x + ex / 2f;
+        if (Math.abs(mid - sw / 2f) <= sw * 0.04f) x = (sw - bw) / 2;
+        else if (mid > sw * 0.6f) x = Math.round(x + ex - bw);                                             // on the right side: the right edge stays
+        return new int[]{Math.max(2, Math.min(sw - bw - 2, x)), y};
     }
 
     static boolean tabPingOn() {

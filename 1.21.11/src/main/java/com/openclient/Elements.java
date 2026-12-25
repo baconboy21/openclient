@@ -22,12 +22,21 @@ public class Elements {
     private static final Deque<Long> R = new ArrayDeque<Long>();
     private static boolean lw = false, rw = false;
 
-    /** Counts clicks. Called every frame (1.21.11): a click is a mouse button going down while no screen is open. */
+    /** Every click straight from the mouse (MouseHandlerMixin), so fast clicks are never missed: CPS and the next cut of your sword's combo. */
+    public static void mouse(int button) {
+        if (com.openclient.compat.Minecraft.real().screen != null || button != 0 && button != 1) return;
+        click(button);
+        if (button != 0) return;
+        try { Katana.onClick(); } catch (Throwable t) { Knives.logOnce("katana click", t); }
+        try { Karambit.onClick(); } catch (Throwable t) { Knives.logOnce("karambit click", t); }
+        try { Scythe.onClick(); } catch (Throwable t) { Knives.logOnce("scythe click", t); }
+        try { Saber.onClick(); } catch (Throwable t) { Knives.logOnce("saber click", t); }
+    }
+
+    /** Called every frame: remembers which buttons are down. */
     public static void poll() {
         boolean free = com.openclient.compat.Minecraft.real().screen == null;
         boolean l = Mouse.isButtonDown(0), r = Mouse.isButtonDown(1);
-        if (free && l && !lw) click(0);
-        if (free && r && !rw) click(1);
         lw = l;
         rw = r;
     }
@@ -562,8 +571,9 @@ public class Elements {
 
             if (getB("bg")) {
                 int a = (int) (getF("bgAlpha") * 255f);
-                Gui.drawRect(0, 0, w, h, a << 24);
-                Gui.drawRect(0, 0, w, fh + 2, Math.min(255, a + 40) << 24);
+                if (GlassHud.on("hud")) { GlassHud.box(0, 0, w, h, 5f); a = -40; }
+                else Gui.drawRect(0, 0, w, h, a << 24);
+                if (a >= 0) Gui.drawRect(0, 0, w, fh + 2, Math.min(255, a + 40) << 24);
             }
 
             lineBox.clear();

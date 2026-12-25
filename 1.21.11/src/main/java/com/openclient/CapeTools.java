@@ -99,7 +99,7 @@ public final class CapeTools {
         g.setFont(new Font("SansSerif", Font.PLAIN, 13));
         g.drawString("OpenClient cape template (64 x 32 cape pixels).", 24 * u, 6 * u);
         g.drawString("Draw on the purple area. Grey strips are the thin edges.", 24 * u, 9 * u);
-        g.drawString("Save as PNG, then Mods > Custom Cape > Cape image.", 24 * u, 12 * u);
+        g.drawString("Save as PNG, then Cosmetics > Capes > Add my own.", 24 * u, 12 * u);
         g.drawString("Or use ANY picture and the client fits it for you.", 24 * u, 15 * u);
         g.dispose();
 

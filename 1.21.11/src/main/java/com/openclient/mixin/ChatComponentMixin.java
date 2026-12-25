@@ -19,6 +19,24 @@ public abstract class ChatComponentMixin implements com.openclient.OcChat {
 
     @Shadow public abstract void rescaleChat();
 
+    @Shadow @Final private List<GuiMessage.Line> trimmedMessages;
+    @Shadow private int chatScrollbarPos;
+    @Shadow private int getWidth() { return 0; }
+    @Shadow private double getScale() { return 1; }
+    @Shadow private int getLineHeight() { return 9; }
+    @Shadow public abstract int getLinesPerPage();
+
+    /** Glass Everywhere: one glass box behind the chat. */
+    @org.spongepowered.asm.mixin.injection.Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ)V", at = @At("HEAD"), require = 0)
+    private void oc$glassOn(net.minecraft.client.gui.GuiGraphics g, net.minecraft.client.gui.Font f, int ticks, int mx, int my, boolean open, boolean b, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        try { com.openclient.GlassHud.chat(g, trimmedMessages, chatScrollbarPos, getLinesPerPage(), getWidth(), (float) getScale(), getLineHeight(), ticks, open); } catch (Throwable ignored) {}
+    }
+
+    @org.spongepowered.asm.mixin.injection.Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ)V", at = @At("RETURN"), require = 0)
+    private void oc$glassOff(net.minecraft.client.gui.GuiGraphics g, net.minecraft.client.gui.Font f, int ticks, int mx, int my, boolean open, boolean b, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        com.openclient.GlassHud.chatNow = false;
+    }
+
     @Override
     public List<GuiMessage> oc$all() { return allMessages; }
 

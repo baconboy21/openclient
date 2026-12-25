@@ -16,7 +16,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** OpenClient for Minecraft 1.21.11 (Fabric). Starts everything up and runs the things that happen every tick. */
 public class OpenClient implements ClientModInitializer {
-    public static final String VERSION = "2.0";
+    public static final String VERSION = "3.0";
     /** Your Discord invite link. Leave it empty and every Discord button stays hidden. */
     public static final String DISCORD = "https://discord.gg/uQzRFDnJmD";
     public static long sessionStart = System.currentTimeMillis();
@@ -24,7 +24,7 @@ public class OpenClient implements ClientModInitializer {
     public static boolean hitColorOk = false;
     public static volatile boolean openMenuNext = false;
 
-    private static KeyMapping menuKey;
+    static KeyMapping menuKey;
     private boolean menuWasDown = false;
 
     // zoom
@@ -48,10 +48,18 @@ public class OpenClient implements ClientModInitializer {
     public void onInitializeClient() {
         INSTANCE = this;
         Settings.load();
-        if (Settings.fresh) PresetStore.applyBuiltInDefault();   // the very first start: the built-in default profile
+        if (Settings.fresh) PresetStore.firstStart();              // the very first start: everything off, small HUD, FPS boost
+        else if (Settings.getStr("loadscreen.on", "").isEmpty()) Settings.set("loadscreen.on", true);      // you already played: show the new loading screen
+        if (!Settings.getBool("ui.menu3", false)) {                // the new title screen: a painted sky, unless you had picked something yourself
+            String th = Settings.getStr("menusky.theme", "");
+            boolean own = Settings.getStr("menusky.c0", "").length() + Settings.getStr("menusky.c1", "").length() + Settings.getStr("menusky.c2", "").length() > 0;
+            if (th.isEmpty() || th.equals("3") && !own) { Settings.set("menusky.theme", 13); Settings.set("menusky.on", true); }
+            Settings.set("ui.menu3", true);
+        }
         Theme.refresh();
         Ui.refreshAccent();
         Registry.init();
+        Wings.updateSettings();
         DiscordRpc.start();          // Discord Status (always on; never shows the server)
 
         KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("openclient", "openclient"));
@@ -107,8 +115,9 @@ public class OpenClient implements ClientModInitializer {
         });
         // Custom 3D Model on the title screen
         net.fabricmc.fabric.api.client.rendering.v1.SpecialGuiElementRegistry.register(ctx -> new CustomModel.MenuRenderer(ctx.vertexConsumers()));
+        net.fabricmc.fabric.api.client.rendering.v1.SpecialGuiElementRegistry.register(ctx -> new Scene3D.Renderer(ctx.vertexConsumers()));
         net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
-            if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer) { helper.register(new Wings(renderer)); helper.register(new Hats(renderer)); }
+            if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer) { helper.register(new Worn(renderer)); helper.register(new SantaHat(renderer)); helper.register(new EmoteProp(renderer)); }
         });
         HudElementRegistry.replaceElement(VanillaHudElements.BOSS_BAR, old -> (g, t) -> {
             if (!ViewMods.hideBossBar()) old.render(g, t);       // Hide Boss Bar
@@ -159,7 +168,8 @@ public class OpenClient implements ClientModInitializer {
                     })));
         });
 
-        ClientTickEvents.END_CLIENT_TICK.register(mc -> onTick());
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> { onTick(); Fx3D.tick(); });
+        Fx3D.register();
 
         // a Mods button on Minecraft's own pause menu and title screen (Shift + Esc, or with Pause Menu UI off)
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
@@ -184,6 +194,7 @@ public class OpenClient implements ClientModInitializer {
         mc.refresh();
         net.minecraft.client.Minecraft real = Minecraft.real();
         Settings.autoSaveTick();
+        if (Settings.getBool("ui.freshboost", false) && real.options != null) { Settings.remove("ui.freshboost"); try { FpsBoost.boostSettings(); } catch (Throwable ignored) {} }
 
         // open the menu: Right Shift (checked two ways so servers/other mods can't swallow it) or /openclient
         int mk = menuKeyCode();
@@ -287,17 +298,19 @@ public class OpenClient implements ClientModInitializer {
     }
 
     // ---------------- our own screens instead of Minecraft's ----------------
+    private static net.minecraft.client.gui.screens.Screen title() { return Settings.getBool("ui.setup", false) ? new SetupScreen() : OpenMainMenu.make(); }
+
     /** Called every time Minecraft opens a screen: gives back the screen to really open. */
     public static net.minecraft.client.gui.screens.Screen swapScreen(net.minecraft.client.gui.screens.Screen s) {
         try {
             // nothing to show and no world: Minecraft would make its own title screen right after this, so ours goes there instead
-            if (s == null && Minecraft.real().level == null) return new OpenMainMenu();
-            if (s != null && s.getClass() == net.minecraft.client.gui.screens.TitleScreen.class) return new OpenMainMenu();
+            if (s == null && Minecraft.real().level == null) return title();
+            if (s != null && s.getClass() == net.minecraft.client.gui.screens.TitleScreen.class) return title();
             if (s != null && s.getClass() == net.minecraft.client.gui.screens.PauseScreen.class
                     && ((net.minecraft.client.gui.screens.PauseScreen) s).showsPauseMenu()) {
                 if (PauseScreen.vanillaOnce) { PauseScreen.vanillaOnce = false; return s; }          // Minecraft's own one, once
                 if (Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT)) return s;   // Shift + Esc: Minecraft's own menu
-                if (Registry.pauseMenu != null && Registry.pauseMenu.isOn()) return new PauseScreen();
+                if (Registry.pauseMenu != null && Registry.pauseMenu.isOn() || GlassHud.on("pause")) return new PauseScreen();
             }
         } catch (Throwable t) {
             System.out.println("[OpenClient] could not open our screen: " + t);
@@ -329,6 +342,7 @@ public class OpenClient implements ClientModInitializer {
     // ---------------- zoom (called by the FOV mixin every frame) ----------------
     /** Changes the field of view: zoom, and "no FOV change while sprinting". */
     public static float fov(float fov) {
+        fov = TikTok.fov(fov);
         Module z = Registry.zoom;
         if (z == null) return fov;
         float target = zoomHeld ? Math.max(1f, z.getF("amount") * zoomScroll) : 1f;

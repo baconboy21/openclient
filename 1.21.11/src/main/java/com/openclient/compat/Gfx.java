@@ -176,6 +176,91 @@ public final class Gfx {
         ((GuiGraphicsAccess) g).oc$state().submitGuiElement(new Shape(out, c, clip, bounds));
     }
 
+    /** The number of the picture that glBindTexture / bindTexture picked. */
+    public static int boundId = 0;
+
+    /** Four-corner shapes with the picked picture on them: uv = 0..1 places in the picture. */
+    public static void pictures(float[] xy, float[] uv, int[] cols) {
+        if (g == null || cols.length == 0) return;
+        com.openclient.gl.Gl.Tex t = com.openclient.gl.Gl.tex(boundId);
+        com.mojang.blaze3d.textures.GpuTextureView view = t == null ? null : t.view();
+        if (view == null) return;
+        Matrix3x2f m = new Matrix3x2f(g.pose());
+        float[] out = new float[xy.length];
+        float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+        Vector2f v = new Vector2f();
+        for (int i = 0; i < xy.length; i += 2) {
+            m.transformPosition(xy[i], xy[i + 1], v);
+            out[i] = v.x; out[i + 1] = v.y;
+            minX = Math.min(minX, v.x); minY = Math.min(minY, v.y); maxX = Math.max(maxX, v.x); maxY = Math.max(maxY, v.y);
+        }
+        for (int q = 0; q + 7 < out.length; q += 8) {
+            float area = 0f;
+            for (int k = 0; k < 4; k++) { int a = q + k * 2, b = q + ((k + 1) % 4) * 2; area += out[a] * out[b + 1] - out[b] * out[a + 1]; }
+            if (area > 0f) {
+                int ci = q / 2;
+                float x = out[q + 2], y = out[q + 3]; out[q + 2] = out[q + 6]; out[q + 3] = out[q + 7]; out[q + 6] = x; out[q + 7] = y;
+                x = uv[q + 2]; y = uv[q + 3]; uv[q + 2] = uv[q + 6]; uv[q + 3] = uv[q + 7]; uv[q + 6] = x; uv[q + 7] = y;
+                int c = cols[ci + 1]; cols[ci + 1] = cols[ci + 3]; cols[ci + 3] = c;
+            }
+        }
+        int bx = (int) Math.floor(minX), by = (int) Math.floor(minY);
+        ScreenRectangle bounds = new ScreenRectangle(bx, by, Math.max(1, (int) Math.ceil(maxX) - bx), Math.max(1, (int) Math.ceil(maxY) - by)), clip = currentClip();
+        if (clip != null) { bounds = clip.intersection(bounds); if (bounds == null) return; }
+        com.mojang.blaze3d.textures.FilterMode f = t.linear() ? com.mojang.blaze3d.textures.FilterMode.LINEAR : com.mojang.blaze3d.textures.FilterMode.NEAREST;
+        com.mojang.blaze3d.systems.SamplerCache sc = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache();
+        TextureSetup setup = TextureSetup.singleTexture(view, t.repeat() ? sc.getRepeat(f) : sc.getClampToEdge(f));
+        ((GuiGraphicsAccess) g).oc$state().submitGuiElement(new PicShape(out, uv, cols, clip, bounds, setup));
+    }
+
+    /** A picture of the whole screen laid over everything, a: how strong. */
+    public static void fadePicture(com.mojang.blaze3d.textures.GpuTextureView view, float w, float h, float a) {
+        if (g == null) return;
+        int c = Math.round(a * 255f) << 24 | 0xFFFFFF;
+        g.nextStratum();
+        ScreenRectangle b = new ScreenRectangle(0, 0, (int) Math.ceil(w), (int) Math.ceil(h));
+        ((GuiGraphicsAccess) g).oc$state().submitGuiElement(new PicShape(new float[]{0, 0, 0, h, w, h, w, 0}, new float[]{0, 1, 0, 0, 1, 0, 1, 1}, new int[]{c, c, c, c}, null, b,
+                TextureSetup.singleTexture(view, com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR))));
+    }
+
+    /** A picture of the whole screen, seen through a shape (corners around its middle). bright: 0 to 1. */
+    public static void screenPicture(com.mojang.blaze3d.textures.GpuTextureView view, float[] fan, float bright) {
+        if (g == null) return;
+        Matrix3x2f m = new Matrix3x2f(g.pose());
+        int n = fan.length / 2;
+        Vector2f v = new Vector2f();
+        float[] p = new float[fan.length];
+        float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+        for (int i = 0; i < n; i++) {
+            m.transformPosition(fan[i * 2], fan[i * 2 + 1], v);
+            p[i * 2] = v.x; p[i * 2 + 1] = v.y;
+            minX = Math.min(minX, v.x); minY = Math.min(minY, v.y); maxX = Math.max(maxX, v.x); maxY = Math.max(maxY, v.y);
+        }
+        float gw = Math.max(1f, Minecraft.getMinecraft().displayWidth / (float) Minecraft.guiScale()), gh = Math.max(1f, Minecraft.getMinecraft().displayHeight / (float) Minecraft.guiScale());
+        float mx = (minX + maxX) / 2f, my = (minY + maxY) / 2f;
+        float[] out = new float[n * 8], uv = new float[n * 8];
+        int[] cols = new int[n * 4];
+        int b = Math.max(0, Math.min(255, Math.round(bright * 255f)));
+        java.util.Arrays.fill(cols, 0xFF000000 | b << 16 | b << 8 | b);
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            float[] q = {mx, my, p[j * 2], p[j * 2 + 1], p[i * 2], p[i * 2 + 1], p[i * 2], p[i * 2 + 1]};      // the same way round as Minecraft's own boxes
+            for (int k = 0; k < 4; k++) { out[i * 8 + k * 2] = q[k * 2]; out[i * 8 + k * 2 + 1] = q[k * 2 + 1]; uv[i * 8 + k * 2] = q[k * 2] / gw; uv[i * 8 + k * 2 + 1] = 1f - q[k * 2 + 1] / gh; }
+        }
+        int bx = (int) Math.floor(minX), by = (int) Math.floor(minY);
+        ScreenRectangle bounds = new ScreenRectangle(bx, by, Math.max(1, (int) Math.ceil(maxX) - bx), Math.max(1, (int) Math.ceil(maxY) - by)), clip = currentClip();
+        if (clip != null) { bounds = clip.intersection(bounds); if (bounds == null) return; }
+        TextureSetup setup = TextureSetup.singleTexture(view, com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR));
+        ((GuiGraphicsAccess) g).oc$state().submitGuiElement(new PicShape(out, uv, cols, clip, bounds, setup));
+    }
+
+    record PicShape(float[] xy, float[] uv, int[] cols, ScreenRectangle scissorArea, ScreenRectangle bounds, TextureSetup textureSetup) implements GuiElementRenderState {
+        public void buildVertices(VertexConsumer vc) {
+            for (int i = 0; i < cols.length; i++) vc.addVertex(xy[i * 2], xy[i * 2 + 1], 0f).setUv(uv[i * 2], uv[i * 2 + 1]).setColor(cols[i]);
+        }
+        public com.mojang.blaze3d.pipeline.RenderPipeline pipeline() { return RenderPipelines.GUI_TEXTURED; }
+    }
+
     /** One batch of shapes for 1.21.11's GUI renderer. */
     static final class Shape implements GuiElementRenderState {
         private final float[] xy;

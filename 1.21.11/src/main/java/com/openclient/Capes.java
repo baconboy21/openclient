@@ -44,7 +44,7 @@ public final class Capes {
     }
 
     public static void chooseCape() {
-        pick("Choose a cape image (any picture works)", "Pictures", new String[]{"png", "jpg", "jpeg"}, Capes::applyCapeFile);
+        pick("Choose a cape (any picture or GIF works)", "Pictures and GIFs", new String[]{"png", "jpg", "jpeg", "gif"}, CapePresets::addMine);
     }
 
     public static void chooseAnimCape() {
@@ -62,7 +62,40 @@ public final class Capes {
         } catch (Throwable ignored) {}
     }
 
+    /** The cape for your character in the menus. */
+    static ResourceLocation menu() {
+        if (Registry.cape == null || !Registry.cape.isOn()) return null;
+        loadSavedCape();
+        return current();
+    }
+
+    /** One of OpenClient's own moving capes. */
+    static void applyOwnCape(String file) {
+        ensureCapePart();
+        if (!ownCape(file)) { Registry.cape.note = "Could not load that cape."; return; }
+        try {
+            File dir = new File(Minecraft.getMinecraft().mcDataDir, "openclient");
+            dir.mkdirs();
+            for (String n : new String[]{"cape.png", "cape_anim.gif", "cape_anim.png"}) new File(dir, n).delete();
+            java.nio.file.Files.write(OwnCapes.saved().toPath(), file.getBytes("UTF-8"));
+        } catch (Exception ignored) {}
+        capeTried = true;
+        Registry.cape.note = "Moving cape on.";
+    }
+
+    private static boolean ownCape(String file) {
+        try {
+            java.util.List<BufferedImage> l = OwnCapes.frames(file);
+            java.util.List<Long> d = new java.util.ArrayList<Long>();
+            for (int i = 0; i < l.size(); i++) d.add(Long.valueOf(100L));
+            if (l.isEmpty() || AnimCape.use(l, d) != null) return false;
+            capeLoc = AnimCape.location();
+            return true;
+        } catch (Throwable t) { return false; }
+    }
+
     public static void applyAnimCape(File f) {
+        OwnCapes.saved().delete();
         ensureCapePart();
         Minecraft mc = Minecraft.getMinecraft();
         String err = AnimCape.load(f);
@@ -96,6 +129,7 @@ public final class Capes {
             dir.mkdirs();
             ImageIO.write(img, "png", new File(dir, "cape.png"));
             AnimCape.clear();
+            OwnCapes.saved().delete();
             new File(dir, "cape_anim.gif").delete();
             new File(dir, "cape_anim.png").delete();
             capeSerial++;
@@ -108,6 +142,7 @@ public final class Capes {
     }
 
     public static void removeCape() {
+        OwnCapes.saved().delete();
         Minecraft mc = Minecraft.getMinecraft();
         new File(mc.mcDataDir, "openclient/cape.png").delete();
         new File(mc.mcDataDir, "openclient/cape_anim.gif").delete();
@@ -134,6 +169,9 @@ public final class Capes {
     static void loadSavedCape() {
         if (capeTried) return;
         capeTried = true;
+        if (OwnCapes.saved().exists()) {
+            try { if (ownCape(new String(java.nio.file.Files.readAllBytes(OwnCapes.saved().toPath()), "UTF-8").trim())) return; } catch (Exception ignored) {}
+        }
         Minecraft mc = Minecraft.getMinecraft();
         File f = new File(mc.mcDataDir, "openclient/cape.png");
         File af = new File(mc.mcDataDir, "openclient/cape_anim.gif");

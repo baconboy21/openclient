@@ -250,6 +250,8 @@ final class LoadScreen {
         if (you) {
             OpenMainMenu.preview(cx, cy + R * 0.80f, R * 0.80f, (float) Math.sin(t * 0.7) * 24f, null);
             flat();
+            logo(mc, (w - tw) / 2f, h * 0.055f, tw, w, h);              // big wings would cover it
+            flat();
             huge.draw(pc, cx - huge.width(pc) / 2f, cy + R + 18 * k, 0xFFFFFFFF, true);
         } else huge.draw(pc, cx - huge.width(pc) / 2f, cy - huge.height() / 2f, 0xFFFFFFFF, true);
         float y = cy + R + (you ? 18 * k + huge.height() + 12 * k : 34 * k);

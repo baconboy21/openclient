@@ -112,6 +112,12 @@ public final class KillAudio {
     }
 
     /** A note block "pling" (Respawn Beep). */
+    /** One of Minecraft's own sounds at your Master volume. */
+    static void playVanilla(String id, float vol, float pitch) {
+        net.minecraft.client.Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(net.minecraft.resources.Identifier.withDefaultNamespace(id), SoundSource.MASTER, vol, pitch,
+                net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(), false, 0, net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true));
+    }
+
     public static void pling(float vol, float pitch) { ui(SoundEvents.NOTE_BLOCK_PLING, vol, pitch); }
 
     /** A quiet click (W-Tap Trainer). */

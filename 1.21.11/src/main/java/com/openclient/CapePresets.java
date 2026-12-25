@@ -39,6 +39,9 @@ public final class CapePresets {
         public volatile BufferedImage pending;       // handed to the render thread
         public volatile String why = "";             // when it failed: the reason, in plain words
         public ResourceLocation tex;
+        int[][] frames;                                  // moving capes: every picture, 192 x 96
+        DynamicTexture live;
+        int shown = 0;
         public String realId = null, realUrl = null;     // set for the capes you really own
 
         Preset(String group, String name, String file) {
@@ -98,16 +101,87 @@ public final class CapePresets {
             {"Temporary", "New Year 2011 Cape", "New_Years_2011_Cape.png"},
     };
 
-    public static final List<Preset> LIST = new ArrayList<Preset>();
+    public static final List<Preset> LIST = new java.util.concurrent.CopyOnWriteArrayList<Preset>();
     private static boolean started = false;
     private static volatile int running = 0;
     public static volatile String status = "";
 
     static {
+        for (String n : OwnCapes.NAMES) {
+            LIST.add(new Preset("OpenClient", n + " (moving)", OwnCapes.id(n) + ".moving"));
+            LIST.add(new Preset("OpenClient", n + " (still)", OwnCapes.id(n) + ".png"));
+        }
         for (String[] d : DATA) LIST.add(new Preset(d[0], d[1], d[2]));
     }
 
     private CapePresets() {}
+
+    // ------------------------------------------------------------------------------------ your own pictures
+    static final String MINE = "My capes";
+
+    /** Your own cape pictures. Everything in this folder shows up in the list. */
+    static File mineDir() {
+        File d = new File(Minecraft.getMinecraft().mcDataDir, "openclient/mycapes");
+        d.mkdirs();
+        return d;
+    }
+
+    static boolean mine(Preset p) { return p.file.startsWith("my/"); }
+
+    /** Looks what is in your folder now (new pictures come in, deleted ones go away). */
+    static synchronized void scanMine() {
+        File[] all = mineDir().listFiles();
+        java.util.Arrays.sort(all == null ? new File[0] : all);
+        java.util.Set<String> here = new java.util.HashSet<String>();
+        int at = 0;
+        for (Preset p : LIST) if (mine(p)) at++;
+        if (all != null) for (File f : all) {
+            String n = f.getName(), low = n.toLowerCase(java.util.Locale.ROOT);
+            if (!f.isFile() || !(low.endsWith(".png") || low.endsWith(".jpg") || low.endsWith(".jpeg") || low.endsWith(".gif")) || here.size() >= 200) continue;
+            here.add("my/" + n);
+            if (byFile("my/" + n) == null) LIST.add(at++, new Preset(MINE, n.substring(0, n.lastIndexOf('.')), "my/" + n));
+        }
+        for (Preset p : LIST) if (mine(p) && !here.contains(p.file)) LIST.remove(p);
+    }
+
+    /** Puts a picture you picked into your folder and wears it. */
+    static void addMine(File f) {
+        String msg;
+        try {
+            String n = f.getName().replaceAll("[^A-Za-z0-9 ._()-]", "_");
+            File to = new File(mineDir(), n);
+            for (int i = 2; to.exists() && !to.getCanonicalFile().equals(f.getCanonicalFile()); i++) to = new File(mineDir(), n.substring(0, Math.max(0, n.lastIndexOf('.'))) + " " + i + n.substring(Math.max(0, n.lastIndexOf('.'))));
+            if (!to.exists()) java.nio.file.Files.copy(f.toPath(), to.toPath());
+            scanMine();
+            Preset p = byFile("my/" + to.getName());
+            if (p != null && loadMine(p)) { wear(p); msg = "Added to My capes. You are wearing it now."; }
+            else { if (p != null) p.state = 3; msg = "That file is not a picture I can read."; }
+        } catch (Throwable t) { msg = "Could not add that picture."; }
+        realMsg = msg.equals(realMsg) ? msg + " " : msg;
+    }
+
+    private static File mineFile(Preset p) { return new File(mineDir(), p.file.substring(3)); }
+
+    private static boolean strip(BufferedImage i) { return i.getHeight() > i.getWidth() / 2 && i.getWidth() % 64 == 0 && i.getHeight() % (i.getWidth() / 2) == 0 && i.getHeight() / (i.getWidth() / 2) >= 3; }
+
+    private static boolean loadMine(Preset p) {
+        try {
+            BufferedImage i = ImageIO.read(mineFile(p));
+            if (i == null) { p.why = "this file is not a picture"; return false; }
+            if (strip(i)) i = i.getSubimage(0, 0, i.getWidth(), i.getWidth() / 2);
+            p.pending = CapeTools.isCapeShape(i) ? CapeTools.limit(i, 1024) : CapeTools.autoFit(i, 8);
+            p.state = 2;
+            return true;
+        } catch (Throwable t) { p.why = "could not read this picture"; return false; }
+    }
+
+    private static void wearMine(Preset p) {
+        File f = mineFile(p);
+        try {
+            if (f.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".gif") || strip(ImageIO.read(f))) { Capes.applyAnimCape(f); return; }
+        } catch (Throwable ignored) {}
+        OpenClient.applyCapeFile(f);
+    }
 
     public static File dir() {
         File d = new File(Minecraft.getMinecraft().mcDataDir, "openclient/capepresets");
@@ -195,6 +269,8 @@ public final class CapePresets {
     }
 
     private static boolean loadLocal(Preset p, File d) {
+        if (mine(p)) return loadMine(p);
+        if (OwnCapes.own(p.file)) return OwnCapes.load(p, d);
         File f = new File(d, p.file);
         if (!f.isFile()) {
             // a few pictures come inside the mod itself
@@ -265,13 +341,24 @@ public final class CapePresets {
         return null;
     }
 
+    /** Moving capes also move in the gallery. */
+    public static void animate(Preset p) {
+        if (p.frames == null || p.live == null) return;
+        int i = (int) (System.currentTimeMillis() / 100L % p.frames.length);
+        if (i == p.shown) return;
+        p.shown = i;
+        System.arraycopy(p.frames[i], 0, p.live.getTextureData(), 0, p.frames[i].length);
+        p.live.updateDynamicTexture();
+    }
+
     /** Render thread: turns a loaded picture into a texture. */
     public static void upload(Preset p) {
         BufferedImage img = p.pending;
         if (img == null) return;
         p.pending = null;
         try {
-            p.tex = Minecraft.getMinecraft().getTextureManager().getDynamicTextureLocation("ocpreset_" + p.file.hashCode(), new DynamicTexture(img));
+            p.live = new DynamicTexture(img);
+            p.tex = Minecraft.getMinecraft().getTextureManager().getDynamicTextureLocation("ocpreset_" + p.file.hashCode(), p.live);
         } catch (Throwable t) {
             p.state = 3;
         }
@@ -393,7 +480,7 @@ public final class CapePresets {
     public static void wear(Preset p) {
         if (p.state != 2) return;
         Registry.cape.setOn(true);
-        OpenClient.applyCapeFile(p.cacheFile());
+        if (mine(p)) wearMine(p); else if (OwnCapes.own(p.file)) OwnCapes.wear(p); else OpenClient.applyCapeFile(p.cacheFile());
         worn = p.file;
     }
 }

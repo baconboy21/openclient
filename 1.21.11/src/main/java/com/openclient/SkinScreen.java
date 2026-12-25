@@ -140,15 +140,13 @@ public class SkinScreen extends GuiScreen {
         sDisp += (scroll - sDisp) * (1f - (float) Math.exp(-dt * 22f));
         if (Math.abs(scroll - sDisp) < 0.02f) sDisp = scroll;
 
+        Ui.backdrop(width, height);
+        if (Theme.glass) Glass.capture(Theme.blur());
         Gui.drawRect(0, 0, width, height, Theme.DIM);
         GlStateManager.pushMatrix();
         GlStateManager.scale(ms, ms, 1f);
 
-        for (int g = 5; g >= 1; g--) Ui.round(x0 - g * 1.6f, y0 - g * 1.6f + 2, PW + g * 3.2f, PH + g * 3.2f, 11 + g * 1.6f, 0x0A000000);
-        Ui.round(x0 - 1, y0 - 1, PW + 2, PH + 2, 11, Theme.dark ? 0x40FFFFFF : 0x30000000);
-        Ui.round(x0, y0, PW, PH, 10, Theme.BG);
-        Ui.round(x0, y0, SIDE_W, PH, 10, Theme.SIDE);
-        Gui.drawRect(x0 + SIDE_W - 12, y0, x0 + SIDE_W, y0 + PH, Theme.SIDE);
+        Ui.window(x0, y0, PW, PH, SIDE_W, 10);
         Gui.drawRect(x0 + SIDE_W, y0 + 6, x0 + SIDE_W + 1, y0 + PH - 6, Ui.accentA(0x70));
         drawSidebar();
 
@@ -183,7 +181,7 @@ public class SkinScreen extends GuiScreen {
     }
 
     private void drawSidebar() {
-        f10.draw("OPEN", x0 + 14, y0 + 16, Ui.ACCENT, false);
+        f10.draw("OPEN", x0 + 14, y0 + 16, LogoColor.open(), false);
         f10.draw("CLIENT", x0 + 14 + f10.w("OPEN") + 1, y0 + 16, Theme.TITLE, false);
         int[] icons = {Icons.named("shirt"), Icons.named("puzzle"), Icons.named("reset")};
         for (int i = 0; i < NAV.length; i++) {

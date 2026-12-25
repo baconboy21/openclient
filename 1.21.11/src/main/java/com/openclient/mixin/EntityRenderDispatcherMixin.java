@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class EntityRenderDispatcherMixin {
     @Inject(method = "shouldRender(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z", at = @At("HEAD"), cancellable = true, require = 0)
     private void oc$far(Entity e, Frustum f, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
-        try { if (com.openclient.FpsBoost.hide(e, x, y, z)) cir.setReturnValue(false); } catch (Throwable ignored) {}
+        try { if (com.openclient.Fx3D.hides(e) || com.openclient.FpsBoost.hide(e, x, y, z)) cir.setReturnValue(false); } catch (Throwable ignored) {}
     }
 }

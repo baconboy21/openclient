@@ -25,4 +25,11 @@ public abstract class PlayerModelMixin {
             oc$hid = false;
         }
     }
+
+    /** Emotes with a bent elbow: the item stays in the hand. */
+    @org.spongepowered.asm.mixin.injection.Inject(method = "translateToHand(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;)V",
+            at = @org.spongepowered.asm.mixin.injection.At("TAIL"), require = 0)
+    private void oc$elbow(net.minecraft.client.renderer.entity.state.AvatarRenderState st, net.minecraft.world.entity.HumanoidArm arm, com.mojang.blaze3d.vertex.PoseStack ps, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        try { com.openclient.Emotes.elbow(st, arm == net.minecraft.world.entity.HumanoidArm.RIGHT, ps); } catch (Throwable ignored) {}
+    }
 }

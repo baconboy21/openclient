@@ -4,9 +4,9 @@ import net.minecraft.resources.Identifier;
 
 /** Stand-in for 1.8.9's TextureManager: bindTexture just remembers which picture the next draw uses. */
 public final class TextureManager {
-    public void bindTexture(ResourceLocation r) { Gfx.bound = r == null ? null : r.id(); }
+    public void bindTexture(ResourceLocation r) { Gfx.bound = r == null ? null : r.id(); if (r != null) Gfx.boundId = com.openclient.gl.Gl.idOf(r.id()); }
 
-    public void bindTexture(Identifier id) { Gfx.bound = id; }
+    public void bindTexture(Identifier id) { Gfx.bound = id; if (id != null) Gfx.boundId = com.openclient.gl.Gl.idOf(id); }
 
     /** Puts a picture you made in code (DynamicTexture) under a name, like 1.8.9's loadTexture. */
     public boolean loadTexture(ResourceLocation r, DynamicTexture t) {

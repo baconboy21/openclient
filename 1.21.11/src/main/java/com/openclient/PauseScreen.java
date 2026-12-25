@@ -9,10 +9,11 @@ import com.openclient.compat.Keyboard;
 import java.io.IOException;
 
 /**
- * Pause Menu UI (Esc), in two styles:
+ * Pause Menu UI (Esc), in four styles:
  *  - Side bar: a slim panel on the left, so you still see the game.
  *  - Card: a small box in the middle.
- * Both have Back to game, Mods, Edit HUD, Screenshots, Profiles, Options and Save and quit / Disconnect.
+ *  - Slant and Showcase: see PauseStyles (these two also have a Cosmetics button).
+ * All have Back to game, Mods, Edit HUD, Screenshots, Profiles, Options and Save and quit / Disconnect.
  * Hold Shift while pressing Esc for Minecraft's own menu.
  */
 public class PauseScreen extends GuiScreen {
@@ -49,27 +50,61 @@ public class PauseScreen extends GuiScreen {
     public void setWorldAndResolution(Minecraft m, int w, int h) {
         if (isPreview) { k = 1f; super.setWorldAndResolution(m, w, h); return; }
         int sf = Math.max(1, new com.openclient.compat.ScaledResolution(m).getScaleFactor());
-        k = (sf > 2 ? 2f / sf : 1f) * userSize();
+        k = sizeFor(sf, w, h);
         super.setWorldAndResolution(m, Math.round(w / k), Math.round(h / k));
+    }
+
+    /** How many real GUI pixels one of ours is. The two big styles get smaller when the window is too small for them. */
+    private static float sizeFor(int sf, int w, int h) {
+        float s = (sf > 2 ? 2f / sf : 1f) * userSize();
+        return fancy() ? Math.min(s, Math.min(w / (float) PauseStyles.MINW, h / (float) PauseStyles.MINH)) : s;
+    }
+
+    private static int style() { return Registry.pauseMenu == null ? 0 : Registry.pauseMenu.getI("style"); }
+    /** The chat box would stick out from under the slanted panel, so it is hidden while that menu is open. */
+    public static boolean hidesChat() { return Minecraft.getMinecraft().currentScreen instanceof PauseScreen && style() == PauseStyles.SLANT; }
+    /** Slant or Showcase. */
+    private static boolean fancy() { return style() >= PauseStyles.SLANT; }
+    private final PauseStyles styles = new PauseStyles();
+
+    private void drawFancy(int mx, int my) {
+        PauseStyles.Info n = new PauseStyles.Info();
+        n.name = mc.getSession() == null ? "Player" : mc.getSession().getUsername();
+        boolean single = Minecraft.real().hasSingleplayerServer();
+        n.where = isPreview || !single && Minecraft.real().getCurrentServer() != null && Minecraft.real().getCurrentServer().ip != null
+                ? (isPreview ? "mc.hypixel.net" : Minecraft.real().getCurrentServer().ip) : single ? "Singleplayer" : "Multiplayer";
+        int p = isPreview ? 38 : ping();
+        n.ping = p > 0 ? p + "ms" : null;
+        n.pingColor = Palette.ping(p);
+        n.time = isPreview ? "24m" : played();
+        n.leave = single ? "Save and quit" : "Disconnect";
+        n.chips = opt("chips");
+        n.preview = isPreview;
+        n.glass = gl();
+        n.dim = (dimColor() >>> 24) / 255f;
+        if (style() == PauseStyles.SLANT) styles.slant(width, height, mx, my, n);
+        else styles.showcase(width, height, mx, my, n);
     }
 
     /** The style picked in Pause Menu UI: 0 = Side bar, 1 = Card. */
     private static boolean side() { return Registry.pauseMenu == null || Registry.pauseMenu.getI("style") == 0; }
 
     // ---------------------------------------------------------------- colors (follow the light / dark Theme)
-    private static int panelTop()  { return Theme.dark ? 0xFF161D33 : 0xFFF7F9FE; }
-    private static int panelBot()  { return Theme.dark ? 0xFF0B0F1D : 0xFFE6EBF6; }
-    private static int card()      { return Theme.dark ? 0xFF11172A : 0xFFF5F7FC; }
-    private static int edge()      { return Theme.dark ? 0xFF262E48 : 0xFFD3DAEA; }
-    private static int rowHot()    { return Theme.dark ? 0xFF1E2744 : 0xFFDDE4F5; }
-    private static int iconBox()   { return Theme.dark ? 0xFF1C2546 : 0xFFDDE5FB; }
-    private static int chip()      { return Theme.dark ? 0xFF1A2138 : 0xFFE1E7F4; }
-    private static int text()      { return Theme.dark ? 0xFFE3E8F6 : 0xFF1B2440; }
-    private static int muted()     { return Theme.dark ? 0xFF8790B0 : 0xFF66708E; }
-    private static int icon()      { return Theme.dark ? 0xFF93A8FF : Ui.ACCENT; }
+    /** Glass look: from the Glass theme, or from the Glass Everywhere mod. */
+    private static boolean gl() { return Theme.glass || GlassHud.on("pause"); }
+    private static int panelTop()  { return gl() ? 0x00FFFFFF : Theme.dark ? 0xFF161D33 : 0xFFF7F9FE; }
+    private static int panelBot()  { return gl() ? 0x00FFFFFF : Theme.dark ? 0xFF0B0F1D : 0xFFE6EBF6; }
+    private static int card()      { return gl() ? 0x00FFFFFF : Theme.dark ? 0xFF11172A : 0xFFF5F7FC; }
+    private static int edge()      { return gl() ? 0x30FFFFFF : Theme.dark ? 0xFF262E48 : 0xFFD3DAEA; }
+    private static int rowHot()    { return gl() ? 0x38FFFFFF : Theme.dark ? 0xFF1E2744 : 0xFFDDE4F5; }
+    private static int iconBox()   { return gl() ? 0x2CFFFFFF : Theme.dark ? 0xFF1C2546 : 0xFFDDE5FB; }
+    private static int chip()      { return gl() ? 0x2CFFFFFF : Theme.dark ? 0xFF1A2138 : 0xFFE1E7F4; }
+    private static int text()      { return gl() ? 0xFFFFFFFF : Theme.dark ? 0xFFE3E8F6 : 0xFF1B2440; }
+    private static int muted()     { return gl() ? 0xC4FFFFFF : Theme.dark ? 0xFF8790B0 : 0xFF66708E; }
+    private static int icon()      { return gl() ? 0xFFFFFFFF : Theme.dark ? 0xFF93A8FF : Ui.ACCENT; }
     private static final int RED = 0xFFFF6B7D;
-    private static int redBox()    { return Theme.dark ? 0xFF35172A : 0xFFFADDE2; }
-    private static int redHot()    { return Theme.dark ? 0xFF2B1524 : 0xFFF8E3E7; }
+    private static int redBox()    { return gl() ? 0x50FF5A6E : Theme.dark ? 0xFF35172A : 0xFFFADDE2; }
+    private static int redHot()    { return gl() ? 0x40FF5A6E : Theme.dark ? 0xFF2B1524 : 0xFFF8E3E7; }
 
     /** A rounded box with a thin edge. */
     private static void framed(float x, float y, float w, float h, float r, int edgeCol, int fill) {
@@ -105,7 +140,7 @@ public class PauseScreen extends GuiScreen {
     }
 
     private void logo(int x, int y) {
-        fontRendererObj.drawString("OPEN", x, y, Ui.ACCENT);
+        fontRendererObj.drawString("OPEN", x, y, LogoColor.open());
         fontRendererObj.drawString("CLIENT", x + fontRendererObj.getStringWidth("OPEN"), y, text());
     }
 
@@ -121,78 +156,6 @@ public class PauseScreen extends GuiScreen {
     private void iconAt(String name, float x, float y, int size, int col, int behind) {
         if (name.equals("camera")) camera(x - 0.5f, y - 0.5f, col, behind);
         else Icons.draw(Icons.named(name), Math.round(x), Math.round(y), size, col);
-    }
-
-    // ---------------------------------------------------------------- Christmas Mode extras
-    private static boolean xmas() { return Christmas.active(); }
-
-    /** A row of little blinking lights (red, green, yellow, blue) along the top edge. */
-    private static void lights(float x, float y, float w) {
-        Gui.drawRect((int) x, (int) y, (int) (x + w), (int) y + 1, 0xFF2A3350);              // the wire
-        int[] cols = {0xFFFF4D5E, 0xFF4ADE80, 0xFFFFD84A, 0xFF60A5FA};
-        int n = Math.max(3, (int) (w / 18));
-        boolean still = Registry.reduceMotion != null && Registry.reduceMotion.isOn();
-        long t = System.currentTimeMillis() / 400L;
-        for (int i = 0; i < n; i++) {
-            float bx = x + (i + 0.5f) * w / n - 2.5f;
-            boolean dim = !still && ((t + i) % 4 == 0);
-            int c = cols[i % 4];
-            if (dim) c = (c & 0x00FFFFFF) | 0x66000000;
-            Gui.drawRect((int) bx + 1, (int) y + 1, (int) bx + 4, (int) y + 2, 0xFF3A4466);  // the little cap
-            Ui.round(bx, y + 2, 5, 6, 2.5f, c);
-        }
-    }
-
-    /** Snow lying on top of a big button. */
-    private static void snowCap(int[] b) {
-        float x = b[0] + 4, w = b[2] - 8;
-        Ui.round(x, b[1] - 2.5f, w, 4.5f, 2.2f, 0xFFF7FAFF);
-        Ui.round(x + w * 0.2f, b[1] - 3.5f, w * 0.22f, 3f, 1.5f, 0xFFF7FAFF);
-        Ui.round(x + w * 0.64f, b[1] - 3.2f, w * 0.16f, 2.6f, 1.3f, 0xFFF7FAFF);
-        Ui.round(x + w * 0.3f, b[1] + 1, 2.4f, 3.5f, 1.2f, 0xFFF7FAFF);                       // little drips
-        Ui.round(x + w * 0.72f, b[1] + 1, 2.4f, 5f, 1.2f, 0xFFF7FAFF);
-    }
-
-    /**
-     * A floppy Santa hat sitting on the "O" of the logo: a white fur band, a red body whose tip flops over to the
-     * right and hangs down, and a white pom-pom that swings a little.
-     */
-    private static void floppyHat(float x, float y, float tilt) { floppyHat(x, y, tilt, 1f); }
-
-    private static void floppyHat(float x, float y, float tilt, float size) {
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(x + 7, y + 10, 0f);                 // turn it around the middle of the fur band
-        GlStateManager.rotate(tilt, 0f, 0f, 1f);
-        GlStateManager.scale(size, size, 1f);
-        GlStateManager.translate(-(x + 7), -(y + 10), 0f);
-        drawHat(x, y);
-        GlStateManager.popMatrix();
-    }
-
-    private static void drawHat(float x, float y) {
-        boolean still = Registry.reduceMotion != null && Registry.reduceMotion.isOn();
-        float sw = still ? 0f : (float) Math.sin(System.currentTimeMillis() / 300.0) * 0.8f;
-        float tipX = x + 17 + sw * 0.4f, tipY = y + 6 + Math.abs(sw) * 0.3f;
-        com.openclient.compat.Tessellator t = com.openclient.compat.Tessellator.getInstance();
-        com.openclient.compat.WorldRenderer wr = t.getWorldRenderer();
-        GlStateManager.disableTexture2D();
-        GlStateManager.enableBlend();
-        GlStateManager.disableCull();
-        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-        wr.begin(com.openclient.compat.GL11.GL_TRIANGLE_STRIP, com.openclient.compat.DefaultVertexFormats.POSITION_COLOR);
-        int steps = 14;
-        for (int i = 0; i <= steps; i++) {                     // two curves (left and right edge) that meet at the floppy tip
-            float k = i / (float) steps, u = 1 - k;
-            float lx = u * u * (x + 1) + 2 * u * k * (x + 4) + k * k * tipX, ly = u * u * (y + 9) + 2 * u * k * (y - 7) + k * k * tipY;
-            float rx = u * u * (x + 13) + 2 * u * k * (x + 12) + k * k * tipX, ry = u * u * (y + 9) + 2 * u * k * (y - 1) + k * k * tipY;
-            int shade = (int) (200 + 30 * u);
-            wr.pos(lx, ly, 0).color(shade, 16, 46, 255).endVertex();
-            wr.pos(rx, ry, 0).color(Math.max(0, shade - 30), 12, 38, 255).endVertex();
-        }
-        t.draw();
-        GlStateManager.enableTexture2D();
-        Ui.round(x - 1, y + 7.5f, 16, 4.5f, 2.2f, 0xFFF4F6FF);                                 // fur band
-        Ui.round(tipX - 2.3f, tipY - 1f, 4.6f, 4.6f, 2.3f, 0xFFF4F6FF);                        // pom-pom
     }
 
     // ---------------------------------------------------------------- Side bar
@@ -219,19 +182,14 @@ public class PauseScreen extends GuiScreen {
 
     private void drawSide(int mx, int my) {
         Gui.drawRect(0, 0, width, height, dimColor());                  // light shade: you still see the game
-        drawGradientRect(0, 0, SW, height, panelTop(), panelBot());
+        if (gl()) { Glass.capture(Theme.blur()); Theme.panel(-20, -20, SW + 20, height + 40, 16); }
+        else drawGradientRect(0, 0, SW, height, panelTop(), panelBot());
         Gui.drawRect(SW, 0, SW + 1, height, Ui.accentA(0x88));          // thin blue line on the edge
-        boolean xm = xmas();
-        if (xm && opt("xlights")) lights(0, 2, SW);
         logo(16, 18);
-        int lw = fontRendererObj.getStringWidth("OPENCLIENT");
-        if (xm && opt("xhat")) floppyHat(16 + lw - 9, 9, 12f);         // on the T at the end of CLIENT
-        if (xm && opt("xtext")) small("Merry Christmas!", 16 + lw + 16, 19.5f, 0xFFFFD84A);
         if (opt("chips")) chips(16, 33, false);
 
         int[] b = sideBox(0);
         backButton(b, in(mx, my, b));
-        if (xm && opt("xcaps")) snowCap(b);
         if (opt("menulabel")) small("MENU", 16, 91, muted());
         for (int i = 1; i <= 6; i++) {
             int[] r = sideBox(i);
@@ -239,7 +197,6 @@ public class PauseScreen extends GuiScreen {
             if (i == 5) Gui.drawRect(16, r[1] + r[3] + 7, SW - 16, r[1] + r[3] + 8, edge());   // line above Save and quit
         }
         if (hasCard()) drawYou(10, cardY(), SW - 20, 32);
-        if (xm && opt("xsnow")) Christmas.drawSnow(width, height, false);
     }
 
     /** One button of the list (1..5 = Mods ... Options, 6 = Save and quit). Same look in both styles. */
@@ -256,7 +213,7 @@ public class PauseScreen extends GuiScreen {
             else iconAt(SIDE_ICON[i - 1], r[0] + 10, iy + 3, 10, icon(), iconBox());
             String label = quit ? (G.singleplayer() ? "Save and quit" : "Disconnect") : SIDE[i - 1];
             int ty = r[1] + (r[3] - 8) / 2 + 1;
-            fontRendererObj.drawString(label, r[0] + 31, ty, quit ? RED : (h ? text() : (Theme.dark ? 0xFFC6CDE3 : 0xFF333C58)));
+            fontRendererObj.drawString(label, r[0] + 31, ty, quit ? RED : (h ? text() : (gl() ? 0xF0FFFFFF : Theme.dark ? 0xFFC6CDE3 : 0xFF333C58)));
             if (h && !quit) fontRendererObj.drawString(">", r[0] + r[2] - 12, ty, muted());
         }
     }
@@ -272,7 +229,7 @@ public class PauseScreen extends GuiScreen {
 
     // ---------------------------------------------------------------- Card
     // A roomy box in the middle: the list on top, then Back to game and Save and quit as two big buttons at the bottom.
-    private static int listY() { return xmas() && opt("xtext") ? 46 : 40; }        // a bit lower in Christmas Mode for the message
+    private static int listY() { return 40; }
     private int cardStep() { return height >= 280 ? 27 : 23; }
     private int bottomY() { return listY() + 5 * cardStep() + 10; }          // where the two big buttons start
     private int cardH() { return bottomY() + 26 + 6 + 26 + 16; }
@@ -298,27 +255,22 @@ public class PauseScreen extends GuiScreen {
 
     private void drawCard(int mx, int my) {
         int px = px(), top = top(), ch = cardH();
-        framed(px, top, PW, ch, 12, edge(), card());
-        boolean xm = xmas();
-        if (xm && opt("xlights")) lights(px + 14, top + 2, PW - 52);
-        else Ui.round(px + 24, top, PW - 48, 2, 1, Ui.ACCENT);         // thin blue line on top
+        if (gl()) { Glass.capture(Theme.blur()); Theme.panel(px, top, PW, ch, 14); }
+        else framed(px, top, PW, ch, 12, edge(), card());
+        Ui.round(px + 24, top, PW - 48, 2, 1, Ui.ACCENT);         // thin blue line on top
         logo(px + 16, top + 16);
-        if (xm && opt("xhat")) floppyHat(px + PW - 10.9f, top - 10, 35f, 2.0f);   // on the top right corner (the spot picked in the hat picker)
-        if (xm && opt("xtext")) small("Merry Christmas!", px + 16, top + 28, 0xFFFFD84A);
         if (opt("chips")) chips(px + PW - 16, top + 15, true);
         for (int i = 1; i <= 5; i++) drawRow(cardBox(i), i, mx, my);
         int[] back = cardBox(0), quit = cardBox(6);
         Gui.drawRect(px + 16, back[1] - 6, px + PW - 16, back[1] - 5, edge());
         backButton(back, in(mx, my, back));
         quitButton(quit, in(mx, my, quit));
-        if (xm && opt("xcaps")) { snowCap(back); snowCap(quit); }
-        if (xm && opt("xsnow")) Christmas.drawSnow(width, height, false);
     }
 
     @Override
     public void drawScreen(int rmx, int rmy, float pt) {
-        float want = (Math.max(1, new com.openclient.compat.ScaledResolution(mc).getScaleFactor()) > 2
-                ? 2f / new com.openclient.compat.ScaledResolution(mc).getScaleFactor() : 1f) * userSize();
+        com.openclient.compat.ScaledResolution now = new com.openclient.compat.ScaledResolution(mc);
+        float want = sizeFor(Math.max(1, now.getScaleFactor()), now.getScaledWidth(), now.getScaledHeight());
         if (Math.abs(want - k) > 0.001f) {                  // the Size setting changed: lay out again
             com.openclient.compat.ScaledResolution sr = new com.openclient.compat.ScaledResolution(mc);
             setWorldAndResolution(mc, sr.getScaledWidth(), sr.getScaledHeight());
@@ -326,7 +278,8 @@ public class PauseScreen extends GuiScreen {
         int mx = Math.round(rmx / k), my = Math.round(rmy / k);
         GlStateManager.pushMatrix();
         GlStateManager.scale(k, k, 1f);
-        if (side()) drawSide(mx, my);
+        if (fancy()) drawFancy(mx, my);
+        else if (side()) drawSide(mx, my);
         else { Gui.drawRect(0, 0, width, height, dimColor()); drawCard(mx, my); }
         GlStateManager.popMatrix();
     }
@@ -339,7 +292,7 @@ public class PauseScreen extends GuiScreen {
     public static void preview(float x, float y, float w, float h) {
         Minecraft mc = Minecraft.getMinecraft();
         if (prev == null) { prev = new PauseScreen(); prev.isPreview = true; }
-        float ku = userSize();
+        float ku = fancy() ? Math.min(userSize(), VH / (float) PauseStyles.MINH) : userSize();
         int vw = Math.round(VW / ku), vh = Math.round(VH / ku);       // a bigger Size = fewer pretend pixels, so things look bigger
         if (prev.width != vw || prev.height != vh) prev.setWorldAndResolution(mc, vw, vh);
         float sc = Math.min(w / VW, h / VH);
@@ -352,7 +305,8 @@ public class PauseScreen extends GuiScreen {
         Gui.drawRect(332, 130, 400, 140, 0xFF7D7D7D);
         GlStateManager.pushMatrix();
         GlStateManager.scale(ku, ku, 1f);
-        if (side()) prev.drawSide(-999, -999);
+        if (fancy()) prev.drawFancy(-999, -999);
+        else if (side()) prev.drawSide(-999, -999);
         else { Gui.drawRect(0, 0, vw, vh, 0x88101018); prev.drawCard(-999, -999); }
         GlStateManager.popMatrix();
         GlStateManager.popMatrix();
@@ -376,7 +330,7 @@ public class PauseScreen extends GuiScreen {
     }
 
     /** 11 px camera (same as the menu sidebar). */
-    private static void camera(float x, float y, int col, int behind) {
+    static void camera(float x, float y, int col, int behind) {
         Ui.round(x + 3, y + 1, 5, 3, 1, col);
         Ui.round(x, y + 2.5f, 11, 8, 2, col);
         Ui.round(x + 3, y + 4, 5, 5, 2.5f, behind);
@@ -387,8 +341,14 @@ public class PauseScreen extends GuiScreen {
     protected void mouseClicked(int rmx, int rmy, int btn) throws IOException {
         if (btn != 0 || leaving) return;
         int mx = Math.round(rmx / k), my = Math.round(rmy / k);   // 1.21.11 gives clicks in real GUI pixels, so they are shrunk to our size like the drawing
-        int pick = -1;                                  // 0 back, 1 mods, 2 hud, 3 screenshots, 4 profiles, 5 options, 6 leave
-        if (side()) {
+        int pick = -1;                                  // 0 back, 1 mods, 2 hud, 3 screenshots, 4 profiles, 5 options, 6 leave, 7 cosmetics
+        if (fancy()) {
+            int i = PauseStyles.at(style(), width, height, mx, my);
+            if (i >= 0) {
+                pick = PauseStyles.ACT[i];
+                com.openclient.compat.Old.click();
+            }
+        } else if (side()) {
             for (int i = 0; i <= 6; i++) if (in(mx, my, sideBox(i))) pick = i;
         } else {
             for (int i = 0; i <= 6; i++) if (in(mx, my, cardBox(i))) pick = i;
@@ -401,6 +361,7 @@ public class PauseScreen extends GuiScreen {
             case 4: mc.displayGuiScreen(ModMenu.atPage(ModMenu.P_PROFILES)); break;
             case 5: G.openMcScreen(99, this); break;
             case 6: leave(); break;
+            case 7: mc.displayGuiScreen(ModMenu.atPage(ModMenu.P_COSMETICS)); break;
             default: break;
         }
     }

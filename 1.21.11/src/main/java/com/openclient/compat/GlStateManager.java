@@ -50,10 +50,13 @@ public final class GlStateManager {
     public static void disableColorMaterial() {}
     public static void enableFog() {}
     public static void disableFog() {}
-    public static void bindTexture(int id) {}
+    public static void bindTexture(int id) { Gfx.boundId = id; }
     public static void enablePolygonOffset() {}
     public static void disablePolygonOffset() {}
     public static void doPolygonOffset(float a, float b) {}
     public static void colorMask(boolean r, boolean g, boolean b, boolean a) {}
     public static void clear(int mask) {}
+    public static void matrixMode(int m) {}
+    public static void loadIdentity() {}
+    public static void depthFunc(int f) {}
 }

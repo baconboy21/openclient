@@ -244,7 +244,7 @@ public final class Extras {
         boolean free = mc.screen == null;
 
         // Skip Front View: F5 goes first person -> behind you -> first person
-        if (Registry.skipFront != null && Registry.skipFront.isOn() && mc.options.getCameraType() == net.minecraft.client.CameraType.THIRD_PERSON_FRONT)
+        if (Registry.skipFront != null && Registry.skipFront.isOn() && !Emotes.showsFront() && !SpawnFx.playing() && mc.options.getCameraType() == net.minecraft.client.CameraType.THIRD_PERSON_FRONT)
             mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
 
         // AFK: any turning, walking, clicking or menu counts as being here

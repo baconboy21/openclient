@@ -15,6 +15,8 @@ public class Hud {
         float s = el.scale();
         int bw = (int) (el.w * s);
         int bh = (int) (el.h * s);
+        int[] fp = el.fixedPos(sr, bw, bh);
+        if (fp != null) return new int[]{fp[0], fp[1], bw, bh};
         int px = (int) (el.getX() * sr.getScaledWidth()) - (el.rightAnchor ? bw : 0);
         int py = (int) (el.getY() * sr.getScaledHeight());
         return new int[]{px, py, bw, bh};
@@ -47,7 +49,7 @@ public class Hud {
     public static void renderAll(net.minecraft.client.gui.GuiGraphics g) {
         try { Extras.frame(); } catch (Throwable ignored) {}
         com.openclient.compat.Gfx.begin(g);
-        try { drawAll(); } finally { com.openclient.compat.Gfx.end(); }
+        try { drawAll(); TikTok.overlay(Minecraft.getMinecraft()); } finally { com.openclient.compat.Gfx.end(); }
     }
 
     private static void drawAll() {

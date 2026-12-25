@@ -18,14 +18,15 @@ import java.util.List;
 public class CapeScreen extends GuiScreen {
     private static final int WARN = 0xFFE0A030, GOOD = 0xFF22C55E;
     private static final int PW = 540, PH = 262, SIDE_W = 112, PAD = 14, CARD_H = 106, GAP = 8, COLS = 4;
-    private static final String[] NAV = {"Capes", "Mods", "Reload pictures", "Open folder"};
+    private static final String[] NAV = {"Capes", "Mods", "Add my own", "No cape", "Template", "Open my folder"};
     private static final int HDR_H = 26;
     private static final String REAL_CHIP = "Real capes";
 
     private static int sChip = 0, sScroll = 0;
     private static final List<String> CHIPS = new ArrayList<String>();
 
-    static {
+    private static void chips() {
+        CHIPS.clear();
         CHIPS.add("All");
         for (CapePresets.Preset p : CapePresets.LIST) if (!CHIPS.contains(p.group)) CHIPS.add(p.group);
         CHIPS.add(REAL_CHIP);
@@ -40,7 +41,7 @@ public class CapeScreen extends GuiScreen {
     private int chip = sChip, scroll = sScroll;
     private float sDisp = sScroll;
     private long lastNs = 0;
-    private float[] angle = new float[CapePresets.LIST.size() + 80];
+    private float[] angle = new float[600];
     private String seenMsg = "";
     private String msg = "";
     private long msgAt = 0;
@@ -84,8 +85,12 @@ public class CapeScreen extends GuiScreen {
 
     @Override
     public void initGui() {
+        CapePresets.scanMine();
+        chips();
+        chip = Math.min(chip, CHIPS.size() - 1);
         layout();
         CapePresets.start(false);
+        CapePresets.start(true);
         CapePresets.loadReal(false);
         Keyboard.enableRepeatEvents(false);
     }
@@ -175,7 +180,7 @@ public class CapeScreen extends GuiScreen {
         return id >= 0 && id < CapePresets.LIST.size() ? CapePresets.LIST.get(id) : null;
     }
 
-    private int ai(int id) { return id >= 1000 ? Math.min(angle.length - 1, CapePresets.LIST.size() + id - 1000) : id; }
+    private int ai(int id) { return Math.min(angle.length - 1, id >= 1000 ? CapePresets.LIST.size() + id - 1000 : id); }
 
     private int headerRow(List<Integer> list) {
         for (int k = 0; k < list.size(); k++) if (list.get(k) == -1) return k / COLS;
@@ -245,15 +250,13 @@ public class CapeScreen extends GuiScreen {
         sDisp += (scroll - sDisp) * (1f - (float) Math.exp(-dt * 22f));
         if (Math.abs(scroll - sDisp) < 0.02f) sDisp = scroll;
 
+        Ui.backdrop(width, height);
+        if (Theme.glass) Glass.capture(Theme.blur());
         Gui.drawRect(0, 0, width, height, Theme.DIM);
         GlStateManager.pushMatrix();
         GlStateManager.scale(ms, ms, 1f);
 
-        for (int g = 5; g >= 1; g--) Ui.round(x0 - g * 1.6f, y0 - g * 1.6f + 2, PW + g * 3.2f, PH + g * 3.2f, 11 + g * 1.6f, 0x0A000000);
-        Ui.round(x0 - 1, y0 - 1, PW + 2, PH + 2, 11, Theme.dark ? 0x40FFFFFF : 0x30000000);
-        Ui.round(x0, y0, PW, PH, 10, Theme.BG);
-        Ui.round(x0, y0, SIDE_W, PH, 10, Theme.SIDE);
-        Gui.drawRect(x0 + SIDE_W - 12, y0, x0 + SIDE_W, y0 + PH, Theme.SIDE);
+        Ui.window(x0, y0, PW, PH, SIDE_W, 10);
         drawSidebar();
         drawHeader();
         drawChips();
@@ -276,9 +279,9 @@ public class CapeScreen extends GuiScreen {
     }
 
     private void drawSidebar() {
-        f10.draw("OPEN", x0 + 14, y0 + 16, Ui.ACCENT, false);
+        f10.draw("OPEN", x0 + 14, y0 + 16, LogoColor.open(), false);
         f10.draw("CLIENT", x0 + 14 + f10.w("OPEN") + 1, y0 + 16, Theme.TITLE, false);
-        int[] icons = {Icons.named("cape"), Icons.named("puzzle"), Icons.named("reset"), Icons.named("list")};
+        int[] icons = {Icons.named("cape"), Icons.named("puzzle"), Icons.named("palette"), Icons.named("eye"), Icons.named("doc"), Icons.named("list")};
         for (int i = 0; i < NAV.length; i++) {
             float x = x0 + 8, y = navY(i), w = SIDE_W - 16, h = 22;
             boolean act = i == 0;
@@ -294,7 +297,7 @@ public class CapeScreen extends GuiScreen {
 
     private void drawHeader() {
         Icons.draw(Icons.named("cape"), cx(), hy() + 3, 16, Theme.ICON);
-        f10.mid("Capes Preset", cx() + 22, hy(), 22, Theme.TITLE);
+        f10.mid("Capes", cx() + 22, hy(), 22, Theme.TITLE);
         float xs = cr() - 22;
         iconButton(Icons.named("close"), xs, hy(), 22, hot(xs, hy(), 22, 22));
         String st = CapePresets.busy() ? "Loading pictures... " + CapePresets.readyCount() + "/" + CapePresets.LIST.size()
@@ -354,6 +357,7 @@ public class CapeScreen extends GuiScreen {
                 continue;
             }
             if (p.pending != null) CapePresets.upload(p);
+            CapePresets.animate(p);
             boolean wearing = isReal ? p.realId.equals(CapePresets.realActive) : p.file.equals(CapePresets.worn);
             if (wearing) Ui.round(x - 1, y - 1, cw + 2, CARD_H + 2, 10, Ui.ACCENT);
             Ui.round(x, y, cw, CARD_H, 9, hv ? Theme.CARD_HOT : Theme.CARD);
@@ -411,7 +415,7 @@ public class CapeScreen extends GuiScreen {
             mc.displayGuiScreen(parent);
             return;
         }
-        if (code == Keyboard.KEY_R) { CapePresets.start(true); say("Trying the missing pictures again..."); }
+        if (code == Keyboard.KEY_R) { CapePresets.scanMine(); CapePresets.start(true); CapePresets.loadReal(true); say("Trying the missing pictures again..."); }
         super.keyTyped(c, code);
     }
 
@@ -424,10 +428,14 @@ public class CapeScreen extends GuiScreen {
         for (int i = 0; i < NAV.length; i++) {
             if (!in(vx, vy, x0 + 8, navY(i), SIDE_W - 16, 22)) continue;
             if (i == 1) mc.displayGuiScreen(parent);
-            else if (i == 2) { CapePresets.start(true); CapePresets.loadReal(true); say("Trying the missing pictures again..."); }
-            else if (i == 3) {
-                try { com.openclient.compat.GuiScreen.openFile(CapePresets.dir()); say("Put cape PNGs in this folder, named like the card (for example Mojang_Cape.png), then press Reload pictures."); }
-                catch (Throwable t) { say("Could not open the folder: " + CapePresets.dir().getAbsolutePath()); }
+            else if (i == 2) { OpenClient.chooseCape(); say("Pick any picture or GIF. It goes to My capes and you wear it."); }
+            else if (i == 3) { OpenClient.removeCape(); CapePresets.worn = ""; say("Cape off. Your normal cape comes back when you rejoin."); }
+            else if (i == 4) {
+                try { say("Template saved: " + CapeTools.saveTemplate().getAbsolutePath()); } catch (Throwable t) { say("Could not save the template."); }
+            }
+            else if (i == 5) {
+                try { java.awt.Desktop.getDesktop().open(CapePresets.mineDir()); say("Every picture or GIF in this folder is in My capes. Close and open this screen to see new ones."); }
+                catch (Throwable t) { say("Could not open the folder: " + CapePresets.mineDir().getAbsolutePath()); }
             }
             return;
         }
@@ -456,7 +464,7 @@ public class CapeScreen extends GuiScreen {
             }
             if (p.state == 2) {
                 CapePresets.wear(p);
-                say("Wearing the " + p.name + ". Custom Cape is turned on. (Rejoin the server if you do not see it yet.)");
+                say("Wearing " + p.name + ". Press F5 in a game to see it.");
             } else if (p.state == 3) {
                 say("No picture for the " + p.name + (p.why.length() > 0 ? " (" + p.why + ")" : "")
                         + ". Press R to try again, or put a PNG named " + p.file + " in .minecraft/openclient/capepresets");

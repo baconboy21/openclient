@@ -43,11 +43,11 @@ public class ModMenu extends GuiScreen {
     private static final Map<String, Integer> CHIP_OF = new HashMap<String, Integer>();
     static {
         String[][] g = {
-                {"2", "statsoverlay", "hypixelutils", "bedwarsextras", "traphud", "resourcehud", "nametags", "heightlimit", "heightleft", "scoreboard", "cooldowns", "autogg", "killsound", "autowho", "sessionstats", "questreminder", "chatmacros", "duelsstats", "skywarsoverlay", "bridgegoals", "g_hypixel", "respawnbeep"},
+                {"2", "statsoverlay", "hypixelutils", "bedwarsextras", "traphud", "resourcehud", "nametags", "heightlimit", "heightleft", "scoreboard", "cooldowns", "autogg", "killsound", "bedsounds", "autowho", "sessionstats", "questreminder", "chatmacros", "duelsstats", "skywarsoverlay", "bridgegoals", "g_hypixel", "respawnbeep"},
                 {"-1", "g_fps", "perfboost", "fpsboost", "menufps", "memsaver", "unfocusedfps", "rawinput", "serverbtn", "benchmark", "borderless", "colorblind", "reducemotion", "g_access", "crashreports"},
-                {"3", "fullbright", "timechanger", "fog", "crosshair", "outline", "menusky", "gamesky", "motionblur", "colorsat",
-                        "itemphysics", "oldanim", "celestialweather", "hidearmor", "hitcolor", "hitboxes", "hurtcam", "hotbarnums", "lowfire", "itempos", "pvplooks", "f5crosshair", "christmas", "g_hand", "g_sky", "g_hits", "hitparticles"},
-                {"4", "textui", "hudborders"},
+                {"3", "fullbright", "timechanger", "fog", "crosshair", "outline", "menusky", "loadscreen", "gamesky", "motionblur", "colorsat",
+                        "itemphysics", "oldanim", "celestialweather", "hidearmor", "hitcolor", "hitboxes", "hurtcam", "hotbarnums", "lowfire", "itempos", "pvplooks", "f5crosshair", "killfx", "hitfx", "bedfx", "winfx", "christmas", "g_hand", "g_sky", "g_hits", "hitparticles"},
+                {"4", "textui", "hudborders", "hudthemes", "glasshud"},
                 {"7", "donutboard", "shulkerpreview", "invsearch", "streamer", "totemhud", "durawarn", "chatfilter", "donutmoney", "donutafk", "donutcombat", "donutah", "donuttpa", "dropprotect", "pickupfeed", "laststack"},
                 {"5", "g_f5", "g_sprint", "combosound", "wtap", "skipfront", "zoom", "freelook", "togglesprint", "togglesneak", "smoothsneak", "smoothf5", "fovchanger", "tiktok", "discordoverlay"},
                 {"6", "tabping", "chat", "chattime", "chatcopy", "gallery", "photomode", "pausemenu", "simplef3", "autocopy", "soundmixer", "afkstatus", "noachieve", "hotbarlock", "bossbar", "g_chat", "g_sounds", "g_shots", "g_popups", "g_discord", "chatsearch"}};
@@ -71,7 +71,7 @@ public class ModMenu extends GuiScreen {
     }
 
     /** Mods that have no card at all (Discord Status is always on). */
-    private static boolean noCard(Module m) { return m == Registry.discordRpc || m == Registry.autoSave || m.parent != null; }
+    private static boolean noCard(Module m) { return m == Registry.discordRpc || m == Registry.autoSave || m == Registry.polyglass || m.parent != null; }
 
     /** The card a mod is on: its merged mod, or itself. */
     private static Module cardOf(Module m) { return m.parent != null ? m.parent : m; }
@@ -93,6 +93,7 @@ public class ModMenu extends GuiScreen {
     private float ppu = 2f, ms = 1f;
     private int vw, vh, x0, y0;
     private F f6, f7, f8, f10, f12;
+    private int fontKey = 3;
     private float mxv = -1000, myv = -1000;
     private String tip = null;
 
@@ -188,6 +189,11 @@ public class ModMenu extends GuiScreen {
         f8 = f6;
         f10 = new F(new CanvasFont(p, ms, kt));
         f12 = f10;
+        fontKey = Theme.glass ? Registry.polyglass.getI("font") : 3;
+        if (fontKey < 3) {
+            CanvasFont body = new CanvasFont(p, ms, fontKey, Math.max(9, Math.round(8.6f * p)), false), head = new CanvasFont(p, ms, fontKey, Math.max(12, Math.round(14f * p)), true);
+            if (body.works() && head.works()) { f6 = f7 = f8 = new F(body); f10 = f12 = new F(head); }
+        }
     }
 
     @Override
@@ -257,12 +263,39 @@ public class ModMenu extends GuiScreen {
     private void unclip() { GL11.glDisable(GL11.GL_SCISSOR_TEST); }
 
     // ---------------------------------------------------------------- navigation
+    /** How far you had scrolled on each page with cards, so going back puts you where you were. */
+    private static final Map<Integer, Integer> KEEP = new HashMap<Integer, Integer>();
+
+    private void keepScroll() { if (gridPage() && sel == null) KEEP.put(page, gscroll); }
+
+    /** Back on a page with cards: scroll to where you were, and make sure the mod you come from is on the screen. */
+    private void restoreScroll(Module from) {
+        if (!gridPage() || sel != null) return;
+        List<Module> list = filtered();
+        Integer was = KEEP.get(page);
+        int g = was == null ? 0 : was, see = gridBottom() - gridTop(), i = from == null ? -1 : list.indexOf(cardOf(from));
+        if (i >= 0) {
+            int y = i / COLS * (CH + GAP);
+            if (y + CH <= g || y >= g + see) g = y - (see - CH) / 2;
+        }
+        gscroll = Math.max(0, Math.min(maxGridScroll(list.size()), g));
+        gDisp = gscroll;
+    }
+
     private void go(int p, Module s) {
         if (p == page && s == sel) return;
+        keepScroll();
         back.add(new Nav(page, sel));
         if (back.size() > 30) back.remove(0);
         fwd.clear();
         show(p, s);
+    }
+
+    /** The menu, opened on this page. */
+    static ModMenu at(int p, Module s) {
+        ModMenu m = new ModMenu();
+        m.go(p, s);
+        return m;
     }
 
     private void show(int p, Module s) {
@@ -286,14 +319,19 @@ public class ModMenu extends GuiScreen {
         }
         fwd.add(new Nav(page, sel));
         Nav n = back.remove(back.size() - 1);
+        Module from = sel;
+        keepScroll();
         show(n.page, n.sel);
+        restoreScroll(from);
     }
 
     private void goForward() {
         if (fwd.isEmpty()) return;
         back.add(new Nav(page, sel));
         Nav n = fwd.remove(fwd.size() - 1);
+        keepScroll();
         show(n.page, n.sel);
+        restoreScroll(null);
     }
 
     /** Opens a module: its own screen, or its settings page. */
@@ -337,7 +375,7 @@ public class ModMenu extends GuiScreen {
     /** A module with nothing to edit (no options, no preview, no screen): clicking its card just switches it on or off. */
     private static boolean switchOnly(Module m) {
         if (m instanceof HudElement || m.opener != null || hasPreview(m) || m.isGroup()) return false;
-        for (Module.Opt o : m.opts) if (!o.hidden) return false;
+        for (Module.Opt o : m.opts) if (o.shown()) return false;
         return true;
     }
 
@@ -441,19 +479,19 @@ public class ModMenu extends GuiScreen {
     }
 
     /** How tall a mod's preview box is (chat needs room to show its real size). */
-    private static int prevH(Module m) { Module p = previewOf(m); return p == Registry.chat || p == Registry.menuSky || p == Registry.pauseMenu ? 190 : PREV_H; }
+    private static int prevH(Module m) { Module p = previewOf(m); return p == Registry.chat || p == Registry.menuSky || p == Registry.loadScreen || p == Registry.gameSky || p == Registry.pauseMenu || p == Registry.wings || p == Registry.hats || p == Registry.masks || p == Registry.pets || p == Registry.auras || p == Registry.trails || p == Registry.killStreak || p == Registry.spawnFx || p == Registry.shotTrails || p == Registry.blockGlow ? 190 : PREV_H; }
 
     /** Which mod's preview to show: a merged mod shows the preview of the mod inside it that has one. */
     private static Module previewOf(Module m) {
         if (m == null || !m.isGroup()) return m;
-        for (Module c : m.children) if (c == Registry.chat || c == Registry.hitColor) return c;
+        for (Module c : m.children) if (c == Registry.chat || c == Registry.hitColor || c == Registry.gameSky) return c;
         return null;
     }
 
     private static boolean hasPreview(Module m) {
         if (m != null && m.isGroup()) return previewOf(m) != null;
         return m instanceof HudElement || m == Registry.crosshair || m == Registry.nametags || m == Registry.outline
-                || m == Registry.hitColor || m == Registry.fog || m == Registry.heightLimit || m == Registry.hotbarLock || m == Registry.chat || m == Registry.menuSky || m == Registry.pauseMenu;
+                || m == Registry.hitColor || m == Registry.fog || m == Registry.heightLimit || m == Registry.hotbarLock || m == Registry.chat || m == Registry.menuSky || m == Registry.loadScreen || m == Registry.gameSky || m == Registry.pauseMenu || m == Registry.wings || m == Registry.hats || m == Registry.masks || m == Registry.pets || m == Registry.auras || m == Registry.trails || m == Registry.killStreak || m == Registry.spawnFx || m == Registry.blockGlow || m == Registry.shotTrails;
     }
 
     // ---------------------------------------------------------------- option rows
@@ -483,7 +521,7 @@ public class ModMenu extends GuiScreen {
         }
         int[] yy = {y};
         if (!sel.isGroup()) {
-            addSections(rows, sel, true, null, yy);
+            addSections(rows, sel, !sel.noSwitch, null, yy);
         } else {
             addSections(rows, sel, true, null, yy);                  // the merged mod's own switch
             for (Module c : sel.children) addSections(rows, c, c.opener == null, c.sectionTitle(), yy);
@@ -504,7 +542,7 @@ public class ModMenu extends GuiScreen {
         for (String sec : names) {
             List<Module.Opt> list = new ArrayList<Module.Opt>();
             boolean first = head == null ? sec.equals("SETTINGS") : !firstDone;
-            for (Module.Opt o : m.opts) if (o.section.equals(sec) && !o.hidden) list.add(o);
+            for (Module.Opt o : m.opts) if (o.section.equals(sec) && o.shown()) list.add(o);
             if (list.isEmpty() && !first) continue;
             if (head != null && list.isEmpty() && !withSwitch && m.opener == null) continue;
             firstDone = true;
@@ -628,6 +666,7 @@ public class ModMenu extends GuiScreen {
         myv = my / ms;
         tip = null;
         rowsCache = null;
+        if (fontKey != (Theme.glass ? Registry.polyglass.getI("font") : 3)) layout();
         long nowNs = System.nanoTime();
         float dt = lastFrameNs == 0 ? 0.016f : Math.min(0.1f, (nowNs - lastFrameNs) / 1.0e9f);
         lastFrameNs = nowNs;
@@ -645,7 +684,9 @@ public class ModMenu extends GuiScreen {
             if (Math.abs(target - v2) < 0.01f) v2 = target;
             glow.put(gm, Float.valueOf(v2));
         }
-        setBlur(true);
+        Ui.backdrop(width, height);
+        if (Theme.glass) { setBlur(false); Glass.capture(Theme.blur()); }
+        else setBlur(true);
         Gui.drawRect(0, 0, width, height, Theme.DIM);
 
         GlStateManager.pushMatrix();
@@ -654,22 +695,19 @@ public class ModMenu extends GuiScreen {
         if (pickOpt != null) { mxv = -1000; myv = -1000; }   // nothing behind the picker reacts
 
         // panel: soft shadow, then the body and the sidebar
-        for (int i = 5; i >= 1; i--) Ui.round(x0 - i * 1.6f, y0 - i * 1.6f + 2, PW + i * 3.2f, PH + i * 3.2f, 12 + i * 1.6f, 0x0A000000);
-        Ui.round(x0 - 1, y0 - 1, PW + 2, PH + 2, 13, Theme.dark ? 0x40FFFFFF : 0x30000000);
         ResourceLocation pic = menuPicture();
+        if (pic == null) Ui.window(x0, y0, PW, PH, SIDE_W, 12);
         if (pic != null) {
             // your own picture / GIF, stretched to fill the whole menu, with the menu colors laid over it
             CustomBg.drawRounded(pic, x0, y0, PW, PH, 12);
+            int bg = Theme.glass ? 0xFF10152A : Theme.BG, side = Theme.glass ? 0xFF0C1022 : Theme.SIDE;
             int a = Math.round(255f * Math.max(0f, Math.min(0.95f, Registry.menuPic.getF("cover") / 100f)));
-            Ui.round(x0, y0, PW, PH, 12, Theme.alpha(Theme.BG, a));
-            Ui.round(x0, y0, SIDE_W, PH, 12, Theme.alpha(Theme.SIDE, a));
-            Gui.drawRect(x0 + SIDE_W - 12, y0, x0 + SIDE_W, y0 + PH, Theme.alpha(Theme.SIDE, a));
-        } else {
-            Ui.round(x0, y0, PW, PH, 12, Theme.BG);
-            Ui.round(x0, y0, SIDE_W, PH, 12, Theme.SIDE);
-            Gui.drawRect(x0 + SIDE_W - 12, y0, x0 + SIDE_W, y0 + PH, Theme.SIDE);
+            Ui.round(x0, y0, PW, PH, 12, Theme.alpha(bg, a));
+            clipV(x0, y0, SIDE_W, PH);
+            Ui.round(x0, y0, SIDE_W + 24, PH, 12, Theme.alpha(side, a));
+            unclip();
+            Gui.drawRect(x0 + SIDE_W, y0, x0 + SIDE_W + 1, y0 + PH, Theme.LINE);
         }
-        Gui.drawRect(x0 + SIDE_W, y0, x0 + SIDE_W + 1, y0 + PH, Theme.LINE);
 
         drawSidebar();
         drawTopBar();
@@ -729,7 +767,13 @@ public class ModMenu extends GuiScreen {
 
     private void drawSidebar() {
         // the name: OPEN in blue, CLIENT in the text color
-        f10.draw("OPEN", x0 + 16, y0 + 17, Ui.ACCENT, false);
+        boolean own = menuPicture() != null;
+        int oc = LogoColor.open(mc, own ? new float[]{x0, y0, PW, PH} : new float[]{0, 0, vw, vh}, new float[]{x0 + 12, y0 + 10, 90, 22}, ppu, own);
+        if (Theme.glass || own) {                          // a thin dark edge, so it pops out on any picture
+            int edge = LogoColor.dark(oc);
+            for (int i = 0; i < 8; i++) f10.draw("OPEN", x0 + 16 + 0.7f * (float) Math.cos(i * Math.PI / 4), y0 + 17 + 0.7f * (float) Math.sin(i * Math.PI / 4), edge, false);
+        }
+        f10.draw("OPEN", x0 + 16, y0 + 17, oc, false);
         f10.draw("CLIENT", x0 + 16 + f10.w("OPEN"), y0 + 17, Theme.TITLE, false);
         float[] ys = navYs();
         for (int i = 0; i < NAV.length; i++) {
@@ -765,6 +809,7 @@ public class ModMenu extends GuiScreen {
         float x = x0 + 8, y = y0 + PH - 40, w = SIDE_W - 16, h = 30;
         Gui.drawRect(x0 + 8, (int) y - 6, x0 + SIDE_W - 8, (int) y - 5, Theme.LINE);
         try {
+            ResourceLocation skin = OpenMainMenu.mySkin();         // your real face, on the title screen too
             Ui.round(x + 3, y + 3, 24, 24, 5, Theme.FIELD);
             G.face((int) (x + 5), (int) (y + 5), 20);
         } catch (Throwable ignored) { /* no picture is fine */ }
@@ -875,18 +920,18 @@ public class ModMenu extends GuiScreen {
         boolean on = m.isOn();
         Float gv = glow.get(m);
         float g = gv == null ? (on ? 1f : 0f) : gv.floatValue();
-        Ui.round(x + 0.5f, y + 1.5f, w, CH, 8, Theme.dark ? 0x30000000 : 0x14000000);   // shadow
+        if (!Theme.glass) Ui.round(x + 0.5f, y + 1.5f, w, CH, 8, Theme.dark ? 0x30000000 : 0x14000000);   // shadow
         Ui.round(x, y, w, CH, 8, hv ? Theme.CARD_HOT : Theme.CARD);
+        if (Theme.glass) Glass.stroke(x, y, w, CH, 8, 0.55f);
         // icon
         int icon = Icons.forModule(m.id);
-        float isz = 20;
-        Icons.draw(icon, Math.round(x + w / 2f - isz / 2f), Math.round(y + (CH - BAND) / 2f - isz / 2f + 1), (int) isz, Theme.ICON);
+        float isz = Math.round(28f * ppu) / ppu;                                          // whole screen pixels, so it is sharp and really in the middle
+        Icons.drawAt(icon, Math.round((x + w / 2f - isz / 2f) * ppu) / ppu, y + (CH - BAND) / 2f - isz / 2f, isz, Theme.ICON);
         // name band: blue when on
         int band = Theme.mix(Theme.BAND_OFF, Ui.ACCENT, g);
-        Ui.round(x, y + CH - BAND, w, BAND, 8, band);
-        Gui.drawRect(Math.round(x), y + CH - BAND, Math.round(x + w), y + CH - BAND + 6, band);
+        Ui.roundBottom(x, y + CH - BAND, w, BAND, 8, band);
         boolean bh = hv && myv >= y + CH - BAND;
-        if (bh) Ui.round(x, y + CH - BAND, w, BAND, 8, 0x22FFFFFF);
+        if (bh) Ui.roundBottom(x, y + CH - BAND, w, BAND, 8, 0x22FFFFFF);
         int tc = Theme.mix(Theme.BAND_OFF_TEXT, 0xFFFFFFFF, g);
         f7.midCenter(f7.fit(m.name, w - 12), x + w / 2f, y + CH - BAND, BAND, tc);
         // star (favorite) and settings hint, only when you point at it (or it is a favorite)
@@ -915,7 +960,7 @@ public class ModMenu extends GuiScreen {
             int y = base + r.y;
             if (y + r.h < top - 1 || y > bottom + 1) continue;
             if (r.kind == 0) sectionTitle(r.head, cx(), y + 3);
-            else if (r.kind == 2) drawPreview(previewOf(sel), cx(), y, r.w, r.h);
+            else if (r.kind == 2) { drawPreview(previewOf(sel), cx(), y, r.w, r.h); clipV(x0 + SIDE_W + 1, top, PW - SIDE_W - 1, bottom - top); }
             else drawOptRow(r, y);
         }
         int ny = base + rowsHeight(rows) - noteHeight() - 6 + 4;
@@ -1001,6 +1046,8 @@ public class ModMenu extends GuiScreen {
     }
 
     // ---- previews (how it will look)
+    private int loadColor = LogoColor.NORMAL;
+
     /** Menu Background: the real title screen background, shrunk into a little screen with the logo and buttons on top. */
     private void drawMenuPreview(Module m, int x, int y, int w, int h) {
         float ph = h - 30, pw = Math.min(w - 24, ph * 16f / 9f);
@@ -1008,18 +1055,30 @@ public class ModMenu extends GuiScreen {
         float px = x + (w - pw) / 2f, py = y + 20 + (h - 26 - ph) / 2f;
         com.openclient.compat.ScaledResolution sr = new com.openclient.compat.ScaledResolution(mc);
         boolean ok = false;
-        try { ok = SkyShader.draw(mc, sr.getScaledWidth(), sr.getScaledHeight(), new float[]{px, py, pw, ph}); } catch (Throwable ignored) {}
-        if (!ok) {
-            Ui.round(px, py, pw, ph, 4, 0xFF1D3FAE);
-            f6.center("No preview on this computer (it still works on the title screen)", px + pw / 2f, py + ph / 2f - 4, 0xFFE7EBF5);
-            return;
-        }
+        float[] d = {px, py, pw, ph};
+        int th = m.getI("theme");
+        try { ok = SkyShader.draw(mc, sr.getScaledWidth(), sr.getScaledHeight(), d); } catch (Throwable ignored) {}
+        if (!ok) ok = SkyPic.still(th, d);
+        if (!ok) Ui.gradV(px, py, pw, ph, 0x12225C, 0x060A1E);
         GlStateManager.enableBlend();
-        float bx = px + pw / 2f, bw = pw * 0.34f, bh = Math.max(7f, ph * 0.075f);
-        f8.center("OPENCLIENT", bx, py + ph * 0.22f, 0xFFFFFFFF);
-        for (int i = 0; i < 3; i++) Ui.round(bx - bw / 2f, py + ph * 0.42f + i * (bh + 4), bw, bh, 3, 0x66000000);
-        Ui.round(px, py + ph - 9, pw, 9, 0, 0x55000000);                 // the bottom bar
-        f6.draw("This is how your title screen looks", x + w - 9 - f6.w("This is how your title screen looks"), y + 6, 0xFF8A94AD, false);
+        try {                                                      // you, standing where you stand there
+            boolean old = OpenMainMenu.classic();
+            OpenMainMenu.preview(px + pw * (old ? 0.86f : 0.72f), py + ph * (old ? 0.90f : 0.79f), ph * 0.29f, 0f, null);
+        } catch (Throwable t) { Knives.logOnce("title screen preview", t); }
+        GlStateManager.enableBlend();
+        GlStateManager.disableDepth();
+        if (OpenMainMenu.classic()) {
+            float bx = px + pw / 2f, bw = pw * 0.21f, bh = ph * 0.042f;
+            f8.center("OPENCLIENT", bx, py + ph * 0.26f, 0xFFFFFFFF);
+            for (int i = 0; i < 4; i++) Ui.round(bx - bw / 2f, py + ph * 0.38f + i * (bh + 3), bw, bh, 2, Theme.dark ? 0xE6141A2C : 0xEFFFFFFF);
+        } else {
+            float bx = px + pw * 0.078f, bw = pw * 0.29f, bh = ph * 0.07f;
+            f8.draw("OPEN", bx, py + ph * 0.20f, 0xFFFFFFFF, true);
+            f8.draw("CLIENT", bx + f8.w("OPEN") + 1, py + ph * 0.20f, LogoColor.small(mc, d, new float[]{bx, py + ph * 0.18f, bw, ph * 0.08f}, ppu), true);
+            for (int i = 0; i < 4; i++) Ui.round(bx, py + ph * 0.333f + i * (bh + 2.5f), i == 2 ? bw * 0.56f : bw, bh, 2, i == 2 ? Ui.ACCENT : 0xA80A0F22);
+        }
+        String s = th == 2 && m.getS("file").trim().isEmpty() ? "Pick your own picture with Choose..." : m.opt("theme").choices[th] + (m.isOn() ? "" : " (turned off right now)");
+        f6.draw(s, x + w - 9 - f6.w(s), y + 6, 0xFF8A94AD, false);
     }
 
     private void drawPreview(Module m, int x, int y, int w, int h) {
@@ -1091,9 +1150,49 @@ public class ModMenu extends GuiScreen {
             drawChatPreview(m, x, y, w, h);
         } else if (m == Registry.menuSky) {
             drawMenuPreview(m, x, y, w, h);
+        } else if (m == Registry.loadScreen) {
+            float ph = h - 30, pw = ph * 16f / 9f, px = x + (w - pw) / 2f, py = y + 20;
+            clipV(px, py, pw, ph);
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(px, py, 0f);
+            GlStateManager.scale(pw / 960f, pw / 960f, 1f);
+            LogoColor.fixed = loadColor;
+            try { LoadScreen.paint(mc, 960, 540, System.currentTimeMillis() % 6000L / 5400f, "Joining mc.hypixel.net", "", m.getI("style")); }
+            catch (Throwable t) { Knives.logOnce("loading screen preview", t); }
+            finally { LogoColor.fixed = 0; }
+            GlStateManager.popMatrix();
+            loadColor = LogoColor.small(mc, new float[]{px, py, pw, ph}, new float[]{px + pw * 0.7f, py + ph * 0.05f, pw * 0.28f, ph * 0.09f}, ppu);
+            clipV(x + 1, y + 1, w - 2, h - 2);
+        } else if (m == Registry.gameSky) {
+            float ph = h - 30, pw = ph * 16f / 9f;
+            float[] d = {x + (w - pw) / 2f, y + 21, pw, ph};
+            try { SkyPic.gamePreview(mc, m, d, false); } catch (Throwable t) { Knives.logOnce("sky preview", t); }
+            GlStateManager.enableBlend();
+            String s = m.getI("theme") == 2 && m.getS("file").trim().isEmpty() ? "Pick your own picture with Choose..." : m.opt("theme").choices[m.getI("theme")] + (m.isOn() ? "" : " (turned off right now)");
+            f6.draw(s, x + w - 9 - f6.w(s), y + 6, 0xFF8A94AD, false);
         } else if (m == Registry.pauseMenu) {
             try { PauseScreen.preview(x + 10, y + 18, w - 20, h - 24); } catch (Throwable ignored) {}
             GlStateManager.enableBlend();
+        } else if (m == Registry.wings || m == Registry.hats || m == Registry.masks || m == Registry.pets || m == Registry.auras || m == Registry.trails) {
+            // you, slowly turning, with your own skin
+            boolean head = m == Registry.hats || m == Registry.masks;
+            float yaw = (System.currentTimeMillis() % 12000L) / 12000f * 360f, s = m == Registry.trails ? 58f : m == Registry.wings || m == Registry.auras ? 62f : 78f;
+            if (m == Registry.trails) yaw = 100f + 48f * (float) Math.sin((System.currentTimeMillis() % 12000L) / 12000.0 * Math.PI * 2);      // from the side, so you see the trail
+            float feet = head ? y + 22 + (h - 18) / 2f + s * 1.35f : y + h - 20;
+            try { OpenMainMenu.preview(cx, feet, s, yaw, m); } catch (Throwable t) { Knives.logOnce("cosmetic preview", t); }
+            GlStateManager.enableBlend();
+            GlStateManager.disableDepth();
+            GlStateManager.color(1f, 1f, 1f, 1f);
+            if (!m.isOnSelf()) f6.draw("Turned off right now", x + w - 9 - f6.w("Turned off right now"), y + 6, 0xFF8A94AD, false);
+        } else if (m == Registry.killStreak || m == Registry.spawnFx || m == Registry.blockGlow || m == Registry.shotTrails) {
+            try { FxPreview.draw(m, x, y, w, h, cx); } catch (Throwable t) { Knives.logOnce("effect preview", t); }
+            GlStateManager.enableBlend();
+            GlStateManager.disableDepth();
+            GlStateManager.color(1f, 1f, 1f, 1f);
+            if (m == Registry.spawnFx) f7.draw(FxPreview.spawnLabel(), x + 9, y + h - 15, 0xFFE7EBF5, false);
+            if (m == Registry.killStreak) f7.draw(FxPreview.label(), x + 9, y + h - 15, 0xFFE7EBF5, false);
+            if (m == Registry.shotTrails) { f7.draw("Arrow", x + 9, y + 24, 0xFFE7EBF5, false); f7.draw("Pearl", x + 9, y + 24 + (h - 24) / 2, 0xFFE7EBF5, false); }
+            if (!m.isOnSelf()) f6.draw("Turned off right now", x + w - 9 - f6.w("Turned off right now"), y + 6, 0xFF8A94AD, false);
         } else if (m == Registry.heightLimit) {
             int c = m.color("color");
             for (int i = -4; i <= 4; i++) Gui.drawRect(cx + i * 12, cy - 8, cx + i * 12 + 1, cy + 14, 0x99000000 | (c & 0xFFFFFF));
@@ -1272,9 +1371,8 @@ public class ModMenu extends GuiScreen {
     private float[] presetField() { return new float[]{cx(), sy() + 14, cw() - 74, 22}; }
     private float[] presetSave() { return new float[]{cr() - 66, sy() + 14, 66, 22}; }
     private float[] importBtn() { return new float[]{cx(), sy() + 42, 130, 20}; }
-    private float[] defaultBtn() { return new float[]{cx() + 136, sy() + 42, 150, 20}; }
-    private float[] pasteBtn() { return new float[]{cx() + 292, sy() + 42, 120, 20}; }
-    private float[] cleanBtn() { return new float[]{cx() + 418, sy() + 42, 110, 20}; }
+    private float[] pasteBtn() { return new float[]{cx() + 136, sy() + 42, 120, 20}; }
+    private float[] cleanBtn() { return new float[]{cx() + 262, sy() + 42, 110, 20}; }
     private int presetRowsVisible() { return Math.max(1, (int) ((gridBottom() - (sy() + 96)) / 28f)); }
     private float presetRowY(int i) { return sy() + 96 + i * 28; }
     private volatile String importedMsg = null;
@@ -1287,18 +1385,16 @@ public class ModMenu extends GuiScreen {
         if (presetName.length() == 0 && !presetFocus) f7.mid("Name your profile, like Bedwars", pf[0] + 9, pf[1], pf[3], Theme.MUTED);
         else f7.mid(presetName, pf[0] + 9, pf[1], pf[3], Theme.TEXT);
         if (presetFocus && (System.currentTimeMillis() / 500L) % 2 == 0) Ui.round(pf[0] + 10 + f7.w(presetName), pf[1] + 6, 1, 10, 0, Theme.TITLE);
-        float[] sv = presetSave(), ib = importBtn(), db = defaultBtn();
+        float[] sv = presetSave(), ib = importBtn();
         button("Save", sv[0], sv[1], sv[2], sv[3], hot(sv[0], sv[1], sv[2], sv[3]), true);
         button("Import a file", ib[0], ib[1], ib[2], ib[3], hot(ib[0], ib[1], ib[2], ib[3]), false);
-        button("Make default file", db[0], db[1], db[2], db[3], hot(db[0], db[1], db[2], db[3]), false);
         float[] pb = pasteBtn();
         button("Paste a code", pb[0], pb[1], pb[2], pb[3], hot(pb[0], pb[1], pb[2], pb[3]), false);
         if (hot(pb[0], pb[1], pb[2], pb[3])) tip = "Copy a friend's profile code, then click here";
         float[] cb = cleanBtn();
         button("Clean Profile", cb[0], cb[1], cb[2], cb[3], hot(cb[0], cb[1], cb[2], cb[3]), false);
-        if (hot(cb[0], cb[1], cb[2], cb[3])) tip = "Adds a profile with every mod turned off (uses the name you typed, if any)";
+        if (hot(cb[0], cb[1], cb[2], cb[3])) tip = "Adds a profile with every mod turned off and the smallest HUD (uses the name you typed, if any)";
         if (hot(ib[0], ib[1], ib[2], ib[3])) tip = "Add a .openclient file a friend sent you";
-        if (hot(db[0], db[1], db[2], db[3])) tip = "Saves default.openclient to your Desktop: every new player starts with it";
         if (importedMsg != null) {
             presetMsg = importedMsg;
             importedMsg = null;
@@ -1367,7 +1463,7 @@ public class ModMenu extends GuiScreen {
 
     private void clickPresets(float vx, float vy, int btn) {
         if (btn != 0) return;
-        float[] pf = presetField(), sv = presetSave(), ib = importBtn(), db = defaultBtn();
+        float[] pf = presetField(), sv = presetSave(), ib = importBtn();
         if (in(vx, vy, pf[0], pf[1], pf[2], pf[3])) { presetFocus = true; return; }
         if (in(vx, vy, sv[0], sv[1], sv[2], sv[3])) { doSavePreset(); return; }
         if (in(vx, vy, ib[0], ib[1], ib[2], ib[3])) { chooseImport(); return; }
@@ -1384,12 +1480,6 @@ public class ModMenu extends GuiScreen {
             String got = PresetStore.importCode(getClipboardString());
             presetMsg = got != null ? "Added \"" + got + "\" from the code. Press Load to use it." : "No profile code found. Copy the whole code (it starts with OC1:) and try again.";
             presetList = null;
-            return;
-        }
-        if (in(vx, vy, db[0], db[1], db[2], db[3])) {
-            java.io.File out = PresetStore.makeDefault();
-            presetMsg = out != null ? "Saved default.openclient to your Desktop." : "Could not save the default file.";
-            if (out != null) showFile(out);
             return;
         }
         if (presetList == null) return;
@@ -1716,7 +1806,7 @@ public class ModMenu extends GuiScreen {
     private static final int[] ACCENTS = {0x3D5AFE, 0x0EA5E9, 0x6366F1, 0x8B5CF6, 0xEC4899, 0xEF4444, 0xF97316, 0x22C55E, 0x14B8A6};
     private static final String[] ACCENT_NAMES = {"Blue", "Sky", "Indigo", "Purple", "Pink", "Red", "Orange", "Green", "Teal"};
 
-    private float[] modeCard(int i) { float w = (cw() - 10) / 2f; return new float[]{cx() + i * (w + 10), y0 + 66, w, 78}; }
+    private float[] modeCard(int i) { float w = (cw() - 20) / 3f; return new float[]{cx() + i * (w + 10), y0 + 66, w, 78}; }
     private float[] swatch(int i) { return new float[]{cx() + i * 27, y0 + 174, 20, 20}; }
     private float hueX() { return cx() + ACCENTS.length * 27 + 12; }
     private float hueY() { return y0 + 179; }
@@ -1735,15 +1825,26 @@ public class ModMenu extends GuiScreen {
 
     private void drawThemes() {
         sectionTitle("LOOK", cx(), y0 + 52);
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 3; i++) {
             float[] c = modeCard(i);
-            boolean act = (i == 1) == Theme.dark, hv = hot(c[0], c[1], c[2], c[3]);
-            Ui.round(c[0] - 1.5f, c[1] - 1.5f, c[2] + 3, c[3] + 3, 10, act ? Ui.ACCENT : (hv ? Theme.alpha(Ui.ACCENT, 0x60) : Theme.LINE));
-            Ui.round(c[0], c[1], c[2], c[3], 9, Theme.CARD);
+            boolean act = i == Theme.mode(), hv = hot(c[0], c[1], c[2], c[3]);
+            if (Theme.glass) {
+                Ui.round(c[0], c[1], c[2], c[3], 9, act ? 0x55FFFFFF : hv ? Theme.CARD_HOT : Theme.CARD);
+                Glass.stroke(c[0], c[1], c[2], c[3], 9, act ? 1.4f : 0.6f);
+            } else {
+                Ui.round(c[0] - 1.5f, c[1] - 1.5f, c[2] + 3, c[3] + 3, 10, act ? Ui.ACCENT : (hv ? Theme.alpha(Ui.ACCENT, 0x60) : Theme.LINE));
+                Ui.round(c[0], c[1], c[2], c[3], 9, Theme.CARD);
+            }
             // a tiny drawing of the menu in that look
             int bg = i == 0 ? 0xFFEEF2FB : 0xFF121621, side = i == 0 ? 0xFFFFFFFF : 0xFF0D1018, card = i == 0 ? 0xFFFFFFFF : 0xFF1F2536,
                     band = i == 0 ? 0xFFCBD4E6 : 0xFF323A52;
             float px = c[0] + 8, py = c[1] + 8, pw = 74, ph = c[3] - 16;
+            if (i == 2) {                                             // Polyglass: soft colors behind see-through panels
+                Ui.round(px, py, pw, ph, 5, 0xFF6A8CFF);
+                Ui.round(px + 30, py, pw - 30, ph, 5, 0xFFB07CF0);
+                Ui.round(px + 14, py + ph / 2f, 46, ph / 2f, 5, 0x90FF9AC8);
+                bg = 0x30FFFFFF; side = 0x50FFFFFF; card = 0x60FFFFFF; band = 0x80FFFFFF;
+            }
             Ui.round(px, py, pw, ph, 5, bg);
             Ui.round(px, py, 20, ph, 5, side);
             Ui.round(px + 3, py + 8, 14, 4, 2, Ui.ACCENT);
@@ -1752,11 +1853,12 @@ public class ModMenu extends GuiScreen {
                 Ui.round(kx, ky, 14, 22, 3, card);
                 Ui.round(kx, ky + 15, 14, 7, 2, (r + q) % 2 == 0 ? Ui.ACCENT : band);
             }
-            f10.draw(i == 0 ? "Light" : "Dark", px + pw + 12, c[1] + 14, Theme.TITLE, false);
-            f6.draw(i == 0 ? "White and blue" : "Navy and blue", px + pw + 12, c[1] + 34, Theme.MUTED, false);
+            f10.draw(i == 0 ? "Light" : i == 1 ? "Dark" : "Glass", px + pw + 12, c[1] + 14, Theme.TITLE, false);
+            f6.draw(i == 0 ? "White and blue" : i == 1 ? "Navy and blue" : "Polyglass", px + pw + 12, c[1] + 34, Theme.MUTED, false);
             if (act) {
                 Ui.round(px + pw + 12, c[1] + 50, 56, 16, 8, Ui.ACCENT);
-                f6.midCenter("In use", px + pw + 40, c[1] + 50, 16, 0xFFFFFFFF);
+                f6.midCenter(i == 2 ? "Settings" : "In use", px + pw + 40, c[1] + 50, 16, 0xFFFFFFFF);
+                if (i == 2 && hv) tip = "Click for the font, blur, tint and corners";
             }
         }
 
@@ -1787,15 +1889,17 @@ public class ModMenu extends GuiScreen {
             Module m = mods[i];
             boolean hv = hot(c[0], c[1], c[2], c[3]);
             Ui.round(c[0], c[1], c[2], c[3], 9, hv ? Theme.CARD_HOT : Theme.CARD);
-            // its three colors as a little gradient
-            float gx = c[0] + 8, gy = c[1] + 8, gw = 56, gh = c[3] - 16;
-            int a = SkyShader.skyColor(m, "c0"), b = SkyShader.skyColor(m, "c1"), d = SkyShader.skyColor(m, "c2");
-            Ui.gradH(gx, gy, gw / 2f, gh, a & 0xFFFFFF, b & 0xFFFFFF);
-            Ui.gradH(gx + gw / 2f, gy, gw / 2f, gh, b & 0xFFFFFF, d & 0xFFFFFF);
+            float gx = c[0] + 8, gy = c[1] + 8, gw = 56, gh = c[3] - 16;                // a real little picture of it
+            float[] d = {gx, gy, gw, gh};
+            try {
+                if (i == 1) SkyPic.gamePreview(mc, m, d, true);
+                else if (!m.isOn() || !SkyShader.draw(mc, 960, 540, d) && !SkyPic.still(m.getI("theme"), d)) Ui.gradH(gx, gy, gw, gh, 0x2D5BFF, 0xD9E4FF);
+            } catch (Throwable t) { Knives.logOnce("little sky picture", t); }
+            GlStateManager.enableBlend();
             Ui.outline(Math.round(gx), Math.round(gy), Math.round(gw), Math.round(gh), Theme.LINE);
             f8.draw(names[i], gx + gw + 10, c[1] + 9, Theme.TITLE, false);
             f6.draw(f6.fit(subs[i], c[2] - gw - 40), gx + gw + 10, c[1] + 23, Theme.MUTED, false);
-            String st = m.isOn() ? m.opt("theme").choices[m.getI("theme")] : "Off (normal Minecraft)";
+            String own = m.getS("file").trim(), st = !m.isOn() ? "Off (normal Minecraft)" : m.getI("theme") == 2 && !own.isEmpty() ? new java.io.File(own).getName() : m.opt("theme").choices[m.getI("theme")];
             f6.draw(f6.fit(st, c[2] - gw - 40), gx + gw + 10, c[1] + 37, Ui.accentText(), false);
             Icons.draw(Icons.named("forward"), Math.round(c[0] + c[2] - 18), Math.round(c[1] + c[3] / 2f - 5), 10, Theme.MUTED);
         }
@@ -1844,9 +1948,14 @@ public class ModMenu extends GuiScreen {
 
     private void clickThemes(float vx, float vy, int btn) {
         if (btn != 0) return;
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 3; i++) {
             float[] c = modeCard(i);
-            if (in(vx, vy, c[0], c[1], c[2], c[3])) { Theme.set(i == 1); return; }
+            if (in(vx, vy, c[0], c[1], c[2], c[3])) {
+                if (i == 2 && Theme.glass) { go(P_THEMES, Registry.polyglass); return; }
+                Theme.mode(i);
+                layout();
+                return;
+            }
         }
         for (int i = 0; i < ACCENTS.length; i++) {
             float[] s = swatch(i);
@@ -2079,7 +2188,131 @@ public class ModMenu extends GuiScreen {
     // ---------------------------------------------------------------- Changelog + Credits
     private static final String[][] CHANGELOG = {
             {"h", "OpenClient " + OpenClient.VERSION + " for Minecraft 1.21.11"},
-            {"p", "OpenClient now has a Fabric 1.21.11 version. It is being built in parts, so it starts with the base and gets the rest in the next updates."},
+            {"p", "The big visual update: custom swords, wings, hats, pets, auras, kill effects, spawn effects, skies, loading screens and a new menu look. Everything from the 1.8.9 version is here too, plus the DonutSMP tab. Free and open source."},
+            {"h", "The client"},
+            {"b", "White and blue look, with a Dark theme. Pick any accent color in Themes."},
+            {"b", "Mod menu with a sidebar, categories, search and big mod cards. Back and forward buttons at the top."},
+            {"b", "Other tab: every performance mod in one place, plus the title screen Server Button (change its text and server)."},
+            {"b", "Minecraft's own font everywhere, sharp at every size."},
+            {"b", "Keybinds: a keyboard that shows every key Minecraft and OpenClient use, and which keys are free."},
+            {"b", "Profiles: save your setup, update it, share it as a File or a Code you paste in Discord, import a friend's, and make a Clean Profile with every mod turned off."},
+            {"b", "Auto Save Modules: every change is saved right away, so a crash or restart never loses your setup."},
+            {"b", "A blue and white title screen and loading screen."},
+            {"b", "Game sky: a dark blue gradient with twinkling stars, or your own colors."},
+            {"b", "No account, no key, no tracking and no server of its own. Nothing about you is collected."},
+            {"h", "Mods"},
+            {"b", "HUD: FPS, CPS, keystrokes, armor, potions, coords, combo, reach, target HUD, scoreboard editor and more."},
+            {"b", "PvP: toggle sprint and sneak, zoom (scroll to zoom more), free look (your character stays still, only the camera moves), hit color, hitboxes, 1.7 animations."},
+            {"b", "Hypixel: Bedwars stars, upgrades and traps, resources, height limit, Auto GG and more."},
+            {"b", "Performance Boost: far-away mobs, holograms, name tags and items are skipped, and huge particle piles are trimmed."},
+            {"b", "Chat: size (up to 150%), width, height and background with a live preview, timestamps in your own look and color, and repeated messages shown once with (x2)."},
+            {"b", "HUD Borders: turn on and color the border of every HUD piece from one screen."},
+            {"b", "Stats Overlay by team (new): in 2s, 3s and 4s everyone is grouped by team with your team on top and your name first. In 1s it starts with you, then the teams next to you."},
+            {"b", "Stats Overlay: everyone in your Bedwars game with star, FKDR, WLR, finals and wins (your own Hypixel API key), plus tab list ping numbers. The people in your game always load first and fast: stars in a lobby can never use up your key, and people you met in the last 6 hours are remembered. It also shows everyone's health during the game, as 20 (HP) or 10 (hearts)."},
+            {"b", "Discord: your status always shows OpenClient, plus a voice overlay with an easy setup screen."},
+            {"b", "Cosmetics only you can see: capes, wings, skins, emotes and 3D models."},
+            {"b", "Kill Sounds: a ding when you get a final kill (and, if you want, kills and beds). Pick Ding, Level up, or your own .ogg / .wav sound."},
+            {"b", "Session Stats: your kills, finals, beds, wins, games and FKDR since you opened the game."},
+            {"b", "Auto /who: types /who for you when a Hypixel game starts."},
+            {"b", "Lobby stars: Bed Wars stars in the tab list in Hypixel lobbies (part of Stats Overlay)."},
+            {"b", "Armor Status flashes red (and clinks once) when a piece is almost broken."},
+            {"b", "Hotbar Numbers: shows the key you set for each hotbar slot (read from your Minecraft controls)."},
+            {"b", "Low Fire: smaller, see-through fire on your screen when you burn, with a live preview."},
+            {"b", "Item Position: move, turn and resize the item in your hand, with a live preview."},
+            {"b", "Copy Chat: right-click a chat message to copy it (Shift copies the color codes too)."},
+            {"b", "Screenshots: see, copy and delete your screenshots without leaving the game. Click the Screenshots card (or Screenshots in the sidebar); the gear in the top right has the settings."},
+            {"b", "Photo Mode: F6 hides the HUD, hand and name tags; F7 takes a clean screenshot in one press."},
+            {"b", "Animated title screens: Space and Ocean sunset, plus the calm Midnight sky."},
+            {"b", "Pause Menu UI: a clean pause menu in four styles: Slant (a slanted anime style panel, buttons light up when you point at them), Showcase (your character in the middle with everything you wear, the game blurry behind), Side bar and Card. It has Back to game, quick buttons for Mods, Edit HUD, Cosmetics (in Slant and Showcase), Screenshots and Profiles, Options and Disconnect. Change its size, how dark the game gets, and turn each part on or off. Turn it off for Minecraft's own, or hold Shift while pressing Esc."},
+            {"b", "Combo Sound: a sound for every hit in your combo, higher each time. Use your own .ogg / .wav if you like."},
+            {"b", "W-Tap Trainer: shows if you reset your sprint between hits, and how many were good."},
+            {"b", "Auto GG can also say gl (or any message) when a game starts."},
+            {"b", "Simple F3: press F3 for a short, clean list (FPS, coordinates, facing, biome) instead of the wall of text."},
+            {"h", "More new stuff"},
+            {"b", "Duels Opponent, SkyWars Overlay and Bridge Goals for other Hypixel games (Duels and SkyWars use your own Hypixel key)."},
+            {"b", "Chat Macros: keys for /rejoin, /l, /p warp, party chat, gl, or anything you type."},
+            {"b", "Sound Mixer: separate volume for footsteps, hits, explosions, bows, blocks, eating and fire, with one-click quiet explosions."},
+            {"b", "PvP Looks: smaller swords, blocks and tools in your hand, built in."},
+            {"b", "High quality 2K / 4K screenshots (Photo Mode, F9) and Auto-Copy Screenshots to paste straight into Discord."},
+            {"b", "Crosshair in F5, Skip Front View, a Mouse Trail box (move it in Edit HUD, background optional), and reach numbers colored by distance."},
+            {"b", "FPS Benchmark, Borderless Window, AFK Status on Discord and a daily Bed Wars Quest Reminder."},
+            {"b", "Colorblind Mode, Reduce Motion, keyboard layouts (AZERTY, QWERTZ) on the Keybinds page, and colors for your profiles."},
+            {"b", "The animated title screens now use 4 times less graphics power."},
+            {"b", "Hit Particles: hit sparks in clean white, or none at all."},
+            {"b", "Respawn Beep: beeps 3, 2, 1 before you respawn in Bed Wars."},
+            {"b", "Lobby Music (in Media Player): pauses your music when a Hypixel game starts and plays it again in the lobby."},
+            {"b", "Game Sky has a new One color style: pick any sky color you like."},
+            {"b", "Menu Background has a live preview of your title screen."},
+            {"b", "Crash Reports: if the game crashed, the title screen lets you copy the crash report to paste in the OpenClient Discord. Nothing is ever sent by itself."},
+            {"h", "A tidier mod menu"},
+            {"b", "Mods that change the same thing are now one card, with a section and its own switch for each part. Your settings stay the same."},
+            {"b", "Chat Settings, Game Sounds, Screenshots, Third Person (F5), Hand View, Hypixel Auto, Sky and World, Hits, Hide Popups, Toggle Sprint / Sneak, Name and Rank, Discord and Accessibility."},
+            {"b", "PvP Looks and Low Fire have their own cards again (Hand View is now Item Position and Hand Switch)."},
+            {"b", "New icons: Low Fire has a Minecraft-style fire icon and PvP Looks has a pixel sword icon."},
+            {"b", "Title screen: the OPENCLIENT title is now above the buttons, and exactly as wide as they are."},
+            {"b", "Menu Background: Night city is gone. Midnight (a calm dark blue night sky) takes its place."},
+            {"b", "Block Counter (new HUD piece): how many blocks you have left, with the block's own picture (your texture pack's too). Count the block in your hand, only wool, or every block."},
+            {"b", "Zoom: fixed zoom not working. It now works with or without Smooth zoom."},
+            {"b", "Bed Break Sounds: you hear the bed sounds again in Bed Wars, for your bed (wither) and other beds (dragon roar), even with Minecraft's Hostile Creatures sound turned off."},
+            {"b", "Combo Sound: no more combo sounds when you hit a teammate. Only enemies count."},
+            {"b", "Tab list: ping numbers get their own space, so they never run into names and the list stays centered."},
+            {"b", "Stats Overlay: it stays where you put it in Edit HUD, with Tab too. In the middle, it stays in the middle however wide it gets."},
+            {"b", "Edit HUD: hold Alt to hide all guide lines and place things freely with no snapping."},
+            {"b", "Server Button: the Play Hypixel button on the title screen is always there now."},
+            {"b", "Auto /who: on by default, so overlays like Cubelify get the player list without you typing /who."},
+            {"b", "Hypixel API key: one key for everything. Put it in Stats Overlay or Name Tags and the other one (plus the Duels and SkyWars overlays) uses it too."},
+            {"b", "Emotes: brand new set of 15, made for OpenClient. Dab, Griddy, Floss, Money Spread (flicks bills off a stack), Breakdance, Take the L, Backflip, The Worm, Robot, Air Guitar, Laugh and Point, Bow, Clap, Sit and Muscle Flex (he suddenly gets huge). Elbows and knees really bend now, and your cape, wings and hat move with you. You see yourself from the front while you do one. Opening the emote wheel again does not stop the emote you are doing. Your cosmetics are hidden while an emote plays, and you can turn that off in the Emotes settings. The old emotes are gone."},
+            {"b", "Custom Sword (new, Cosmetics): every sword you hold becomes a Butterfly or Bayonet knife. It pulls out when you switch to it, does a smooth 3-hit combo when you hit (slash, backhand, stab; it speeds up a little when you click faster but spam clicking never makes it go crazy), blocks with the blade flat across the screen like a Minecraft sword, with quick block-hit taps, and press V to inspect it: each knife plays its own inspect. Pick a blade color, size, speed and how low it sits (it sits low by default and the arm runs off the bottom corner, so you only see the hand and forearm), see your arm holding it, hold it in F5 too, and watch it all with the Preview button. Only you see it."},
+            {"b", "Sakura Katana (Custom Sword): a detailed pink katana for every sword, held with both hands. Clicking plays a smooth combo (pick 3, 4 or 5 cuts) at a steady pace, so spam clicking never makes it messy, with a light trail behind the blade. Blocking shows a guard and block-hitting gives a short tap. V inspects it: your left hand slides along the blade with a streak of light. Only a picture: it never changes how or when you hit."},
+            {"b", "Karambit (Custom Sword): a realistic steel karambit with a black grip for every sword, made in Blender. It spins into your hand when you pull it out. Clicking plays a combo (pick 3, 4 or 5 hits) that ends with a spin and a big slash, speeds up a little when you click faster, and loops back to hit 1. Blocking raises the knife and block-hitting gives a quick slash. V inspects it, with two inspects that take turns: a close look and a long ring spin. Uses your own skin's arm. Only a picture: it never changes how or when you hit."},
+            {"b", "Scythe (Custom Sword): a grim reaper scythe with a black pole, a glowing blue blade and a skull, for every sword, made in Blender. You swing it with one hand. One click is a big slash, and more clicks play a combo (pick 3, 4 or 5 hits) that loops back to hit 1; the 5-hit combo ends with a full spin and a slam. Blocking raises it, and block-hitting slashes with the guard still up. V inspects it: both hands spin it in a circle. Three skins on one button: Blue Reaper, Black and White, and Real Scythe (a wooden pole and worn steel). Uses your own skin's arms. Only a picture: it never changes how or when you hit."},
+            {"b", "Green Saber (Custom Sword): a curved green blade with black cracks, five round holes, a silver edge and gold parts, for every sword, made in Blender. You hold it with one hand. One click is one slash, and more clicks play a combo (pick 3, 4 or 5 hits) that speeds up a little when you click faster and loops back to hit 1; the 5-hit combo ends with a full spin and a slam. Blocking raises it, and block-hitting slashes with the guard still up. V inspects it: you see both sides, then it spins in a circle. Your own blade color works on it too. Uses your own skin's arm. Only a picture: it never changes how or when you hit."},
+            {"b", "Custom Sword colors: turn on \"Different color for each sword\" and give your wood, stone, iron, gold and diamond swords their own color. It works with every knife, and the Scythe's glow and the katana's trail use your color too. White = the knife's own look."},
+            {"b", "Kill Effects: a show where the player you killed was, wearing their own skin. 17 effects made in Blender: Sakura, Lightning, Reaper, Fire Tornado, Black Hole, Heaven, Meteor, Glitch, Sword Rain, Soul Rip, Kraken, Domain, One Slash, Supernova, Orbital Laser, Midas and UFO, or Random. Pick all kills or final kills only (final kills get a bigger version), and change the color, size and speed. Only you see it."},
+            {"b", "Hats (new, Cosmetics): huge horns growing out of the upper sides of your head and pointing up, with a glowing fireball burning between them, and both gently float and sway in place. Sliders for size, height, spread and fire size, plus a fire color. Only you see it."},
+            {"b", "A fresh start: new players begin with every mod turned off, so you only turn on what you want. The Server Button, Discord Status, Auto Save, Main Menu FPS and Performance Boost stay on. If you already use OpenClient, nothing of yours changes."},
+            {"b", "Automatic FPS boost: the first time you start OpenClient it puts Minecraft's own settings on their fastest values for you. Your render distance stays the same."},
+            {"b", "Smaller HUD: every HUD piece and the chat text start small for new players and in a Clean Profile. Make them bigger with the Size slider."},
+            {"b", "Cosmetic Settings (new, Cosmetics): effects quality (Low, Medium, High, or Auto that follows your FPS), one key that hides every cosmetic (H), and first person settings."},
+            {"b", "First person: wings, auras, trails, pets and Custom Sword have a Show in first person switch. They show at the edges of your screen, and never in the middle where you aim. Hats and masks never show in first person."},
+            {"b", "Wings and Hats: a live preview with your own skin, and sliders to move, tilt and open them. They also show on your title screen character."},
+            {"b", "The mod menu shows your real face on the title screen too, not Steve or Alex."},
+            {"b", "Dressing Room (new, Cosmetics): your own character with everything you can wear. 8 matching sets (Sakura, Inferno, Void, Frost, Cyber, Reaper, Emerald, Holy), a list to swap single pieces, a random outfit button, day and night, and a look at it in the real game in F5 or first person."},
+            {"b", "Saved outfits: save what you wear with a name, mark favorites and switch between them with one key while you play. Outfits are part of your profiles, files and codes."},
+            {"b", "A soft start: the very first time, your character flies in and says hello while everything loads. Then the setup slides in, page by page."},
+            {"b", "First-time setup: new players pick a menu style, a first outfit (or none) and their effects quality, and see the keys to remember. It shows once and you can skip it. The FPS boost is always on, no matter what you pick."},
+            {"b", "Polyglass: a third menu style next to Light and Dark: frosted see-through glass with the Poppins, Rubik, Inter or Minecraft font. Change the blur, tint, corners and how see-through it is."},
+            {"b", "Glass Everywhere (new, off until you turn it on): the same glass on your HUD, hotbar, chat, scoreboard, inventory, chests and pause menu. Slots are easy to see with any texture pack, and your hotbar keys are shown in the inventory."},
+            {"b", "TikTok Recorder (all new): one key starts a smooth camera move for your videos: Orbit, Dolly zoom, Follow, Low angle, Spin, Still, Drone rise and Fly path (the last two in singleplayer). It hides the HUD, chat and name tags, puts effects on High, counts down and shows the 9:16 frame."},
+            {"b", "11 wings: Seraph, Void Dragon, Inferno, Sakura Tree, Ice Crystal, Saber Blades, Sakura Butterfly, Thunder, Skeleton, Cyber Mech and Blood Moon. They replace the old Bat, Angel and Dragon wings."},
+            {"b", "Hats and Masks: 16 new hats (Samurai Helmet, Void Crown, Reaper Hood, Halo, Ice Crown, Emerald Helmet and more) and 7 masks (Fox, Oni, LED, Skull and more). They never show in first person."},
+            {"b", "OpenClient capes (new): 12 of them: Galaxy, Fire, Sakura, Lightning, Frost, Void, Emerald, Holy, Blood Moon, Black Hole, Aurora and Ocean. Each one moving or still."},
+            {"b", "One Capes card: our capes, every Minecraft cape and your own pictures in one place. Add my own takes any picture or GIF and keeps it in My capes."},
+            {"b", "Loading Screen (new): your own character flies around with its wings while you join a server or open a world. Two more styles: Lookout and Champion ring. The start of the game shows your sky with a bar. Joining is smoother: the work of loading the map is spread out, so the picture keeps moving."},
+            {"b", "Two main menus: the new one or the classic one. Pick it in the first-time setup or in Menu Background. The small buttons at the bottom are exactly as wide as the big ones above."},
+            {"b", "The logo matches your background: CLIENT takes the color of your sky or your own picture and always stays readable. OPEN in the mod menu has a stronger color and matches your picture too."},
+            {"b", "Real previews: Menu Background and Game Sky show exactly how they will look, and Themes shows your own picture for the title screen, the game sky and the mod menu."},
+            {"b", "First-time setup: choose your main menu, and a real test that shows how many FPS cosmetics cost on your PC."},
+            {"b", "Auras and trails hide while you bridge (holding blocks or sneaking), so you can see your blocks."},
+            {"b", "Main Menu FPS and Performance Boost are always on."},
+            {"b", "Your own Mod Menu Background now also works with the Glass look."},
+            {"b", "Fixed: wings and pets were cut off on the title screen, the logo was wider than the buttons, and a cape sometimes only showed after rejoining."},
+            {"b", "Pets (new): 15 little friends that float next to you: Baby Dragon, Ghost, Mini Reaper, Robot, Phoenix, Penguin, Cat, UFO, coins and more."},
+            {"b", "Auras and Trails (new): 7 rings around your feet (Inferno, Lightning, Sakura, Emerald Runes, Void, Frost, Holy) and 6 trails behind you (Sakura, Fire, Lightning, Galaxy, Rainbow, Shadow)."},
+            {"b", "Spawn Effects (new): 6 ways to arrive when you join a world or server, a Bed Wars game starts or you respawn: Superhero Landing, Lightning Strike, Portal Step, UFO Drop-Off, Hologram Build and Sakura Swirl. Moving or clicking skips it."},
+            {"b", "Going back from a mod's settings puts you where you were in the list, not at the top."},
+            {"b", "Kill Streaks (new): At 3, 5 and 10 kills without dying a burst goes off around you and your aura gets bigger and brighter. You can change the numbers."},
+            {"b", "HUD Themes (new): One click gives your whole HUD matching colors, borders and backgrounds. 9 looks, plus one that matches your outfit, with an Undo button."},
+            {"b", "Block Trails (new): Blocks you place glow for about a second, in their own color or yours. 3 styles."},
+            {"b", "Bow and Pearl Trails (new): Sakura, Fire, Lightning, Galaxy, Rainbow or Frost behind your own arrows and pearls, each with its own style."},
+            {"b", "Hit, Bed and Win Effects (new): 8 effects when you hit, 6 when a bed breaks and 6 when you win a Bed Wars game."},
+            {"b", "Weapon skins: the Katana, Karambit, Scythe and Saber now have 8 skins each."},
+            {"b", "8 painted skies for Game Sky: they also work as your title screen background, together with the new Cherry Valley and Neon City scenes."},
+            {"b", "Black Hole kill effect: calmer, so you can really see the black hole."},
+            {"b", "Menus opened from the title screen: they show your background behind them now, not black."},
+            {"b", "Title screen: a new look: the title and buttons on the left, your character on the right and a painted sky behind them (Sakura Sunset). Click the sky button at the top right to switch the background, or right-click it to go back."},
+            {"b", "Trails preview: you see your trail in its settings and in the Dressing Room, with your character running."},
+            {"h", "Before 3.0: how the 1.21.11 version was made"},
             {"b", "Part 1: the mod menu (every page), profiles (the same files and codes as the 1.8.9 version), Edit HUD, the HUD pieces, Toggle Sprint / Sneak, Zoom, Fullbright, FOV Changer and the Custom Crosshair."},
             {"b", "Part 2: the title screen (with your character), the Pause Menu UI (Side bar and Card, with Christmas Mode), Custom Cape and animated capes, Capes Preset, the Screenshots gallery, HUD Borders, the Crosshair Editor, and the Hypixel key and Discord setup screens."},
             {"b", "Menu Background: the Gradient and your own picture or GIF work."},
@@ -2160,67 +2393,7 @@ public class ModMenu extends GuiScreen {
             {"b", "Item Pickup Feed (new, DonutSMP tab): a short list of what you just picked up, like \"+3 Diamond\"."},
             {"b", "Last Stack Warning (new, DonutSMP tab): a sound and a popup when you're about to run out of pearls, blocks, food and more."},
             {"b", "Keys are saved the same way in both versions, so a profile works in both."},
-            {"h", "OpenClient " + OpenClient.VERSION},
-            {"p", "The first public release of OpenClient: a free, open source PvP client for Minecraft 1.8.9."},
-            {"h", "The client"},
-            {"b", "White and blue look, with a Dark theme. Pick any accent color in Themes."},
-            {"b", "Mod menu with a sidebar, categories, search and big mod cards. Back and forward buttons at the top."},
-            {"b", "Other tab: every performance mod in one place, plus the title screen Server Button (change its text and server)."},
-            {"b", "Minecraft's own font everywhere, sharp at every size."},
-            {"b", "Keybinds: a keyboard that shows every key Minecraft and OpenClient use, and which keys are free."},
-            {"b", "Profiles: save your setup, update it, share it as a File or a Code you paste in Discord, import a friend's, and make a Clean Profile with every mod turned off."},
-            {"b", "Auto Save Modules: every change is saved right away, so a crash or restart never loses your setup."},
-            {"b", "A blue and white title screen and loading screen."},
-            {"b", "Game sky: a dark blue gradient with twinkling stars, or your own colors."},
-            {"b", "No account, no key, no tracking and no server of its own. Nothing about you is collected."},
-            {"h", "Mods"},
-            {"b", "HUD: FPS, CPS, keystrokes, armor, potions, coords, combo, reach, target HUD, scoreboard editor and more."},
-            {"b", "PvP: toggle sprint and sneak, zoom (scroll to zoom more), free look, hit color, hitboxes, 1.7 animations."},
-            {"b", "Hypixel: Bedwars stars, upgrades and traps, resources, height limit, Auto GG and more."},
-            {"b", "Performance Boost: far-away mobs, holograms, name tags and items are skipped, and huge particle piles are trimmed."},
-            {"b", "Chat: size (up to 150%), width, height and background with a live preview, timestamps in your own look and color, and repeated messages shown once with (x2)."},
-            {"b", "HUD Borders: turn on and color the border of every HUD piece from one screen."},
-            {"b", "Stats Overlay: everyone in your Bedwars game with star, FKDR, WLR, finals and wins (your own Hypixel API key), plus tab list ping numbers."},
-            {"b", "Discord: your status always shows OpenClient, plus a voice overlay with an easy setup screen."},
-            {"b", "Cosmetics only you can see: capes, wings, skins, emotes and 3D models."},
-            {"b", "Kill Sounds: a ding when you get a final kill (and, if you want, kills and beds). Pick Ding, Level up, or your own .ogg / .wav sound."},
-            {"b", "Session Stats: your kills, finals, beds, wins, games and FKDR since you opened the game."},
-            {"b", "Auto /who: types /who for you when a Hypixel game starts."},
-            {"b", "Lobby stars: Bed Wars stars in the tab list in Hypixel lobbies (part of Stats Overlay)."},
-            {"b", "Armor Status flashes red (and clinks once) when a piece is almost broken."},
-            {"b", "Hotbar Numbers: shows the key you set for each hotbar slot (read from your Minecraft controls)."},
-            {"b", "Low Fire: smaller, see-through fire on your screen when you burn, with a live preview."},
-            {"b", "Item Position: move, turn and resize the item in your hand, with a live preview."},
-            {"b", "Copy Chat: right-click a chat message to copy it (Shift copies the color codes too)."},
-            {"b", "Screenshots: see, copy and delete your screenshots without leaving the game. Click the Screenshots card (or Screenshots in the sidebar); the gear in the top right has the settings."},
-            {"b", "Photo Mode: F6 hides the HUD, hand and name tags; F7 takes a clean screenshot in one press."},
-            {"b", "Animated title screens: Space and Ocean sunset, plus the calm Midnight sky."},
-            {"b", "Pause Menu UI: a clean pause menu in two styles (a side bar that keeps the game visible, or a small card) with Back to game, quick buttons for Mods, Edit HUD, Screenshots and Profiles, Options and Disconnect. Change its size, how dark the game gets, and turn each part on or off. Turn it off for Minecraft's own, or hold Shift while pressing Esc."},
-            {"b", "Combo Sound: a sound for every hit in your combo, higher each time. Use your own .ogg / .wav if you like."},
-            {"b", "W-Tap Trainer: shows if you reset your sprint between hits, and how many were good."},
-            {"b", "Auto GG can also say gl (or any message) when a game starts."},
-            {"b", "Simple F3: press F3 for a short, clean list (FPS, coordinates, facing, biome) instead of the wall of text."},
-            {"h", "More new stuff"},
-            {"b", "Christmas Mode: snow on the title screen, snowy buttons, Merry Christmas!, a Santa hat, and a Christmas pause menu with blinking lights, snow and a floppy Santa hat."},
-            {"b", "Duels Opponent, SkyWars Overlay and Bridge Goals for other Hypixel games (Duels and SkyWars use your own Hypixel key)."},
-            {"b", "Chat Macros: keys for /rejoin, /l, /p warp, party chat, gl, or anything you type."},
-            {"b", "Sound Mixer: separate volume for footsteps, hits, explosions, bows, blocks, eating and fire, with one-click quiet explosions."},
-            {"b", "PvP Looks: smaller swords, blocks and tools in your hand, built in."},
-            {"b", "High quality 2K / 4K screenshots (Photo Mode, F9) and Auto-Copy Screenshots to paste straight into Discord."},
-            {"b", "Crosshair in F5, Skip Front View, a Mouse Trail box (move it in Edit HUD, background optional), and reach numbers colored by distance."},
-            {"b", "FPS Benchmark, Borderless Window, AFK Status on Discord and a daily Bed Wars Quest Reminder."},
-            {"b", "Colorblind Mode, Reduce Motion, keyboard layouts (AZERTY, QWERTZ) on the Keybinds page, and colors for your profiles."},
-            {"b", "The animated title screens now use 4 times less graphics power."},
-            {"b", "Hit Particles: hit sparks in clean white, or none at all."},
-            {"b", "Respawn Beep: beeps 3, 2, 1 before you respawn in Bed Wars."},
-            {"b", "Lobby Music (in Media Player): pauses your music when a Hypixel game starts and plays it again in the lobby."},
-            {"b", "Game Sky has a new One color style: pick any sky color you like."},
-            {"b", "Menu Background has a live preview of your title screen."},
-            {"b", "Got OptiFine? OpenClient sets it up for the most FPS by itself the first time (your render distance stays the same). Memory Saver and Raw Input Mouse are now on by default."},
-            {"b", "Crash Reports: if the game crashed, the title screen lets you copy the crash report to paste in the OpenClient Discord. Nothing is ever sent by itself."},
-            {"h", "A tidier mod menu"},
-            {"b", "Mods that change the same thing are now one card, with a section and its own switch for each part. Your settings stay the same."},
-            {"b", "Chat Settings, Game Sounds, Screenshots, Third Person (F5), Hand View, Hypixel Auto, Sky and World, Hits, Hide Popups, Toggle Sprint / Sneak, Name and Rank, Discord and Accessibility."}};
+            {"b", "Emotes: brand new set. Dab, Griddy, Floss, Money Spread (with a fan of cash in each hand), Orange Justice, Sit and Take the L. The old emotes are gone. Emotes can now move your whole body too, so Sit really sits on the floor."}};
 
     /** The OpenClient Discord server (opens in your browser when you click it in Credits). */
     static final String DISCORD_URL = "https://discord.gg/uQzRFDnJmD";
@@ -2241,8 +2414,12 @@ public class ModMenu extends GuiScreen {
             {"p", "Discord Status shows your Discord friends that you are playing OpenClient, and whether you are in the menu, in singleplayer, in multiplayer or AFK. It never shows which server you are on."},
             {"p", "A few features go online, straight to the site they need and nowhere else: Mojang (skins and your real capes), Hypixel (Stats Overlay and Bedwars stars, only with your own API key) and Discord (the voice overlay, only if you set it up). Like any website, those sites can see your IP. Discord Status only talks to the Discord app on your own PC. Cape pictures come inside OpenClient, nothing is downloaded for them."},
             {"h", "Built with"},
-            {"b", "Minecraft Forge 1.8.9 and LWJGL"},
-            {"b", "Emote animations and the Tung Tung Sahur model by their creators"}};
+            {"b", "Fabric for Minecraft 1.21.11 and LWJGL"},
+            {"b", "Emote animations and the Tung Tung Sahur model by their creators"},
+            {"b", "All pets are part of OpenClient (MIT license)"},
+            {"b", "Fonts: Poppins, Rubik and Inter, under the SIL Open Font License 1.1 (the license texts are inside OpenClient)"},
+            {"h", "Good to know"},
+            {"p", "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT."}};
 
     private int textHeight(String[][] t) {
         int y = 0;
@@ -2425,7 +2602,10 @@ public class ModMenu extends GuiScreen {
             Module sel = o == null ? r.mod : o.owner;          // whose value this row changes
             if (type == Module.Opt.BOOL) {
                 if (btn == 0) {
-                    if (o == null) sel.setOn(!sel.isOnSelf()); else sel.setOpt(o, !sel.getB(o.key));
+                    if (o == null) {
+                        sel.setOn(!sel.isOnSelf());
+                        if (sel.isOnSelf() && sel.parent != null && !sel.parent.isOnSelf()) sel.parent.setOn(true);   // a clean start has the merged card off too
+                    } else sel.setOpt(o, !sel.getB(o.key));
                     usesCache = null;
                 }
             } else if (type == Module.Opt.NUM) {
@@ -2563,7 +2743,10 @@ public class ModMenu extends GuiScreen {
         if (page == P_WHEEL && wPick >= 0 && code == Keyboard.KEY_ESCAPE) { wPick = -1; return; }
         if (code == Keyboard.KEY_ESCAPE && sel != null) {
             if (back.isEmpty() && returnTo != null) { goBack(); return; }
-            goBack(); if (sel != null) show(page, null); return;
+            Module from = sel;
+            goBack();
+            if (sel != null) { show(page, null); restoreScroll(from); }
+            return;
         }
         if (code == Keyboard.KEY_BACK && (!back.isEmpty() || returnTo != null)) { goBack(); return; }
         super.keyTyped(c, code);

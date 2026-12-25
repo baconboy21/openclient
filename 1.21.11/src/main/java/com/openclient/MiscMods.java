@@ -65,7 +65,7 @@ public final class MiscMods {
         boolean go = emergency
                 || (gapOk && over && calm)
                 || (gapOk && m.getB("menus") && (leftWorld || openedMenu) && pct >= m.getF("limit") - 15f);
-        if (!go) return;
+        if (!go || Smooth.busy() && !emergency) return;             // never while a loading screen is moving
         long before = used();
         lastClean = now;
         System.gc();

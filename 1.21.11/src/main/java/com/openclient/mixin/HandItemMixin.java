@@ -14,11 +14,18 @@ public abstract class HandItemMixin {
     @org.spongepowered.asm.mixin.Shadow
     private void applyItemArmAttackTransform(PoseStack ps, HumanoidArm arm, float swing) {}
 
+    /** Wings and pet in first person, and the Custom Sword instead of your hand. */
+    @Inject(method = "renderHandsWithItems", at = @At("HEAD"), require = 0)
+    private void oc$hands(float pt, PoseStack ps, net.minecraft.client.renderer.SubmitNodeCollector c, net.minecraft.client.player.LocalPlayer p, int light, CallbackInfo ci) {
+        try { com.openclient.Fx3D.hands(ps, p, pt, light); } catch (Throwable ignored) {}
+    }
+
     /** Custom 3D Model (Tung Tung Sahur): its own arm and a bat in first person. */
     @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true, require = 0)
     private void oc$tung(net.minecraft.client.player.AbstractClientPlayer p, float pt, float pitch, net.minecraft.world.InteractionHand hand, float swing,
                          net.minecraft.world.item.ItemStack stack, float equip, PoseStack ps, net.minecraft.client.renderer.SubmitNodeCollector c, int light, CallbackInfo ci) {
         try {
+            if (hand == net.minecraft.world.InteractionHand.MAIN_HAND && com.openclient.Fx3D.swordDrawn()) { ci.cancel(); return; }
             if (com.openclient.CustomModel.firstPerson(p, hand, swing, stack, equip, ps, c, light)) ci.cancel();
         } catch (Throwable ignored) {}
     }

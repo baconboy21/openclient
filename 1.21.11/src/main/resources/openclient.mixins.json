@@ -3,6 +3,7 @@
 	"package": "com.openclient.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"FramerateMixin",
 		"GuiGraphicsMixin",
 		"GameModeAccess",
 		"KeyMappingAccess",
@@ -50,7 +51,13 @@
 		"GameRendererAccess",
 		"SkyRendererMixin",
 		"DebugScreenMixin",
-		"EntityRendererMixin"
+		"EntityRendererMixin",
+		"ItemInHandLayerMixin",
+		"SoundPacketMixin",
+		"ScreenMixin",
+		"GuiRendererMixin",
+		"InventoryGlassMixin",
+		"GuiMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

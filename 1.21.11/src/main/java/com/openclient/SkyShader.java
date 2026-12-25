@@ -19,23 +19,29 @@ public final class SkyShader {
     public static boolean draw(Minecraft mc, int w, int h) { return draw(mc, w, h, null); }
 
     /** dst = {x, y, width, height}: draw it shrunk into that box (the preview). null = fill the screen. */
-    public static boolean draw(Minecraft mc, int w, int h, float[] dst) {
-        Module m = Registry.menuSky;
+    public static boolean draw(Minecraft mc, int w, int h, float[] dst) { return draw(mc, w, h, dst, Registry.menuSky); }
+
+    /** The Game Sky's flat styles in a small box (its preview). */
+    static boolean small(Minecraft mc, float[] dst, Module m) { return draw(mc, 960, 540, dst, m); }
+
+    static boolean draw(Minecraft mc, int w, int h, float[] dst, Module m) {
+        boolean game = m == Registry.gameSky;
+        if (!game && m != null && m.opt("theme") != null && m.getI("theme") >= SkyPic.MENU_SCENE && (dst != null || m.isOn())) return SkyPic.menu(m, w, h, dst);
         if (m == null || (dst == null && !m.isOn())) return false;
         float x0 = dst == null ? 0 : dst[0], y0 = dst == null ? 0 : dst[1];
         float dw = dst == null ? w : dst[2], dh = dst == null ? h : dst[3];
         if (m.opt("theme") != null && m.getI("theme") == 2) {
-            com.openclient.compat.ResourceLocation cr = CustomBg.tex(CustomBg.MENU, m);
+            com.openclient.compat.ResourceLocation cr = CustomBg.tex(game ? CustomBg.GAME : CustomBg.MENU, m);
             if (cr != null) {
                 com.openclient.compat.GlStateManager.pushMatrix();
                 if (dst != null) { com.openclient.compat.GlStateManager.translate(dst[0], dst[1], 0f); com.openclient.compat.GlStateManager.scale(dst[2] / w, dst[3] / h, 1f); }
-                CustomBg.drawFlat(CustomBg.MENU, cr, w, h, m.getF("bright"));
+                CustomBg.drawFlat(game ? CustomBg.GAME : CustomBg.MENU, cr, w, h, m.getF("bright"));
                 com.openclient.compat.GlStateManager.popMatrix();
                 return true;
             }
         }
         int th = m.opt("theme") != null ? m.getI("theme") : 3;
-        if ((th == 0 || th == 1 || th >= 4) && MenuShader.draw(m, th >= 6 ? 7 : th >= 4 ? th : 0, x0, y0, dw, dh)) return true;
+        if ((th == 0 || th == 1 || th >= 4 && !game) && MenuShader.draw(m, th >= 6 ? 7 : th >= 4 ? th : 0, x0, y0, dw, dh)) return true;
         gradient(m, x0, y0, dw, dh);
         return true;
     }
@@ -114,6 +120,8 @@ public final class SkyShader {
 
     /** One of the sky's three colors ("c0", "c1" or "c2"). */
     public static int skyColor(Module m, String key) {
+        if (m == Registry.gameSky && SkyPic.gameSky(m) >= 0) return 0xFF000000 | SkyPic.FOG[SkyPic.gameSky(m)];
+        if (m == Registry.gameSky && SkyPic.gameSky(m) >= 0) return 0xFF000000 | SkyPic.FOG[SkyPic.gameSky(m)];
         if (m == Registry.menuSky && m.opt("theme") != null && m.getI("theme") >= 4) {      // the built-in animated themes: colors for the little preview
             int th = m.getI("theme");
             int[] c = th == 4 ? new int[]{0x05040F, 0x4A1270, 0x1A3A90} : th == 5 ? new int[]{0xFF9E66, 0x2A4794, 0x082142} : new int[]{0x05060F, 0x070A1A, 0x0B0D20};

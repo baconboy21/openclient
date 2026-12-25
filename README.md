@@ -7,7 +7,7 @@ Custom swords, wings, pets, kill effects, spawn effects, painted skies and a cle
 
 **Coming soon:** OpenClient Launcher, a free launcher that installs and starts OpenClient for you. You sign in on Microsoft's own page, and you need to own Minecraft: Java Edition.
 
-**Playing on 1.21.11?** There is a Fabric version too: see the [`1.21.11`](1.21.11) folder (it has its own DonutSMP tab, but not the new cosmetics and effects yet).
+**Playing on 1.21.11?** There is a Fabric version too, with the same cosmetics and effects plus its own DonutSMP tab: see the [`1.21.11`](1.21.11) folder.
 
 ## Discord
 

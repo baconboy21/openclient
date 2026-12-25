@@ -10,12 +10,15 @@ public class WorldRenderer {
     private int[] col = new int[128];
     private float cx, cy;
     private int cc = 0xFFFFFFFF;
-    private boolean hasColor;
+    private boolean hasColor, textured;
+    private float[] uv = new float[256];
+    private float cu, cv;
 
     public void begin(int glMode, int format) {
         mode = glMode;
         n = 0;
-        hasColor = false;
+        hasColor = textured = false;
+        cu = cv = 0f;
     }
 
     public WorldRenderer pos(double x, double y, double z) {
@@ -35,7 +38,7 @@ public class WorldRenderer {
         return color((int) (r * 255f), (int) (g * 255f), (int) (b * 255f), (int) (a * 255f));
     }
 
-    public WorldRenderer tex(double u, double v) { return this; }
+    public WorldRenderer tex(double u, double v) { cu = (float) u; cv = (float) v; textured = true; return this; }
     public WorldRenderer normal(float x, float y, float z) { return this; }
     public WorldRenderer lightmap(int a, int b) { return this; }
 
@@ -43,15 +46,19 @@ public class WorldRenderer {
         if (n * 2 + 2 > xy.length) {
             xy = java.util.Arrays.copyOf(xy, xy.length * 2);
             col = java.util.Arrays.copyOf(col, col.length * 2);
+            uv = java.util.Arrays.copyOf(uv, xy.length);
         }
         xy[n * 2] = cx;
         xy[n * 2 + 1] = cy;
         col[n] = cc;
+        uv[n * 2] = cu;
+        uv[n * 2 + 1] = cv;
         n++;
     }
 
     void finish() {
         if (n < 2) return;
+        if (textured) { pictures(); return; }
         int tris;
         float[] t;
         int[] tc;
@@ -94,6 +101,21 @@ public class WorldRenderer {
             }
         }
         Gfx.triangles(t, tc);
+    }
+
+    /** Shapes with a picture on them: everything becomes four-corner shapes. */
+    private void pictures() {
+        int[] ix;
+        int k = 0;
+        if (mode == GL11.GL_QUADS) { ix = new int[n / 4 * 4]; for (int i = 0; i < ix.length; i++) ix[k++] = i; }
+        else if (mode == GL11.GL_TRIANGLES) { ix = new int[n / 3 * 4]; for (int i = 0; i + 2 < n; i += 3) { ix[k++] = i; ix[k++] = i + 1; ix[k++] = i + 2; ix[k++] = i + 2; } }
+        else if (n >= 3 && (mode == GL11.GL_TRIANGLE_FAN || mode == GL11.GL_POLYGON)) { ix = new int[(n - 2) * 4]; for (int i = 1; i + 1 < n; i++) { ix[k++] = 0; ix[k++] = i; ix[k++] = i + 1; ix[k++] = i + 1; } }
+        else if (n >= 3 && (mode == GL11.GL_TRIANGLE_STRIP || mode == GL11.GL_QUAD_STRIP)) { ix = new int[(n - 2) * 4]; for (int i = 0; i + 2 < n; i++) { ix[k++] = i; ix[k++] = i + 1; ix[k++] = i + 2; ix[k++] = i + 2; } }
+        else return;
+        float[] p = new float[k * 2], q = new float[k * 2];
+        int[] c = new int[k];
+        for (int i = 0; i < k; i++) { int j = ix[i]; p[i * 2] = xy[j * 2]; p[i * 2 + 1] = xy[j * 2 + 1]; q[i * 2] = uv[j * 2]; q[i * 2 + 1] = uv[j * 2 + 1]; c[i] = col[j]; }
+        Gfx.pictures(p, q, c);
     }
 
     private void put(float[] t, int[] tc, int tri, int a, int b, int c) {

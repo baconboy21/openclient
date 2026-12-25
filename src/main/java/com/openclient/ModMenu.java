@@ -962,7 +962,7 @@ public class ModMenu extends GuiScreen {
             int y = base + r.y;
             if (y + r.h < top - 1 || y > bottom + 1) continue;
             if (r.kind == 0) sectionTitle(r.head, cx(), y + 3);
-            else if (r.kind == 2) drawPreview(previewOf(sel), cx(), y, r.w, r.h);
+            else if (r.kind == 2) { drawPreview(previewOf(sel), cx(), y, r.w, r.h); clipV(x0 + SIDE_W + 1, top, PW - SIDE_W - 1, bottom - top); }
             else drawOptRow(r, y);
         }
         int ny = base + rowsHeight(rows) - noteHeight() - 6 + 4;

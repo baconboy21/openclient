@@ -7,11 +7,15 @@ import java.util.Map;
 
 /** A feature with an on/off switch and a list of options shown in the menu. */
 public class Module {
+    /** Decides if an option is shown right now (see Opt.showIf). */
+    public interface ShowIf { boolean show(); }
+
     public static class Opt {
         public static final int BOOL = 0, NUM = 1, CYCLE = 2, TEXT = 3, ACTION = 4, COLOR = 5, KEY = 6;
         public final int type;
         public final String key, label;
         public float min, max, step, defNum;
+        public float startNum = Float.NaN;   // what new players and the Reset button get, when that is not defNum
         public boolean defBool;
         public String[] choices;
         public String defText = "";
@@ -20,6 +24,8 @@ public class Module {
         public Runnable action;
         public String section = "SETTINGS";
         public boolean hidden = false;   // saved value only, not shown in the menu
+        public ShowIf showIf;            // only shown while this says yes (null = always); its value is kept either way
+        public boolean shown() { return !hidden && (showIf == null || showIf.show()); }
         public int defColor = 0xFFFFFF;
         public Module owner;         // the mod this option belongs to (a merged mod shows options of the mods inside it)
         String full;                 // "moduleid.key", built once (saves garbage every frame)
@@ -56,14 +62,26 @@ public class Module {
         this.defaultOn = defaultOn;
     }
 
+    /** Always on: its switch can't turn it off (like the title screen's server button). */
+    public boolean lockedOn = false;
+
+    /** Only settings: no Enabled switch on its page. */
+    public boolean noSwitch = false;
+
+    /** Something you wear or an effect: the "hide every cosmetic" key takes it away (see Cosmetics). */
+    public boolean cosmetic = false;
+
     private String onKey;
     public boolean isOn() {
+        if (cosmetic && Cosmetics.hideNow()) return false;
+        if (lockedOn) return parent == null || parent.isOn();
         if (onKey == null) onKey = id + ".on";
         return Settings.getBool(onKey, defaultOn) && (parent == null || parent.isOn());
     }
 
     /** Only this mod's own switch (ignores the merged mod it lives in). */
     public boolean isOnSelf() {
+        if (lockedOn) return true;
         if (onKey == null) onKey = id + ".on";
         return Settings.getBool(onKey, defaultOn);
     }
@@ -82,7 +100,7 @@ public class Module {
 
     /** The heading for this mod inside a merged mod. */
     public String sectionTitle() { return sectionName.length() > 0 ? sectionName : name.toUpperCase(java.util.Locale.US); }
-    public void setOn(boolean b) { Settings.set(id + ".on", b); }
+    public void setOn(boolean b) { if (lockedOn) b = true; Settings.set(id + ".on", b); }
 
     /** Clicking the card runs this (opens a screen) instead of showing an options page. The switch still turns the module on/off. */
     public Module opens(Runnable r) { opener = r; return this; }
@@ -175,7 +193,7 @@ public class Module {
         for (Module c : children) c.resetOptions();
         for (Opt o : opts) {
             if (o.type == Opt.BOOL) setOpt(o, o.defBool);
-            else if (o.type == Opt.NUM) setOpt(o, o.defNum);
+            else if (o.type == Opt.NUM) setOpt(o, Float.isNaN(o.startNum) ? o.defNum : o.startNum);
             else if (o.type == Opt.CYCLE) setOpt(o, (int) o.defNum);
             else if (o.type == Opt.TEXT) setOpt(o, o.defText);
             else if (o.type == Opt.COLOR) setOpt(o, String.format("#%06X", o.defColor));

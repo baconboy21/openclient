@@ -5,7 +5,7 @@ set "HERE=%~dp0"
 title Building OpenClient for 1.21.11
 
 echo ==========================================
-echo   Building OpenClient 2.0 (Minecraft 1.21.11, Fabric)
+echo   Building OpenClient 3.0 (Minecraft 1.21.11, Fabric)
 echo   The first time can take 10 to 20 minutes.
 echo   Just leave this window open.
 echo ==========================================
@@ -36,27 +36,21 @@ del "%TOOLS%\gradle.zip"
 set "JAVA_HOME=%TOOLS%\jdk25"
 set "PATH=%JAVA_HOME%\bin;%PATH%"
 
-rem ---------- your default profile goes inside the mod (same file as the 1.8.9 version) ----------
-if exist "%HERE%default.openclient" (
-  echo Using your default.openclient as the default profile for new players.
-  copy /Y "%HERE%default.openclient" "%HERE%src\main\resources\assets\openclient\default.openclient" >nul
-)
-
 echo Step 3: building the mod. This is the long part...
 call "%TOOLS%\gradle-9.8.2\bin\gradle.bat" build --no-daemon
 if errorlevel 1 goto fail
 
-if not exist "%HERE%build\libs\openclient-2.0.jar" goto nojar
-copy /Y "%HERE%build\libs\openclient-2.0.jar" "%HERE%openclient-2.0-1.21.11.jar" >nul
+if not exist "%HERE%build\libs\openclient-3.0.jar" goto nojar
+copy /Y "%HERE%build\libs\openclient-3.0.jar" "%HERE%openclient-3.0-1.21.11.jar" >nul
 
 echo.
 echo ==========================================
 echo   DONE! Your mod file is:
-echo   %HERE%openclient-2.0-1.21.11.jar
+echo   %HERE%openclient-3.0-1.21.11.jar
 echo   Put it in the mods folder of a Fabric 1.21.11 instance
 echo   (with Fabric API in there too).
 echo ==========================================
-explorer /select,"%HERE%openclient-2.0-1.21.11.jar"
+explorer /select,"%HERE%openclient-3.0-1.21.11.jar"
 pause
 exit /b 0
 

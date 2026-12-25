@@ -17,4 +17,16 @@ public abstract class CameraMixin {
         a.set(0, (Float) a.get(0) + off[0]);
         a.set(1, (Float) a.get(1) + (front ? -off[1] : off[1]));
     }
+
+    @org.spongepowered.asm.mixin.Shadow protected abstract void setRotation(float yaw, float pitch);
+    @org.spongepowered.asm.mixin.Shadow protected abstract void setPosition(double x, double y, double z);
+
+    /** TikTok Recorder: the camera flies by itself. */
+    @org.spongepowered.asm.mixin.injection.Inject(method = "setup", at = @At("TAIL"), require = 0)
+    private void oc$film(net.minecraft.world.level.Level l, net.minecraft.world.entity.Entity e, boolean detached, boolean mirrored, float pt, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        double[] c = com.openclient.TikTok.camera(pt);
+        if (c == null) return;
+        setRotation((float) c[3], (float) c[4]);
+        setPosition(c[0], c[1], c[2]);
+    }
 }

@@ -39,6 +39,7 @@ public final class QolMods {
             lowered = false;
         }
 
+        smallChat(mc);
         applyChat(mc);
 
 
@@ -201,5 +202,16 @@ public final class QolMods {
     static boolean onHypixel() {
         String ip = G.serverAddress();
         return ip != null && ip.toLowerCase(Locale.US).contains("hypixel");
+    }
+
+    /** Once, after the first start or after loading a Clean Profile: chat text half as big, like the HUD. */
+    private static void smallChat(Object mc) {
+        if (!Settings.getBool("chat.small", false)) return;
+        Settings.remove("chat.small");
+        net.minecraft.client.Options o = net.minecraft.client.Minecraft.getInstance().options;
+        o.chatScale().set(0.5);
+        Settings.set("chat.scale", 50f);
+        try { o.save(); } catch (Throwable ignored) {}
+        Settings.save();
     }
 }

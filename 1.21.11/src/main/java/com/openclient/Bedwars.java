@@ -5,14 +5,7 @@ import com.google.gson.JsonParser;
 import com.openclient.compat.Minecraft;
 import com.openclient.compat.EnumChatFormatting;
 
-import java.io.BufferedReader;
-import java.io.OutputStream;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.util.LinkedHashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
@@ -22,11 +15,7 @@ import java.util.regex.Pattern;
 public final class Bedwars {
     private static final Pattern STAR = Pattern.compile("\\[(\\d{1,4})[^\\]\\s]{0,2}\\]");
     private static final Map<UUID, Integer> cache = new ConcurrentHashMap<UUID, Integer>();
-    private static final Set<UUID> asked = new LinkedHashSet<UUID>();
     private static final Map<UUID, Long> tried = new java.util.HashMap<UUID, Long>();
-    private static long lastRequest = 0;
-    private static volatile boolean busy = false;
-    private static volatile long pauseUntil = 0;       // after a rate-limit answer, wait
 
     private Bedwars() {}
 
@@ -39,7 +28,6 @@ public final class Bedwars {
     public static void clear() {
         cache.clear();
         tried.clear();
-        synchronized (asked) { asked.clear(); }
     }
 
     /** Star number, or -1 if not known (yet). */
@@ -63,8 +51,7 @@ public final class Bedwars {
                 }
             } catch (Exception ignored) {}
         }
-        if (apiKey != null && apiKey.length() > 0) requestDirect(id, apiKey);   // only with YOUR key, straight to Hypixel
-        return -1;
+        return apiKey != null && apiKey.length() > 0 ? StatsOverlay.star(id, apiKey) : -1;   // only with YOUR key, straight to Hypixel
     }
 
 
@@ -101,52 +88,6 @@ public final class Bedwars {
                 if (m != null && m.find()) cache.put(G.infoId(i), Integer.parseInt(m.group(1)));
             }
         } catch (Exception ignored) {}
-    }
-
-    /** Asks Hypixel directly with the player's own API key. */
-    private static void requestDirect(final UUID id, final String key) {
-        synchronized (asked) {
-            if (asked.contains(id)) return;
-            if (busy || System.currentTimeMillis() < pauseUntil) return;
-            if (System.currentTimeMillis() - lastRequest < 400) return;
-            asked.add(id);
-        }
-        busy = true;
-        lastRequest = System.currentTimeMillis();
-        new Thread(new Runnable() {
-            public void run() {
-                try {
-                    HttpURLConnection c = (HttpURLConnection) new URL("https://api.hypixel.net/v2/player?uuid=" + id.toString().replace("-", "")).openConnection();
-                    c.setConnectTimeout(6000);
-                    c.setReadTimeout(12000);
-                    c.setRequestProperty("API-Key", key);
-                    c.setRequestProperty("User-Agent", "OpenClient");
-                    int code = c.getResponseCode();
-                    if (code != 200) {
-                        pauseUntil = System.currentTimeMillis() + (code == 429 ? 60000L : 30000L);
-                        synchronized (asked) { asked.remove(id); }
-                        return;
-                    }
-                    BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-                    StringBuilder sb = new StringBuilder();
-                    String line;
-                    while ((line = r.readLine()) != null) sb.append(line);
-                    r.close();
-                    JsonObject o = new JsonParser().parse(sb.toString()).getAsJsonObject();
-                    long exp = -1;
-                    try {
-                        JsonObject bw = o.getAsJsonObject("player").getAsJsonObject("stats").getAsJsonObject("Bedwars");
-                        if (bw.has("Experience")) exp = bw.get("Experience").getAsLong();
-                    } catch (Exception ignored) {}
-                    cache.put(id, exp < 0 ? -2 : level(exp));
-                } catch (Exception e) {
-                    pauseUntil = System.currentTimeMillis() + 30000L;
-                    synchronized (asked) { asked.remove(id); }
-                } finally {
-                    busy = false;
-                }
-            }
-        }).start();
     }
 
     /** Hypixel's Bedwars level from experience. */

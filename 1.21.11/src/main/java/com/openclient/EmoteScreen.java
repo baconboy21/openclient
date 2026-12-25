@@ -18,6 +18,7 @@ public class EmoteScreen extends GuiScreen {
     private static final int N = Emotes.SLOTS;
     private int hover = -1;
     private int lastPlayed = -2;
+    private long since = 0L;                                 // when the little picture started its emote
     private int wheel = 0;
 
     private float outer() { return Math.min(height * 0.44f, 130f); }
@@ -43,7 +44,6 @@ public class EmoteScreen extends GuiScreen {
             wheel = np;
             hover = -1;
             lastPlayed = -2;
-            if (mc.thePlayer != null) Emotes.stop(mc.thePlayer.getUUID());
         }
     }
 
@@ -71,23 +71,26 @@ public class EmoteScreen extends GuiScreen {
         }
         Ui.round(cx - r0 + 3, cy - r0 + 3, (r0 - 3) * 2, (r0 - 3) * 2, r0 - 3, 0xF0101014);
 
-        // your character in the middle doing the emote you are pointing at
-        UUID me = mc.thePlayer.getUUID();
-        if (hover >= 0) {
-            String id = Emotes.slotId(wheel, hover);
-            if (hover != lastPlayed || !Emotes.isActive(me)) {
-                Emotes.play(me, id, System.currentTimeMillis());
-                lastPlayed = hover;
-            }
-        } else {
-            Emotes.stop(me);
-            lastPlayed = -2;
-        }
+        // your character in the middle doing the emote you are pointing at; outside the wheel you just keep doing yours
+        String show = hover >= 0 ? Emotes.slotId(wheel, hover) : "";
+        long now = System.currentTimeMillis();
+        if (hover != lastPlayed || show.length() > 0 && now - since > Emotes.length(show) * 1000f) { lastPlayed = hover; since = now; }     // again when it is over
         GlStateManager.pushMatrix();
         if (com.openclient.compat.Gfx.g != null) {
             int hs = (int) (r0 * 0.6f);
-            net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(com.openclient.compat.Gfx.g,
-                    (int) (cx - hs), (int) (cy - hs), (int) (cx + hs), (int) (cy + hs), (int) (r0 * 0.45f), 0.0625f, (float) cx, (float) cy, mc.thePlayer);
+            net.minecraft.client.renderer.entity.state.EntityRenderState st = com.openclient.compat.Minecraft.real().getEntityRenderDispatcher().getRenderer(mc.thePlayer).createRenderState(mc.thePlayer, 1f);
+            st.lightCoords = 15728880;
+            st.shadowPieces.clear();
+            st.outlineColor = 0;
+            if (st instanceof net.minecraft.client.renderer.entity.state.LivingEntityRenderState l) {
+                l.bodyRot = 180f; l.yRot = 0f; l.xRot = 0f;
+                l.boundingBoxWidth /= l.scale; l.boundingBoxHeight /= l.scale; l.scale = 1f;
+            }
+            Emotes.picture = show.length() > 0 ? st : null;
+            Emotes.pictureEmote = show;
+            Emotes.pictureSince = since;
+            com.openclient.compat.Gfx.g.submitEntityRenderState(st, r0 * 0.45f, new org.joml.Vector3f(0f, st.boundingBoxHeight / 2f + 0.0625f, 0f),
+                    new org.joml.Quaternionf().rotateZ((float) Math.PI), new org.joml.Quaternionf(), (int) (cx - hs), (int) (cy - hs), (int) (cx + hs), (int) (cy + hs));
         }
         GlStateManager.popMatrix();
         GlStateManager.disableLighting();
@@ -117,14 +120,8 @@ public class EmoteScreen extends GuiScreen {
         if (i < 0) return;
         String id = Emotes.slotId(wheel, i);
         if (id.length() == 0) return;
-        Emotes.stop(mc.thePlayer.getUUID());
         mc.displayGuiScreen(null);
         Emotes.playMine(id);
-    }
-
-    @Override
-    public void onGuiClosed() {
-        if (mc.thePlayer != null && lastPlayed != -2) Emotes.stop(mc.thePlayer.getUUID());
     }
 
     @Override

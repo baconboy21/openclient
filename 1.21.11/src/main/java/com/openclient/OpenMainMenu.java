@@ -1,5 +1,8 @@
 package com.openclient;
 
+import com.openclient.compat.Old;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.player.PlayerModel;
 import com.openclient.compat.Minecraft;
 import com.openclient.compat.Gui;
 import com.openclient.compat.GuiButton;
@@ -11,14 +14,17 @@ import com.openclient.compat.GL11;
 import java.io.IOException;
 
 /**
- * OpenClient's title screen: a soft blue and white gradient (Menu Background), the buttons in the middle,
- * your character on the right, with the OPENCLIENT title above the buttons. Your character walks in when the game starts; click to skip it.
+ * OpenClient's title screen: a painted sky (Menu Background), the title and buttons on the left, your character on the right,
+ * and small buttons at the bottom. Your character walks in when the game starts; click to skip it.
  */
 public class OpenMainMenu extends GuiScreen {
     // your skin (loaded once, kept between visits to the menu)
     private static ResourceLocation skin;
     private static boolean slim = false;
     private static boolean skinRequested = false;
+    /** For preview(): show everything that is on, seen a bit from above. */
+    static final Module ALL = new Module("all", "", "", false);
+    private static PlayerModel modelWide, modelSlim;
     // spinning (drag the character with the mouse)
     private static float yaw = 0f, spinVel = 0f;
     private boolean dragging = false;
@@ -45,8 +51,21 @@ public class OpenMainMenu extends GuiScreen {
         return (float) (Math.pow(2.0, -10.0 * x) * Math.sin((x * 10.0 - 0.75) * (2.0 * Math.PI / 3.0)) + 1.0);
     }
 
-    /** Top of the button block: the buttons (and the Discord bar, if any) sit in the middle of the screen. */
-    private int topY() { return height / 2 - (OpenClient.DISCORD.length() > 0 ? 68 : 52); }
+    // The whole screen is designed 960 x 540 big; u() turns that into your window.
+    float unit() { return Math.max(0.62f, Math.min(1.5f, Math.min(width / 960f, height / 540f))); }
+    int u(float v) { return Math.round(v * unit()); }
+    UIFont font(float size) { return UIFont.get(Math.max(7, Math.round(size * unit()))); }
+    int leftX() { return Math.round(width * 0.078f); }
+    /** Top of the buttons. */
+    int topY() { return Math.round(height * 0.333f); }
+
+    static final int EDGE = 0x38BED0FF, WHITE = 0xFFEEF3FF, SOFT = 0xFFB9CBFF;
+
+    /** A dark see-through box with a thin light edge: what every button here is made of. */
+    static void box(float x, float y, float w, float h, float r, int fill, int edge) {
+        Ui.round(x, y, w, h, r, edge);
+        Ui.round(x + 1, y + 1, w - 2, h - 2, Math.max(1f, r - 1), fill);
+    }
 
     /** Text color that reads well on top of a given fill color. */
     static int textOn(int argb) {
@@ -54,8 +73,8 @@ public class OpenMainMenu extends GuiScreen {
         return (0.299f * r + 0.587f * g + 0.114f * b) > 160f ? 0xFF16203A : 0xFFFFFFFF;
     }
 
-    /** The plain (non-blue) button fill: white glass on the light theme, navy glass on the dark one. */
-    static int plainFill() { return Theme.dark ? 0xE6141A2C : 0xEFFFFFFF; }
+    /** The plain (non-blue) button fill: dark glass. */
+    static int plainFill() { return 0xA80A0F22; }
 
 
     // ---- Menu Background > button colors (every part of the title screen can be recolored)
@@ -104,15 +123,18 @@ public class OpenMainMenu extends GuiScreen {
         for (String k : BTN_KEYS) Settings.set("menusky." + k, "");
     }
 
-    private static class FlatButton extends GuiButton {
-        private final boolean accent;
-        private final String ckey;
+    static class FlatButton extends GuiButton {
+        final boolean accent;
+        final String ckey, icon;
+        private final float unit;
         float k = 1f, ox = 0f, oy = 0f;   // k: 0..1 pop-in progress; (ox, oy): where it pops out from
 
-        FlatButton(int id, int x, int y, int w, int h, String text, boolean accent, String ckey) {
+        FlatButton(int id, int x, int y, int w, int h, String text, boolean accent, String ckey, String icon, float unit) {
             super(id, x, y, w, h, text);
             this.accent = accent;
             this.ckey = ckey;
+            this.icon = icon;
+            this.unit = unit;
         }
 
         @Override
@@ -131,12 +153,16 @@ public class OpenMainMenu extends GuiScreen {
             int base = accent ? bc(ckey, Ui.ACCENT) : bc(ckey, plainFill());
             int bg;
             if (accent) bg = hovered ? (Settings.getStr("menusky." + ckey, "").length() == 0 ? Ui.accentHot() : lighten(base, 0.18f)) : base;
-            else bg = hovered ? (Theme.dark ? lighten(base, 0.08f) : darken(base, 0.05f) | 0xFF000000) : base;
-            Ui.round(xPosition + 0.5f, yPosition + 1.5f, width, height, 6, 0x22000000);          // soft shadow
-            Ui.round(xPosition, yPosition, width, height, 6, bg);
-            if (hovered && !accent) Ui.round(xPosition, yPosition + height - 2, width, 2, 1, Ui.ACCENT);
-            UIFont f = UIFont.get(9);
-            f.drawCentered(displayString, xPosition + width / 2f, yPosition + (height - f.height()) / 2f, textOn(bg), false);
+            else bg = hovered ? lighten(base, 0.14f) : base;
+            float r = 7 * unit;
+            box(xPosition, yPosition, width, height, r, bg, accent ? lighten(base, 0.3f) : hovered ? 0x90BED0FF : EDGE);
+            int is = Math.round(16 * unit), ix = xPosition + Math.round(12 * unit), iy = yPosition + (height - is) / 2, tc = textOn(bg | 0xFF000000), ic = accent ? tc : tc == 0xFFFFFFFF ? SOFT : tc;
+            if (icon.equals("users")) {                                                        // two people
+                Icons.draw(Icons.named("user"), ix + Math.round(5 * unit), iy, is, lighten(darken(ic, 0.25f), 0f));
+                Icons.draw(Icons.named("user"), ix - Math.round(3 * unit), iy, is, ic);
+            } else Icons.draw(Icons.named(icon), ix, iy, is, ic);
+            UIFont f = UIFont.get(Math.max(7, Math.round(11 * unit)));
+            f.draw(displayString, ix + is + Math.round(10 * unit), yPosition + (height - f.height()) / 2f, tc, true);
             if (anim) GlStateManager.popMatrix();
         }
     }
@@ -148,21 +174,56 @@ public class OpenMainMenu extends GuiScreen {
         spinVel = 0f;
         dragging = false;
         buttonList.clear();
-        int w = 200, h = 20, gap = 5;
-        int x = width / 2 - w / 2;
-        int y = topY();
-        int half = (w - gap) / 2;
-        buttonList.add(new FlatButton(0, x, y, w, h, "Singleplayer", false, "btn_single"));
-        buttonList.add(new FlatButton(1, x, y + (h + gap), w, h, "Multiplayer", false, "btn_multi"));
-        if (srvShown()) {
-            buttonList.add(new FlatButton(2, x, y + 2 * (h + gap), half, h, srvName(), false, "btn_hyp"));
-            buttonList.add(new FlatButton(3, x + half + gap, y + 2 * (h + gap), half, h, "Mods", true, "btn_mods"));
-        } else {
-            buttonList.add(new FlatButton(3, x, y + 2 * (h + gap), w, h, "Mods", true, "btn_mods"));
-        }
-        buttonList.add(new FlatButton(4, x, y + 3 * (h + gap), w, h + 6, "Minecraft Settings", false, "btn_mcset"));
+        addButtons();
         for (GuiButton gb : buttonList) gb.visible = phase == 2;
 
+        loadSkin();
+    }
+
+    void addButtons() {
+        int w = u(280), h = u(38), gap = u(7), x = leftX(), y = topY(), big = Math.round((w - gap) * 0.575f);
+        float un = unit();
+        buttonList.add(new FlatButton(0, x, y, w, h, "Singleplayer", false, "btn_single", "user", un));
+        buttonList.add(new FlatButton(1, x, y + (h + gap), w, h, "Multiplayer", false, "btn_multi", "users", un));
+        if (srvShown()) {
+            buttonList.add(new FlatButton(2, x, y + 2 * (h + gap), big, h, srvName(), true, "btn_hyp", "play", un));
+            buttonList.add(new FlatButton(3, x + big + gap, y + 2 * (h + gap), w - big - gap, h, "Mods", false, "btn_mods", "sliders", un));
+        } else {
+            buttonList.add(new FlatButton(3, x, y + 2 * (h + gap), w, h, "Mods", true, "btn_mods", "sliders", un));
+        }
+        buttonList.add(new FlatButton(4, x, y + 3 * (h + gap), w, h, "Minecraft Settings", false, "btn_mcset", "gear", un));
+    }
+
+    /** The middle of the buttons (they pop out of there). */
+    float midX() { return leftX() + u(140); }
+    float midY() { return topY() + u(82); }
+
+    /** Colors of the account box. */
+    int fill() { return plainFill(); }
+    int edge() { return EDGE; }
+    int ink() { return WHITE; }
+
+    /** The title screen in the style you picked. */
+    static OpenMainMenu make() { return classic() ? new ClassicMenu() : new OpenMainMenu(); }
+    static boolean classic() { return Registry.menuSky != null && Registry.menuSky.getI("layout") == 1; }
+
+    /** 0 = new, 1 = classic. The background changes with it, unless you picked one yourself. */
+    static void layout(int i) {
+        Module m = Registry.menuSky;
+        m.setOpt(m.opt("layout"), i);
+        int t = m.getI("theme");
+        if (t == 3 || t == 13) m.setOpt(m.opt("theme"), i == 1 ? 3 : 13);
+        m.setOn(true);
+    }
+
+    /** Your real skin (asked for once): for the title screen, the mod menu's little face and every preview with a character. */
+    /** Your real skin has arrived (until then you see Steve or Alex). */
+    static boolean skinCame = false;
+
+    static void loadSkin() {
+        skin = Old.mySkin();                                  // Minecraft loads it by itself; Steve or Alex until then
+        slim = Old.mySlim();
+        skinCame = !Old.isDefaultSkin(Old.menuSkin());
     }
 
     @Override
@@ -178,19 +239,235 @@ public class OpenMainMenu extends GuiScreen {
     }
 
     // your character stands on the RIGHT, facing you, not moving
-    private int charX() { return (int) (width * 0.86f); }
-    private int feetY() { return (int) (height * 0.90f); }
-    private float charScale() { return height * 0.29f; }
+    int charX() { return (int) (width * 0.72f); }
+    int feetY() { return (int) (height * 0.79f); }
+    float charScale() { return height * 0.29f; }
+
+    /** The skin you wear right now: the Skin Changer's, else your real one (Steve or Alex until it has loaded). */
+    static ResourceLocation mySkin() {
+        ResourceLocation worn = Skins.current();
+        if (worn != null) return worn;
+        loadSkin();
+        return skin;
+    }
+
+    /** Thin arms? (for the skin that mySkin() gives) */
+    static boolean mySlim() { return Skins.current() != null ? Skins.currentSlim() : slim; }
+
+    /** Your character standing still, for previews: feet at (x, y), one block = s, turned by yaw. forced: this cosmetic shows even while it is off. */
+    static void preview(float x, float y, float s, float yaw, Module forced) {
+        if (mySkin() == null) return;
+        boolean run = forced == Registry.trails && forced != null;          // a trail needs somebody who runs
+        body(Minecraft.getMinecraft(), x, y, s, yaw, run ? (System.currentTimeMillis() % 600000L) / 1000f * 11f : 0f, run ? 0.8f : 0f, -1f, 0f, 0f, 0f, forced);
+    }
+
+    /** You, running, with everything you wear (the loading screen). */
+    static void running(float x, float y, float s, float yaw, float swing) {
+        if (mySkin() == null) return;
+        runTrail = true;
+        try { body(Minecraft.getMinecraft(), x, y, s, yaw, swing, 0.9f, -1f, 0f, 0f, 0f, null); } finally { runTrail = false; }
+    }
+    private static boolean runTrail = false;
+    private static float wind = -1f;
+
+    private static float[] fly = null;
+    /** Flying like a superhero: no wings and no cape (the very first start). */
+    static boolean plain = false;
+
+    /** You, flying: tilted forward by pitch and leaning to the side by lean. Your own wings, or the normal ones when you wear none. */
+    static void flying(float x, float y, float s, float yaw, float pitch, float lean) {
+        if (mySkin() == null) return;
+        wind = 12f;
+        fly = new float[]{pitch, lean};
+        try { body(Minecraft.getMinecraft(), x, y + s, s, yaw, 0f, 0f, -1f, 0f, 0f, -pitch * 0.7f, null); } finally { wind = -1f; fly = null; }
+    }
+
+    /** You, standing still in the wind (the lookout loading screen). */
+    static void lookingOut(float x, float y, float s, float yaw, float time) {
+        if (mySkin() == null) return;
+        wind = 26f + 9f * (float) Math.sin(time * 1.9) + 5f * (float) Math.sin(time * 4.3 + 1);
+        try { body(Minecraft.getMinecraft(), x, y, s, yaw, 0f, 0f, -1f, 0f, 0f, -8f, null); } finally { wind = -1f; }
+    }
 
     private float headTop() {
         return CustomModel.forMenu() != null ? CustomModel.menuHeightBlocks() * charScale() * 0.95f : 1.875f * charScale();
     }
 
     private void drawCharacter(float px, float yawDeg, float swing, float swingAmt, float waveT, float waveK, float headYaw, float headPitch) {
-        float bob = swingAmt > 0.001f ? (1f - Math.abs((float) Math.cos(swing * 0.6662f))) * charScale() * 0.03f * swingAmt : 0f;   // body rises a little between steps
-        // 1.21.11 draws the character itself (in real GUI pixels, so our own size is taken out again)
-        G.drawPlayer(px * uiK, (feetY() - bob) * uiK, charScale() * uiK, yawDeg, swing, swingAmt, waveT, waveK, headYaw, headPitch);
+        CustomModel cm = CustomModel.forMenu();
+        if (cm != null) {
+            G.drawPlayer(px * uiK, feetY() * uiK, charScale() * uiK, yawDeg, swing, swingAmt, waveT, waveK, headYaw, headPitch);
+            return;
+        }
+        body(mc, px, feetY(), charScale(), yawDeg, swing, swingAmt, waveT, waveK, headYaw, headPitch, null);
     }
+
+    // your cape, moving like in a game: it hangs behind the spot you were a moment ago
+    private static float capeLag = 0f, capeSide = 0f, capeYaw = 0f;
+    private static long capeAt = 0;
+
+    private static float[] capeMove(float yaw, float swing, float amt) {
+        long now = System.nanoTime();
+        float dt = (now - capeAt) / 1e9f;
+        if (dt > 0.0005f) {
+            if (dt > 0.5f) { capeLag = amt * 56f; capeSide = 0f; capeYaw = yaw; dt = 0f; }
+            capeAt = now;
+            float k = 1f - (float) Math.pow(0.75, dt * 20f), turn = yaw - capeYaw;      // Minecraft moves it a quarter of the way every tick
+            while (turn > 180f) turn -= 360f;
+            while (turn < -180f) turn += 360f;
+            capeYaw = yaw;
+            capeLag += (amt * 56f - capeLag) * k;
+            capeSide += (Math.max(-1f, Math.min(1f, dt > 0f ? turn / dt / 360f : 0f)) * 28f - capeSide) * k;
+        }
+        if (wind >= 0f) return new float[]{wind, (float) Math.sin(System.nanoTime() / 1e9 * 2.3) * 3f};
+        float bounce = (float) Math.sin(swing * 0.6662f * 2f) * 5f * amt;
+        return new float[]{Math.min(95f, capeLag + bounce + Math.abs(capeSide) * 0.6f), capeSide / 2f};
+    }
+
+    private static void body(final Minecraft mc, float px, float feetY, float s, float yawDeg, float swing, float swingAmt, float waveT, float waveK,
+                             float headYaw, float headPitch, Module forced) {
+        ResourceLocation skin = mySkin();
+        boolean slim = mySlim();
+        if (skin == null) return;
+        final float[] fly = OpenMainMenu.fly, capeMove = capeMove(yawDeg, swing, swingAmt);
+        final boolean plain = OpenMainMenu.plain, runTrail = OpenMainMenu.runTrail;
+        final int streak = KillStreak.shown;
+        final ResourceLocation look = skin;
+        final boolean thin = slim;
+        float side = s * 3.4f, up = s * 3.6f, down = s * 1.4f;
+        Scene3D.flat((int) (px - side), (int) (feetY - up), (int) (px + side), (int) (feetY + down), "character", () -> {
+            int was = KillStreak.shown;
+            KillStreak.shown = streak;
+            try { person(look, thin, px, feetY, s, yawDeg, swing, swingAmt, waveT, waveK, headYaw, headPitch, forced, fly, plain, runTrail, capeMove); } finally { KillStreak.shown = was; }
+        });
+    }
+
+    /** You, running, right now on the picture that is set up (the FPS test). */
+    static void direct(int w, int h, float x, float y, float s, float yaw, float swing) {
+        com.openclient.gl.Gl.begin(new org.joml.Matrix4f(), 0xF000F0, new org.joml.Matrix4f().setOrtho(0f, w, h, 0f, -3000f, 3000f));
+        try { person(mySkin(), mySlim(), x, y, s, yaw, swing, 0.9f, -1f, 0f, 0f, 0f, null, null, false, true, new float[]{20f, 0f}); } finally { com.openclient.gl.Gl.end(); }
+    }
+
+    /** Draws you (3D, inside Scene3D). */
+    private static void person(ResourceLocation skin, boolean slim, float px, float feetY, float s, float yawDeg, float swing, float swingAmt, float waveT, float waveK,
+                               float headYaw, float headPitch, Module forced, float[] fly, boolean plain, boolean runTrail, float[] capeMove) {
+        boolean headless = false;
+        PlayerModel m = slim ? (modelSlim == null ? modelSlim = Old.body(true) : modelSlim) : (modelWide == null ? modelWide = Old.body(false) : modelWide);
+        com.openclient.gl.GlStateManager.enableColorMaterial();
+        com.openclient.gl.GlStateManager.pushMatrix();
+        float bob = swingAmt > 0.001f ? (1f - Math.abs((float) Math.cos(swing * 0.6662f))) * s * 0.03f * swingAmt : 0f;   // body rises a little between steps
+        com.openclient.gl.GlStateManager.translate(px, feetY - bob, 100.0F);
+        com.openclient.gl.GlStateManager.scale(-s, s, s);
+        com.openclient.gl.GlStateManager.rotate(180.0F, 0.0F, 0.0F, 1.0F);
+        if (forced != null && (forced == Registry.auras || forced == Registry.trails || forced == ALL)) com.openclient.gl.GlStateManager.rotate(16f, 1f, 0f, 0f);      // seen a bit from above, so the ring shows
+        if (fly != null) { com.openclient.gl.GlStateManager.translate(0f, 1f, 0f); com.openclient.gl.GlStateManager.rotate(24f, 1f, 0f, 0f); com.openclient.gl.GlStateManager.translate(0f, -1f, 0f); }      // from above, so you see the wings
+        com.openclient.gl.GlStateManager.rotate(135.0F, 0.0F, 1.0F, 0.0F);
+        com.openclient.gl.RenderHelper.disableStandardItemLighting();
+        com.openclient.gl.GlStateManager.disableLighting();
+        com.openclient.gl.GlStateManager.rotate(-135.0F, 0.0F, 1.0F, 0.0F);
+        com.openclient.gl.GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
+        com.openclient.gl.GlStateManager.enableRescaleNormal();
+        com.openclient.gl.GlStateManager.rotate(yawDeg, 0.0F, 1.0F, 0.0F);
+        if (fly != null) {                                          // around the middle of your body
+            com.openclient.gl.GlStateManager.translate(0f, 1f, 0f);
+            com.openclient.gl.GlStateManager.rotate(fly[1], 0f, 0f, 1f);
+            com.openclient.gl.GlStateManager.rotate(-fly[0], 1f, 0f, 0f);
+            com.openclient.gl.GlStateManager.translate(0f, -1f, 0f);
+        }
+        com.openclient.gl.GlStateManager.scale(-1.0F, -1.0F, 1.0F);
+        com.openclient.gl.GlStateManager.scale(0.9375F, 0.9375F, 0.9375F);
+        com.openclient.gl.GlStateManager.translate(0.0F, -1.5078125F, 0.0F);
+        com.openclient.gl.GlStateManager.color(1f, 1f, 1f, 1f);
+        com.openclient.gl.GlStateManager.enableDepth();
+        com.openclient.gl.GlStateManager.depthMask(true);
+        com.openclient.gl.GlStateManager.clear(256);        // the background must never hide wings, pets or trails that reach behind you
+        com.openclient.gl.GlStateManager.enableTexture2D();
+        com.openclient.gl.GlStateManager.enableAlpha();
+        com.openclient.gl.GlStateManager.alphaFunc(516, 0.1F);
+        com.openclient.gl.GlStateManager.disableBlend();
+        com.openclient.gl.GlStateManager.disableCull();     // draw both sides of every box: the flipped drawing space was showing the inside faces (the "broken arm")
+        com.openclient.gl.Gl.bindTexture(skin);
+        float f = 0.0625F;
+        m.resetPose();                                             // a plain standing pose
+        m.leftArm.zRot = 0f; m.rightArm.zRot = 0f;
+        if (swingAmt > 0.001f) {   // Minecraft's walk: opposite arm and leg swing together
+            float ph = swing * 0.6662f, pi = 3.1415927f;
+            m.rightLeg.xRot = (float) Math.cos(ph) * 1.4f * swingAmt;
+            m.leftLeg.xRot = (float) Math.cos(ph + pi) * 1.4f * swingAmt;
+            m.rightArm.xRot = (float) Math.cos(ph + pi) * swingAmt;
+            m.leftArm.xRot = (float) Math.cos(ph) * swingAmt;
+        }
+        if (fly != null) {                                          // arms back, legs together and swinging a little
+            float q = (float) Math.sin(System.nanoTime() / 1e9 * 5.0);
+            m.rightArm.xRot = m.leftArm.xRot = 0.35f + q * 0.05f;
+            m.rightArm.zRot = 0.32f; m.leftArm.zRot = -0.32f;
+            m.rightLeg.xRot = 0.12f + q * 0.12f; m.leftLeg.xRot = 0.12f - q * 0.12f;
+            if (plain) { m.rightArm.xRot = -3.0f + q * 0.06f; m.rightArm.zRot = 0.06f; }      // one fist forward
+        }
+        if (waveT >= 0f) {   // waving: right arm up, wobbling side to side
+            m.rightArm.xRot = m.rightArm.xRot * (1f - waveK) - 2.75f * waveK;
+            m.rightArm.yRot = 0f;
+            m.rightArm.zRot = (float) Math.sin(waveT * 9.0) * 0.35f * waveK;
+        }
+        m.head.yRot = headYaw / 57.29578f;
+        m.head.xRot = headPitch / 57.29578f;
+        m.setAllVisible(true);
+        com.openclient.gl.Gl.part(m.root(), f);
+        float age = (System.currentTimeMillis() % 3600000L) / 50f;
+        if (Registry.wings != null && (forced == Registry.wings || ((forced == null || forced == ALL) && (fly != null && !plain || fly == null && Registry.wings.isOn())))) {      // your wings and hat too
+            com.openclient.gl.GlStateManager.pushMatrix();
+            Wings.body(false, fly != null || swingAmt > 0.1f, age, 1f);
+            com.openclient.gl.GlStateManager.popMatrix();
+            com.openclient.gl.GlStateManager.disableCull();
+        }
+        if (Registry.hats != null && (forced == Registry.hats || ((forced == null || forced == ALL) && Registry.hats.isOn()))) {
+            com.openclient.gl.GlStateManager.pushMatrix();
+            com.openclient.gl.Gl.postRender(m.head, f);
+            Hats.hat(age, 1f);
+            com.openclient.gl.GlStateManager.popMatrix();
+            com.openclient.gl.GlStateManager.disableCull();
+            com.openclient.gl.GlStateManager.color(1f, 1f, 1f, 1f);
+        }
+        if (Registry.masks != null && (forced == Registry.masks || ((forced == null || forced == ALL) && Registry.masks.isOn()))) {
+            com.openclient.gl.GlStateManager.pushMatrix();
+            com.openclient.gl.Gl.postRender(m.head, f);
+            Wear.head(Registry.masks, "mask" + Registry.masks.getI("mask"), age, 1f);
+            com.openclient.gl.GlStateManager.popMatrix();
+        }
+        if (forced == ALL && Registry.customSword != null && Registry.customSword.isOn()) {          // your sword, in the dressing room
+            int depth = com.openclient.gl.GL11.glGetInteger(com.openclient.gl.GL11.GL_MODELVIEW_STACK_DEPTH);
+            com.openclient.gl.GlStateManager.pushMatrix();
+            com.openclient.gl.Gl.postRender(m.rightArm, f);
+            com.openclient.gl.GlStateManager.translate(-0.0625f, 0.4375f, 0.0625f);
+            try { Knives.drawThirdPerson(); } catch (Throwable t) { Knives.logOnce("sword in the preview", t); }
+            Knives.restoreStack(depth);
+            com.openclient.gl.GlStateManager.disableLighting();
+            com.openclient.gl.GlStateManager.enableTexture2D();
+            com.openclient.gl.GlStateManager.color(1f, 1f, 1f, 1f);
+        }
+        if (Registry.auras != null && (forced == Registry.auras || ((forced == null || forced == ALL) && Registry.auras.isOn()))) Auras.onBody(1f, false);
+        if (Registry.trails != null && (forced == Registry.trails || ((forced == ALL || runTrail) && Registry.trails.isOn()))) Auras.trailOnBody(skin, slim);
+        if (Registry.pets != null && (forced == Registry.pets || ((forced == null || forced == ALL) && Registry.pets.isOn()))) Wear.petOnBody(age, 1f, yawDeg, 0f, false);
+        ResourceLocation cape = fly != null && plain ? null : Capes.menu();
+        if (cape != null) {
+            com.openclient.gl.GlStateManager.pushMatrix();
+            com.openclient.gl.GlStateManager.translate(0.0F, 0.0F, 0.125F);
+            float[] sw = capeMove;           // the same three turns Minecraft uses for a cape in a game
+            com.openclient.gl.GlStateManager.rotate(6.0F + sw[0], 1.0F, 0.0F, 0.0F);
+            com.openclient.gl.GlStateManager.rotate(sw[1], 0.0F, 0.0F, 1.0F);
+            com.openclient.gl.GlStateManager.rotate(-sw[1], 0.0F, 1.0F, 0.0F);
+            com.openclient.gl.GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
+            com.openclient.gl.Gl.bindTexture(cape);
+            Old.cape(f);
+            com.openclient.gl.GlStateManager.popMatrix();
+        }
+        com.openclient.gl.GlStateManager.disableRescaleNormal();
+        com.openclient.gl.RenderHelper.disableStandardItemLighting();
+        com.openclient.gl.GlStateManager.popMatrix();
+        com.openclient.gl.GlStateManager.clear(256);
+    }
+
+
 
     // The whole title screen is drawn like at GUI scale 2, even when your game GUI scale is bigger (then everything is huge).
     private float uiK = 1f;
@@ -212,14 +489,80 @@ public class OpenMainMenu extends GuiScreen {
     }
 
     /** Plain blue and white gradient, used if the moving background cannot be drawn. */
-    private void fallbackBackground() {
+    void fallbackBackground() {
         Ui.gradH(0, 0, width, height, 0x2D5BFF, 0xD9E4FF);
         drawGradientRect(0, 0, width, height, 0x00FFFFFF, 0x66FFFFFF);
+    }
+
+    /** Makes the left side and the bottom darker, so the text is easy to read on every background. */
+    void shade() {
+        GlStateManager.disableTexture2D();
+        GlStateManager.enableBlend();
+        GlStateManager.disableAlpha();
+        GlStateManager.disableCull();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        GlStateManager.shadeModel(GL11.GL_SMOOTH);
+        float m = width * 0.55f, d = height * 0.7f;
+        GL11.glBegin(GL11.GL_QUADS);
+        GL11.glColor4f(0.016f, 0.027f, 0.078f, 0.62f); GL11.glVertex2f(0, 0); GL11.glVertex2f(0, height);
+        GL11.glColor4f(0.016f, 0.027f, 0.078f, 0.05f); GL11.glVertex2f(m, height); GL11.glVertex2f(m, 0);
+        GL11.glVertex2f(m, 0); GL11.glVertex2f(m, height); GL11.glVertex2f(width, height); GL11.glVertex2f(width, 0);
+        GL11.glColor4f(0.016f, 0.027f, 0.078f, 0f); GL11.glVertex2f(0, d);
+        GL11.glColor4f(0.016f, 0.027f, 0.078f, 0.55f); GL11.glVertex2f(0, height); GL11.glVertex2f(width, height);
+        GL11.glColor4f(0.016f, 0.027f, 0.078f, 0f); GL11.glVertex2f(width, d);
+        GL11.glEnd();
+        GlStateManager.shadeModel(GL11.GL_FLAT);
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        GlStateManager.enableTexture2D();
+        GlStateManager.enableAlpha();
+    }
+
+    int hintGap() { return u(20); }
+    int hintColor() { return 0xB0DBE4FF; }
+
+    int logo = LogoColor.NORMAL;
+
+    /** Finds the color for CLIENT, before anything is drawn over the background. */
+    void logoBox() {
+        float tw = u(280), th = UIFont.fitHeight("OPENCLIENT", tw);
+        logo = LogoColor.get(mc, leftX(), topY() - u(24) - th, tw, th, width, height);
+    }
+
+    void title() {
+        // the title: OPEN in white, CLIENT in light blue
+        float tw = u(280), th = UIFont.fitHeight("OPENCLIENT", tw), ty = topY() - u(24) - th, left = leftX();
+        LogoColor.draw(left, ty, tw, logo);
+        UIFont tiny = font(8);
+        String ver = "OpenClient " + OpenClient.VERSION + " | Minecraft 1.21.11";
+        tiny.draw(ver, width - u(20) - tiny.width(ver), height - tiny.height() - u(16), 0xE0DBE4FF, true);
+    }
+
+    /** The soft shadow your character stands on. */
+    void shadow(float cx, float cy) {
+        float rx = charScale() * 0.72f, ry = charScale() * 0.11f;
+        GlStateManager.disableTexture2D();
+        GlStateManager.enableBlend();
+        GlStateManager.disableAlpha();
+        GlStateManager.disableCull();
+        GlStateManager.shadeModel(GL11.GL_SMOOTH);
+        GL11.glBegin(GL11.GL_TRIANGLE_FAN);
+        GL11.glColor4f(0f, 0f, 0f, 0.5f); GL11.glVertex2f(cx, cy);
+        GL11.glColor4f(0f, 0f, 0f, 0f);
+        for (int i = 0; i <= 32; i++) { double a = Math.PI * 2 * i / 32; GL11.glVertex2f(cx + (float) Math.cos(a) * rx, cy + (float) Math.sin(a) * ry); }
+        GL11.glEnd();
+        GlStateManager.shadeModel(GL11.GL_FLAT);
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        GlStateManager.enableTexture2D();
+        GlStateManager.enableAlpha();
     }
 
     private void drawInner(int mouseX, int mouseY, float partialTicks) {
         if (!SkyShader.draw(mc, width, height)) fallbackBackground();
         Christmas.drawSnow(width, height);
+        shade();
+        logoBox();
         if (phase == 1 && Registry.reduceMotion != null && Registry.reduceMotion.isOn()) phase = 2;   // Reduce Motion: skip the walk-in
 
         long now = System.nanoTime();
@@ -231,9 +574,9 @@ public class OpenMainMenu extends GuiScreen {
             T = (now - introT0) / 1e9f;
             if (T >= T_END) phase = 2;
         }
-        float cx = width / 2f;
+        float cx = midX();
         {   // the buttons spring out of the middle of their column one after another
-            float ox = cx, oy = topY() + 50f;
+            float ox = cx, oy = midY();
             for (int i = 0; i < buttonList.size(); i++) {
                 GuiButton gb = buttonList.get(i);
                 if (!(gb instanceof FlatButton)) continue;
@@ -306,25 +649,21 @@ public class OpenMainMenu extends GuiScreen {
         fYaw += (tY - fYaw) * kf; fHead += (tH - fHead) * kf; fPitch += (tP - fPitch) * kf;
         if (phase == 2) yawDraw = yaw - fYaw;
 
+        shadow(px, feetY() + 2);
         drawCharacter(px, yawDraw, sw, sa, wt, wk, fHead, fPitch);
         drawDust(dt);
 
         UIFont small = UIFont.get(9);
-        if (phase == 2) small.drawCentered("drag to spin", charX(), feetY() + 6, Theme.dark ? 0xFF8A94AD : 0xFF4A5A80, false);
+        if (phase == 2) small.drawCentered("drag to spin", charX(), feetY() + hintGap(), hintColor(), !classic());
         float fade = phase == 2 ? 1f : clamp01((T - 0.6f) / 0.5f);
         if (fade > 0.01f) {
-            drawAccountTab(mouseX, mouseY, 10);
             drawTopRight(mouseX, mouseY);
             drawDiscord(mouseX, mouseY);
             drawBottomBar(mouseX, mouseY);
-            UIFont title = UIFont.get(18);                // the OPENCLIENT title above the buttons
-            title.drawCentered("OPENCLIENT", width / 2f, topY() - 44, 0xFFFFFFFF, true);
-            UIFont tiny = UIFont.get(7, false);
-            String ver = "OpenClient " + OpenClient.VERSION + "  |  Minecraft 1.21.11";
-            tiny.draw(ver, 8, height - tiny.height() - 6, Theme.dark ? 0xAAFFFFFF : 0xCC24345C, false);
+            title();
         }
         super.drawScreen(mouseX, mouseY, partialTicks);
-        if (fade > 0.01f) Christmas.drawCaps(buttonList, width / 2f + 78f, topY() - 8f);
+        if (fade > 0.01f) drawAccountTab(mouseX, mouseY, 10);          // last, so its list opens over everything
         if (fade > 0.01f) try { CrashReports.drawBanner(mouseX, mouseY, width); } catch (Throwable ignored) {}
     }
 
@@ -362,20 +701,45 @@ public class OpenMainMenu extends GuiScreen {
     }
 
     // ---- top right: quit (X)
-    private int[] quitBox() { return new int[]{width - 15 - 20, 10, 20, 20}; }
+    int[] quitBox() { return new int[]{width - 15 - 20, 10, 20, 20}; }
 
-    private void drawTopRight(int mx, int my) {
+    // ---- top right: the background. Click = the next one, right click = the one before.
+    private static final int[] SKY_ORDER = {13, 9, 10, 11, 12, 14, 15, 16, 7, 8, 3};
+    int[] skyBox() { int w = Math.round(font(9).width(skyName())) + 40; return new int[]{quitBox()[0] - 6 - w, 10, w, 20}; }
+
+    private static String skyName() {
+        Module m = Registry.menuSky;
+        int t = m.getI("theme");
+        return !m.isOn() || t == 3 ? "Blue" : t == 2 ? "My picture" : m.opt("theme").choices[t].replaceAll(" \\(.*\\)", "");
+    }
+
+    private static void nextSky(int d) {
+        Module m = Registry.menuSky;
+        int at = -1, t = m.isOn() ? m.getI("theme") : 3, n = SKY_ORDER.length;
+        for (int i = 0; i < n; i++) if (SKY_ORDER[i] == t) at = i;
+        m.setOpt(m.opt("theme"), SKY_ORDER[at < 0 ? 0 : (at + d + n) % n]);
+        m.setOn(true);
+    }
+
+    void drawTopRight(int mx, int my) {
         int[] q = quitBox();
         boolean h = Ui.in(mx, my, q[0], q[1], q[2], q[3]);
         int qc = bc("btn_quit", plainFill());
-        Ui.round(q[0], q[1], q[2], q[3], 6, h ? lighten(qc, 0.12f) : qc);
+        box(q[0], q[1], q[2], q[3], 6, h ? lighten(qc, 0.12f) : qc, EDGE);
+        int[] p = skyBox();
+        h = Ui.in(mx, my, p[0], p[1], p[2], p[3]);
+        box(p[0], p[1], p[2], p[3], 6, h ? lighten(plainFill(), 0.14f) : plainFill(), EDGE);
+        UIFont f = font(9);
+        Icons.draw(Icons.named("sun"), p[0] + 6, p[1] + 4, 12, SOFT);
+        f.draw(skyName(), p[0] + 23, p[1] + (20 - f.height()) / 2f, WHITE, true);
+        f.draw(">", p[0] + p[2] - 11, p[1] + (20 - f.height()) / 2f, SOFT, true);
         Icons.draw(Icons.named("close"), q[0] + 3, q[1] + 3, 14, h ? 0xFFFF5A6A : textOn(qc));
     }
 
     // ---- bottom buttons: Capes Preset, Themes, Language
-    private static final String[] BAR = {"Capes Preset", "Themes", "Language"};
-    private static final String[] BAR_SUB = {"Pick a Minecraft cape", "Light or dark, and your colors", "Change the game language"};
-    private static final String[] BAR_KEYS = {"btn_cape", "btn_theme", "btn_lang"};
+    static final String[] BAR = {"Capes", "Themes", "Language"};
+    static final String[] BAR_SUB = {"Pick a cape or add your own", "Light or dark, and your colors", "Change the game language"};
+    static final String[] BAR_KEYS = {"btn_cape", "btn_theme", "btn_lang"};
 
     // ---- account switcher (tab above the character)
     private boolean accOpen = false;
@@ -393,13 +757,24 @@ public class OpenMainMenu extends GuiScreen {
         java.util.List<String> names = Accounts.list();
         boolean multi = !names.isEmpty() || Accounts.canSwitch();
         tabW = (int) Math.max(90, f.width(cur) + 28);
+        if (accOpen) {                                             // the list must be wide enough for its text
+            if (names.isEmpty()) tabW = Math.max(tabW, (int) sf.width(Accounts.problem) - 14);
+            if (accConfirm != null) tabW = Math.max(tabW, (int) sf.width("Restart the game as " + accConfirm + "?") - 14);
+            tabW = Math.max(tabW, (int) sf.width(accMsg) - 14);
+        }
         tabX = 36;                      // the pill spans tabX-21 .. tabX-21+tabW+42 (so it starts 15 px from the left)
         tabY = y;
         boolean hov = Ui.in(mx, my, tabX - 21, tabY, tabW + 42, 20);
-        Ui.round(tabX - 21, tabY, tabW + 42, 20, 6, hov || accOpen ? (Theme.dark ? 0xF0252D42 : 0xFFFFFFFF) : plainFill());
-        try { G.face(tabX - 17, tabY + 3, 14); } catch (Throwable ignored) {}   // your skin's face (and hat layer)
-        f.draw(cur, tabX + 1, tabY + (20 - f.height()) / 2f, hov || accOpen ? Ui.accentText() : Theme.TITLE, false);
-        f.draw(accOpen ? "^" : "v", tabX - 21 + tabW + 42 - 12, tabY + (20 - f.height()) / 2f, Theme.MUTED, false);
+        box(tabX - 21, tabY, tabW + 42, 20, 6, hov || accOpen ? lighten(fill(), 0.14f) : fill(), edge());
+        if (skin != null) {                                       // your skin's face (and hat layer)
+            mc.getTextureManager().bindTexture(skin);
+            GlStateManager.enableBlend();
+            GlStateManager.color(1f, 1f, 1f, 1f);
+            Gui.drawScaledCustomSizeModalRect(tabX - 17, tabY + 3, 8f, 8f, 8, 8, 14, 14, 64f, 64f);
+            Gui.drawScaledCustomSizeModalRect(tabX - 17, tabY + 3, 40f, 8f, 8, 8, 14, 14, 64f, 64f);
+        }
+        f.draw(cur, tabX + 1, tabY + (20 - f.height()) / 2f, ink(), !classic());
+        f.draw(accOpen ? "^" : "v", tabX - 21 + tabW + 42 - 12, tabY + (20 - f.height()) / 2f, classic() ? Theme.MUTED : SOFT, !classic());
         if (!accOpen) return;
 
         int rows = names.size() + 1 + (names.isEmpty() ? 1 : 0);
@@ -476,159 +851,84 @@ public class OpenMainMenu extends GuiScreen {
         return true;
     }
 
-    // little pixel pictures (2 px per pixel): a Minecraft-style cape and a pair of wings
-    private static final String[] CAPE_PX = {
-            "LLLLLLLLLLLL",
-            "LLLLLLLLLLLL",
-            "CLLLLLLLLDDC",
-            "CLLLLLLLLDDC",
-            "CLLLRLLLLDDC",
-            "CLLLRLLLLDDC",
-            "CLLLRLLLLDDC",
-            "CLLLRLLLLDDC",
-            "CLLLRLLLLDDC",
-            "CLLLRLLLLDDC",
-            "CLLLRLLLLDDC",
-            "CLLLRLLLLDDC",
-            "CLLLRLLLLDDC",
-            "CLLLRLLLLDDC",
-            "CLLLRLLLLDDC",
-            "CLLLRLLLLDDC",
-            "CLLLRLLLLDDC",
-            "CLLLRLLLLDDC",
-            "CCCCCCCCCCCC"};
-    private static final int[] CAPE_COL = {'C', 0xFFFFFFFF, 'L', 0xFFF2F2F6, 'R', 0xFFD9D9E2, 'D', 0xFFBDBDCB};
-    private static final String[] WING_PX = {
-            "....KKKK...",
-            "..KKWWWWKK.",
-            ".KWWWWWWWWK",
-            "KWWGWWGWWWK",
-            "KWGWWGWWGWK",
-            "KGWWGWWGWWK",
-            "KWWGWWGWWK.",
-            "KWGWKWGWK..",
-            "KGW.KGW.K..",
-            "KK..KK..K.."};
-    private static final int[] WING_COL = {'K', 0xFF0E0E0E, 'W', 0xFFF2F2F2, 'G', 0xFFB4B4B4};
+    private static final String[] BAR_TEXT = {"Capes", "Themes", "Language"};
 
-    private static int pxColor(int[] pal, char c) {
-        for (int i = 0; i < pal.length; i += 2) if (pal[i] == c) return pal[i + 1];
-        return 0;
+    int[] barBox(int i) {
+        return rowBox(i + 1);
     }
 
-    /** Draws a pixel picture centered on (cx, cy); mirror = also draw its mirror image next to it (for wings). */
-    private static void drawPx(String[] rows, int[] pal, boolean mirror, float cx, float cy, int cell) {
-        int w = rows[0].length(), h = rows.length;
-        int total = mirror ? w * 2 : w;
-        float x0 = cx - total * cell / 2f, y0 = cy - h * cell / 2f;
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                char c = rows[y].charAt(x);
-                if (c == '.') continue;
-                int col = pxColor(pal, c);
-                if (mirror) {
-                    Ui.rect(Math.round(x0 + (w - 1 - x) * cell), Math.round(y0 + y * cell), cell, cell, col);
-                    Ui.rect(Math.round(x0 + (w + x) * cell), Math.round(y0 + y * cell), cell, cell, col);
-                } else {
-                    Ui.rect(Math.round(x0 + x * cell), Math.round(y0 + y * cell), cell, cell, col);
-                }
-            }
-        }
+    /**
+     * The bottom row: 0 = Discord, 1 to 3 = Capes, Themes, Language. Together they are exactly as wide as the big buttons above.
+     * In a small window Discord is only its logo, and the others are only their word.
+     */
+    private int[] rowBox(int i) {
+        UIFont f = font(9);
+        int h = u(30), gap = u(7), all = u(280);
+        boolean disc = OpenClient.DISCORD.length() > 0;
+        float words = 0f;
+        for (String s : BAR_TEXT) words += f.width(s);
+        float room = all - gap * (disc ? 3 : 2), pad = (room - words - (disc ? f.width("Discord") : 0f)) / (disc ? 4 : 3), first = disc ? f.width("Discord") + pad : 0f;
+        if (disc && pad < u(24)) { first = h; pad = (room - words - h) / 3f; }
+        float x = leftX(), w = first;
+        for (int k = 1; k <= i; k++) { x += k == 1 && !disc ? 0f : w + gap; w = f.width(BAR_TEXT[k - 1]) + pad; }
+        int a = Math.round(x), b = i == 3 ? leftX() + all : Math.round(x + w);
+        return new int[]{a, height - u(30) - h, b - a, h};
     }
 
-    // the Capes Preset button shows the real MINECON 2016 cape (the Enderman one, the back of it) in black and white
-    private static final String ICON_CAPE = "MINECON_2016_Cape.png";
-    private static ResourceLocation capeIcon = null;
-    private static int capeIconW = 10, capeIconH = 16;
-    private static boolean capeIconBuilt = false;
+    /** Where the picture of a bottom button starts, so picture and word sit in the middle together. */
+    private float inside(int[] b, int pic, String word, UIFont f) { return b[0] + (b[2] - pic - u(5) - f.width(word)) / 2f; }
 
-    private boolean drawCapeIcon(float cx, float cy) {
-        if (!capeIconBuilt) {
-            CapePresets.Preset p = CapePresets.byFile(ICON_CAPE);
-            if (p == null) { capeIconBuilt = true; return false; }
-            if (p.state == 0) CapePresets.ensureOne(ICON_CAPE);
-            if (p.state == 2 && p.cacheFile().isFile()) {
-                capeIconBuilt = true;
-                try {
-                    java.awt.image.BufferedImage src = javax.imageio.ImageIO.read(p.cacheFile());
-                    int k = Math.max(1, src.getWidth() / 64);
-                    int w = 10 * k, h = 16 * k;
-                    java.awt.image.BufferedImage g = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-                    for (int y = 0; y < h; y++) {
-                        for (int x = 0; x < w; x++) {
-                            int argb = src.getRGB(k + x, k + y);
-                            int a = (argb >>> 24) & 255, r = (argb >> 16) & 255, gg = (argb >> 8) & 255, b = argb & 255;
-                            int l = Math.round(0.299f * r + 0.587f * gg + 0.114f * b);       // black and white
-                            g.setRGB(x, y, (a << 24) | (l << 16) | (l << 8) | l);
-                        }
-                    }
-                    capeIconW = w; capeIconH = h;
-                    capeIcon = mc.getTextureManager().getDynamicTextureLocation("oc_capeicon", new com.openclient.compat.DynamicTexture(g));
-                } catch (Throwable t) { capeIcon = null; }
-            } else if (p.state == 3) {
-                capeIconBuilt = true;
-            }
-        }
-        if (capeIcon == null) return false;
-        mc.getTextureManager().bindTexture(capeIcon);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        GlStateManager.enableBlend();
-        GlStateManager.color(1f, 1f, 1f, 1f);
-        float dw = 12f, dh = 19f;
-        Gui.drawScaledCustomSizeModalRect(Math.round(cx - dw / 2f), Math.round(cy - dh / 2f), 0f, 0f, capeIconW, capeIconH, (int) dw, (int) dh, (float) capeIconW, (float) capeIconH);
-        return true;
-    }
-
-    private int[] barBox(int i) {
-        int s = 28, gap = 8, total = BAR.length * s + (BAR.length - 1) * gap;
-        float mid = buttonList.isEmpty() ? width / 2f : buttonList.get(0).xPosition + buttonList.get(0).width / 2f;
-        return new int[]{Math.round(mid - total / 2f) + i * (s + gap), height - 14 - s, s, s};
-    }
-
-    private void drawBottomBar(int mx, int my) {
+    void drawBottomBar(int mx, int my) {
+        UIFont f = font(9);
         int hovered = -1;
         for (int i = 0; i < BAR.length; i++) {
             int[] b = barBox(i);
             boolean h = Ui.in(mx, my, b[0], b[1], b[2], b[3]);
             if (h) hovered = i;
-            int fc = bc(BAR_KEYS[i], Ui.ACCENT) | 0xFF000000;
-            int fill = h ? lighten(fc, 0.14f) : fc;
-            Ui.round(b[0] + 0.5f, b[1] + 1.5f, b[2], b[3], 7, 0x26000000);
-            Ui.round(b[0], b[1], b[2], b[3], 7, fill);
-            int col = textOn(fill);
-            float cx = b[0] + b[2] / 2f, cy = b[1] + b[3] / 2f;
-            if (i == 0) {
-                if (col == 0xFFFFFFFF) drawPx(CAPE_PX, CAPE_COL, false, cx, cy, 1);
-                else Icons.draw(Icons.named("cape"), Math.round(cx - 8), Math.round(cy - 8), 16, col);
-            } else if (i == 1) {
-                Icons.draw(Icons.named("palette"), Math.round(cx - 8), Math.round(cy - 8), 16, col);
-            } else {             // a globe: ring, a vertical oval, and the equator
-                int hole = fill;
-                Ui.round(cx - 7, cy - 7, 14, 14, 7, col);
-                Ui.round(cx - 6, cy - 6, 12, 12, 6, hole);
-                Ui.round(cx - 3, cy - 6, 6, 12, 3, col);
-                Ui.round(cx - 2, cy - 5, 4, 10, 2, hole);
-                Ui.rect((int) (cx - 6), (int) cy, 12, 1, col);
-                Ui.rect((int) cx, (int) (cy - 6), 1, 12, col);
+            int fc = bc(BAR_KEYS[i], plainFill()), fill = h ? lighten(fc, 0.14f) : fc, tc = textOn(fill | 0xFF000000), ic = tc == 0xFFFFFFFF ? SOFT : tc;
+            box(b[0], b[1], b[2], b[3], 6 * unit(), fill, h ? 0x90BED0FF : EDGE);
+            int s = u(13), ix = Math.round(inside(b, s, BAR_TEXT[i], f)), iy = b[1] + (b[3] - s) / 2;
+            if (b[2] - f.width(BAR_TEXT[i]) < s + u(11)) {          // small window: only the word
+                f.drawCentered(BAR_TEXT[i], b[0] + b[2] / 2f, b[1] + (b[3] - f.height()) / 2f, tc, true);
+                continue;
             }
+            if (i < 2) Icons.draw(Icons.named(i == 0 ? "cape" : "palette"), ix, iy, s, ic);
+            else {                                                  // a globe: a ring, an oval and the equator
+                ring(ix + s / 2f, iy + s / 2f, s / 2f - 0.5f, s / 2f - 0.5f, ic);
+                ring(ix + s / 2f, iy + s / 2f, s / 4f, s / 2f - 0.5f, ic);
+                Ui.round(ix, iy + s / 2f - 0.5f, s, 1f, 0.5f, ic);
+            }
+            f.draw(BAR_TEXT[i], ix + s + u(5), b[1] + (b[3] - f.height()) / 2f, tc, true);
         }
-        if (hovered >= 0) {      // label box above the hovered button: name + one line about it
-            UIFont f = UIFont.get(9, true), sf = UIFont.get(8, false);
+        if (hovered >= 0) {      // one line about it above the row
+            UIFont sf = font(8);
             int[] b = barBox(hovered);
-            String name = BAR[hovered], sub = BAR_SUB[hovered];
-            float tw = Math.max(f.width(name), sf.width(sub)) + 20, th = 14 + f.height() + sf.height();
-            float tx = Math.max(6, Math.min(width - tw - 6, b[0] + b[2] / 2f - tw / 2f)), ty = b[1] - th - 6;
-            Ui.round(tx - 1, ty - 1, tw + 2, th + 2, 8, Theme.LINE);
-            Ui.round(tx, ty, tw, th, 7, Theme.dark ? 0xFF121826 : 0xFFFFFFFF);
-            f.draw(name, tx + 10, ty + 6, Theme.TITLE, false);
-            sf.draw(sub, tx + 10, ty + 8 + f.height(), Theme.MUTED, false);
+            sf.draw(BAR_SUB[hovered], b[0], b[1] - sf.height() - 5, 0xE0DBE4FF, true);
         }
+    }
+
+    private static void ring(float cx, float cy, float rx, float ry, int c) {
+        GlStateManager.disableTexture2D();
+        GlStateManager.enableBlend();
+        GlStateManager.disableCull();
+        GL11.glColor4f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f, (c >>> 24) / 255f);
+        GL11.glBegin(GL11.GL_TRIANGLE_STRIP);
+        for (int i = 0; i <= 28; i++) {
+            float a = (float) (Math.PI * 2 * i / 28), co = (float) Math.cos(a), si = (float) Math.sin(a);
+            GL11.glVertex2f(cx + co * (rx + 0.5f), cy + si * (ry + 0.5f));
+            GL11.glVertex2f(cx + co * (rx - 0.5f), cy + si * (ry - 0.5f));
+        }
+        GL11.glEnd();
+        GL11.glColor4f(1f, 1f, 1f, 1f);
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        GlStateManager.enableTexture2D();
     }
 
     private boolean clickBars(int mx, int my) throws IOException {
         int[] q = quitBox();
         if (Ui.in(mx, my, q[0], q[1], q[2], q[3])) { mc.shutdown(); return true; }
+        q = skyBox();
+        if (Ui.in(mx, my, q[0], q[1], q[2], q[3])) { nextSky(1); return true; }
         for (int i = 0; i < BAR.length; i++) {
             int[] b = barBox(i);
             if (!Ui.in(mx, my, b[0], b[1], b[2], b[3])) continue;
@@ -643,33 +943,32 @@ public class OpenMainMenu extends GuiScreen {
     }
 
     // ---- small Discord invite bar under the buttons (only when OpenClient.DISCORD has a link)
-    private static final ResourceLocation DISCORD = new ResourceLocation("openclient", "textures/gui/discord.png");
-    private long copiedT0 = 0L;
+    static final ResourceLocation DISCORD = new ResourceLocation("openclient", "textures/gui/discord.png");
+    long copiedT0 = 0L;
 
-    private int[] discBox() {
-        int y = topY() + 4 * 25 + 6 + 6;
-        y = Math.min(y, height - 14 - 28 - 8 - 28);       // always above the bottom buttons
-        return new int[]{width / 2 - 100, y, 200, 28};
+    int[] discBox() {
+        return rowBox(0);
     }
 
-    private void drawDiscord(int mx, int my) {
+    void drawDiscord(int mx, int my) {
         if (OpenClient.DISCORD.length() == 0) return;
         int[] b = discBox();
-        boolean h = Ui.in(mx, my, b[0], b[1], b[2], b[3]);
+        boolean h = Ui.in(mx, my, b[0], b[1], b[2], b[3]), copied = System.currentTimeMillis() - copiedT0 < 2000L;
         int dc = bc("btn_disc", 0xFF5865F2);
-        Ui.round(b[0], b[1], b[2], b[3], 6, h ? lighten(dc, 0.1f) : dc);
+        box(b[0], b[1], b[2], b[3], 6 * unit(), h ? lighten(dc, 0.1f) : dc, lighten(dc, 0.3f));
         mc.getTextureManager().bindTexture(DISCORD);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         GlStateManager.enableBlend();
         GlStateManager.color(1f, 1f, 1f, 1f);
-        Gui.drawScaledCustomSizeModalRect(b[0] + 5, b[1] + 6, 0f, 0f, 128, 128, 16, 16, 128f, 128f);
-        UIFont f = UIFont.get(8, true), f2 = UIFont.get(8, false);
-        boolean copied = System.currentTimeMillis() - copiedT0 < 2000L;
-        float line1 = f.height() + 3f, total = line1 + f2.height();          // a little gap between the two lines
-        float ty = b[1] + (b[3] - total) / 2f;
-        f.draw(copied ? "Copied! Paste it in Discord" : "Join our Discord", b[0] + 26, ty, 0xFFFFFFFF, false);
-        f2.draw(OpenClient.DISCORD.replace("https://", ""), b[0] + 26, ty + line1, 0xFFE4E7FF, false);
+        int s = u(14);
+        UIFont f = font(9), sf = font(8);
+        boolean logo = b[2] <= b[3] + 1;                            // no room for the word
+        String word = copied ? "Copied!" : "Discord";
+        int ix = logo ? b[0] + (b[2] - s) / 2 : Math.round(inside(b, s, word, f));
+        Gui.drawScaledCustomSizeModalRect(ix, b[1] + (b[3] - s) / 2, 0f, 0f, 128, 128, s, s, 128f, 128f);
+        if (!logo) f.draw(word, ix + s + u(5), b[1] + (b[3] - f.height()) / 2f, 0xFFFFFFFF, true);
+        if (h || logo && copied) sf.draw(copied ? "Link copied! Paste it in Discord" : "Join our Discord: click to copy " + OpenClient.DISCORD.replace("https://", ""), b[0], b[1] - sf.height() - 5, 0xE0DBE4FF, true);
     }
 
     private boolean clickDiscord(int mx, int my) {
@@ -690,8 +989,10 @@ public class OpenMainMenu extends GuiScreen {
     protected void mouseClicked(int mx, int my, int btn) throws IOException {
         if (phase == 1) { phase = 2; return; }   // click to skip the intro
         if (btn == 0 && CrashReports.click(mx, my, width)) return;
-        super.mouseClicked(mx, my, btn);
         if (btn == 0 && clickAccountTab(mx, my)) return;
+        super.mouseClicked(mx, my, btn);
+        int[] sb = skyBox();
+        if (btn == 1 && Ui.in(mx, my, sb[0], sb[1], sb[2], sb[3])) { nextSky(-1); return; }
         if (btn == 0 && clickBars(mx, my)) return;
         if (btn == 0 && clickDiscord(mx, my)) return;
         if (btn == 0 && overCharacter(mx, my)) {

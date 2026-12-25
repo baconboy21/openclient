@@ -6,7 +6,11 @@ import java.awt.image.BufferedImage;
 
 /** A picture made in code (from a Java BufferedImage), like 1.8.9's DynamicTexture. */
 public final class DynamicTexture {
-    private final net.minecraft.client.renderer.texture.DynamicTexture tex;
+    private static final class Tex extends net.minecraft.client.renderer.texture.DynamicTexture {
+        Tex(NativeImage ni) { super(() -> "openclient", ni); }
+        void smooth() { sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR); }
+    }
+    private final Tex tex;
     private final NativeImage img;
     public final int width, height;
     private int[] data;          // the pixels as 0xAARRGGBB, for code that changes them (1.8.9's getTextureData)
@@ -18,7 +22,7 @@ public final class DynamicTexture {
         for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++) ni.setPixel(x, y, img.getRGB(x, y));
         this.img = ni;
-        tex = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "openclient", ni);
+        tex = new Tex(ni);
     }
 
     public DynamicTexture(int w, int h) { this(new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB)); }
@@ -27,10 +31,7 @@ public final class DynamicTexture {
 
     /** Smooth (not blocky) when stretched. */
     public DynamicTexture smooth() {
-        try {   // the name of this changed between versions, so it is looked up by name
-            java.lang.reflect.Method m = net.minecraft.client.renderer.texture.AbstractTexture.class.getMethod("setFilter", boolean.class, boolean.class);
-            m.invoke(tex, true, false);
-        } catch (Throwable ignored) {}
+        tex.smooth();
         return this;
     }
 

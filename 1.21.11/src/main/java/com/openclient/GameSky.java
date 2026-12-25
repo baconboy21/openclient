@@ -94,6 +94,12 @@ public final class GameSky {
     public static boolean draw() {
         if (!active()) return false;
         Module m = Registry.gameSky;
+        if (SkyPic.gameSky(m) >= 0) {                        // a painted sky: a picture all around you
+            com.openclient.gl.Gl.begin(new org.joml.Matrix4f(RenderSystem.getModelViewMatrix()), 0xF000F0, null);
+            try { return SkyPic.dome(m); }
+            catch (Throwable t) { Knives.logOnce("painted sky", t); return false; }
+            finally { com.openclient.gl.Gl.end(); }
+        }
         GpuBuffer ub = null;
         try {
             int theme = m.getI("theme");

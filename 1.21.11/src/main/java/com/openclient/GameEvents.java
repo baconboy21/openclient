@@ -73,16 +73,18 @@ public final class GameEvents {
             } catch (NumberFormatException ignored) {}
         } else if (t.equals("You have respawned!")) {
             if (respawnAt != 0L) { respawnAt = 0L; beepBack(); }
+            SpawnFx.respawned();
         }
 
         // Lobby Music: pause the music when a game starts
-        if (t.equals("The game starts in 1 second!")) musicGameStart();
+        if (t.equals("The game starts in 1 second!")) { musicGameStart(); SpawnFx.gameStarts(); }
 
         if (StatsOverlay.bedwarsState() != 2) return;     // the rest is only for Bed Wars games
         String me = mc.getSession().getUsername();
 
         // beds: "BED DESTRUCTION > Blue Bed was destroyed by Name!"
         if (t.startsWith("BED DESTRUCTION >")) {
+            bedChat(t.contains("Your Bed"));
             String last = lastWord(t);
             if (last.equalsIgnoreCase(me)) {
                 beds++;
@@ -102,11 +104,14 @@ public final class GameEvents {
         if (w.length < 2 || !NAME.matcher(w[0]).matches()) return;
 
         if (w[0].equalsIgnoreCase(me)) {                    // I died
+            KillStreak.death();
             if (fin) finalDeaths++; else { deaths++; if (respawnAt == 0L) respawnIn(5); }
             return;
         }
         for (int i = 1; i < w.length; i++) {                // am I named as the killer?
             if (clean(w[i]).equalsIgnoreCase(me)) {
+                KillFx.onKill(w[0], fin);
+                KillStreak.kill();
                 if (fin) { finals++; ding("finals"); }
                 else { kills++; ding("kills"); }
                 return;
@@ -138,9 +143,54 @@ public final class GameEvents {
     private static void respawnTick() {
         if (respawnAt == 0L) return;
         long left = respawnAt - System.currentTimeMillis();
-        if (left <= 0L) { respawnAt = 0L; beepBack(); return; }
+        if (left <= 0L) { respawnAt = 0L; beepBack(); SpawnFx.respawned(); return; }
         int sec = (int) ((left + 999L) / 1000L);
         if (sec <= 3 && sec < beeped) { beeped = sec; beep(1f); }
+    }
+
+    // ====================================================== Bed Break Sounds
+
+    private static final String BED_MINE = "entity.wither.death", BED_OTHER = "entity.ender_dragon.growl";
+    private static long bedSoundAt = 0L, bedChatAt = 0L;
+    private static boolean bedChatMine = false;
+
+    /** Hypixel's bed sounds, played at your Master volume instead of the Hostile Creatures slider. True = ours plays instead. */
+    public static boolean onSound(String id, float pitch) {
+        boolean mine = id.equals(BED_MINE), other = id.equals(BED_OTHER);
+        if (!mine && !other) return false;
+        Module m = Registry.bedSounds;
+        if (m == null || !m.isOn() || Minecraft.real().player == null || !QolMods.onHypixel()) return false;
+        bedSoundAt = System.currentTimeMillis();
+        bedChatAt = 0L;
+        playBed(mine, pitch);
+        return true;
+    }
+
+    private static void playBed(boolean mine, float pitch) {
+        Module m = Registry.bedSounds;
+        if (m == null || !m.isOn() || !m.getB(mine ? "mine" : "others")) return;
+        KillAudio.playVanilla(mine ? BED_MINE : BED_OTHER, m.getF("volume") / 100f, pitch);
+    }
+
+    /** A bed message in chat: if Hypixel's own sound doesn't arrive, we play it ourselves. */
+    private static void bedChat(boolean mine) {
+        if (System.currentTimeMillis() - bedSoundAt < 1500L) return;
+        bedChatAt = System.currentTimeMillis() + 700L;
+        bedChatMine = mine;
+    }
+
+    private static void bedTick() {
+        if (bedChatAt == 0L || System.currentTimeMillis() < bedChatAt) return;
+        bedChatAt = 0L;
+        if (System.currentTimeMillis() - bedSoundAt > 1500L) playBed(bedChatMine, 1f);
+    }
+
+    /** The Test button: your bed sound, then the other one. */
+    public static void testBedSounds() {
+        playBed(true, 1f);
+        new java.util.Timer(true).schedule(new java.util.TimerTask() {
+            public void run() { Minecraft.real().execute(() -> playBed(false, 1f)); }
+        }, 2200L);
     }
 
     // ====================================================== Lobby Music (in the Media Player)
@@ -230,7 +280,9 @@ public final class GameEvents {
                 glDone = false; glAt = 0L; lastState = 0; resultCounted = false; whoDone = false; whoAt = 0L;
             }
             if (real.level == null || real.player == null) return;
+            if (real.player.getHealth() <= 0f) KillStreak.death();
             respawnTick();
+            bedTick();
             musicTick(newWorld && musicPauseAt == 0L);
 
             if (glAt != 0L && System.currentTimeMillis() >= glAt) {
@@ -266,7 +318,7 @@ public final class GameEvents {
         String p = EnumChatFormatting.getTextWithoutFormattingCodes(t.getString());
         if (p == null || p.isEmpty()) return;
         p = p.toUpperCase();
-        if (p.contains("VICTORY")) { wins++; resultCounted = true; }
+        if (p.contains("VICTORY")) { wins++; resultCounted = true; MoreFx.onWin(); }
         else if (p.contains("GAME OVER")) { losses++; resultCounted = true; }
     }
 
@@ -303,7 +355,7 @@ public final class GameEvents {
     }
 
     /** The key you set for this hotbar slot in Minecraft's Controls, kept short ("1", "Q", "M4", "LSh"). */
-    private static String slotKey(int i) {
+    static String slotKey(int i) {
         try {
             int code = OpenClient.keyOf(Minecraft.real().options.keyHotbarSlots[i]);
             if (code == 0) return "";
