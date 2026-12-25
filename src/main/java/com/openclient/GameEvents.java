@@ -33,6 +33,7 @@ public class GameEvents {
     public static void resetStats() { kills = finals = deaths = finalDeaths = beds = wins = losses = games = 0; }
 
     private Object world;            // the world we last saw (a new world = a new game)
+    private int ticks = 0;
     private int lastState = 0;       // Bed Wars: 0 none, 1 waiting, 2 playing
     private long inGameAt = 0L;      // last time we saw a Bed Wars game running
     private boolean resultCounted = false;
@@ -87,10 +88,11 @@ public class GameEvents {
             } catch (NumberFormatException ignored) {}
         } else if (t.equals("You have respawned!")) {
             if (respawnAt != 0L) { respawnAt = 0L; beepBack(mc); }
+            SpawnFx.respawned();
         }
 
         // Lobby Music: pause the music when a game starts
-        if (t.equals("The game starts in 1 second!")) musicGameStart();
+        if (t.equals("The game starts in 1 second!")) { musicGameStart(); SpawnFx.gameStarts(); }
 
         if (StatsOverlay.bedwarsState(mc) != 2) return;     // the rest is only for Bed Wars games
         String me = mc.thePlayer.getName();
@@ -117,11 +119,14 @@ public class GameEvents {
         if (w.length < 2 || !NAME.matcher(w[0]).matches()) return;
 
         if (w[0].equalsIgnoreCase(me)) {                    // I died
+            KillStreak.death();
             if (fin) finalDeaths++; else { deaths++; if (respawnAt == 0L) respawnIn(5); }
             return;
         }
         for (int i = 1; i < w.length; i++) {                // am I named as the killer?
             if (clean(w[i]).equalsIgnoreCase(me)) {
+                KillFx.onKill(w[0], fin);
+                KillStreak.kill();
                 if (fin) { finals++; ding("finals"); }
                 else { kills++; ding("kills"); }
                 return;
@@ -154,7 +159,7 @@ public class GameEvents {
     private static void respawnTick(Minecraft mc) {
         if (respawnAt == 0L) return;
         long left = respawnAt - System.currentTimeMillis();
-        if (left <= 0L) { respawnAt = 0L; beepBack(mc); return; }
+        if (left <= 0L) { respawnAt = 0L; beepBack(mc); SpawnFx.respawned(); return; }
         int sec = (int) ((left + 999L) / 1000L);                // 3, 2, 1
         if (sec <= 3 && sec < beeped) { beeped = sec; beep(mc, 1f); }
     }
@@ -308,7 +313,9 @@ public class GameEvents {
                 whoDone = false;
                 whoAt = 0L;
             }
+            if (ticks++ % 20 == 0) HudThemes.tick();
             if (mc.theWorld == null || mc.thePlayer == null) return;
+            if (mc.thePlayer.getHealth() <= 0f) KillStreak.death();
             respawnTick(mc);
             bedTick();
             musicTick(newWorld && musicPauseAt == 0L);
@@ -351,7 +358,7 @@ public class GameEvents {
         String p = EnumChatFormatting.getTextWithoutFormattingCodes(title);
         if (p == null) return;
         p = p.toUpperCase();
-        if (p.contains("VICTORY")) { wins++; resultCounted = true; }
+        if (p.contains("VICTORY")) { wins++; resultCounted = true; MoreFx.onWin(); }
         else if (p.contains("GAME OVER")) { losses++; resultCounted = true; }
     }
 
@@ -379,7 +386,7 @@ public class GameEvents {
     }
 
     /** The key you set for this hotbar slot in Minecraft's Controls, kept short ("1", "Q", "M4", "LSh"). */
-    private static String slotKey(Minecraft mc, int i) {
+    static String slotKey(Minecraft mc, int i) {
         try {
             int code = mc.gameSettings.keyBindsHotbar[i].getKeyCode();
             if (code == 0) return "";                                   // no key set for this slot
@@ -457,7 +464,7 @@ public class GameEvents {
             mc.gameSettings.hideGUI = false;
             hidSet = false;
         }
-        hideTags = photo && m.getB("nametags");
+        hideTags = photo && m.getB("nametags") || TikTok.hidesTags();
         if (Keys.pressed("photomode.snap", m.getI("snap")) && free && m.isOn() && snap == 0) snap = 1;
     }
 

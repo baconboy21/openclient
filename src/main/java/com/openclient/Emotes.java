@@ -36,9 +36,11 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class Emotes {
     // parts and axes of the emote files
-    private static final String[] PARTS = {"head", "torso", "rightArm", "leftArm", "rightLeg", "leftLeg"};
+    private static final String[] PARTS = {"head", "torso", "rightArm", "leftArm", "rightLeg", "leftLeg", "body", "prop"};
     private static final String[] AXES = {"x", "y", "z", "pitch", "yaw", "roll", "bend"};
     private static final int HEAD = 0, TORSO = 1, RARM = 2, LARM = 3, RLEG = 4, LLEG = 5;
+    /** "body" moves the whole player (Sit, sways), "prop" is the cash fan of Money Spread. */
+    private static final int BODY = 6, PROP = 7, LIMBS = 6;
     /** The resting positions that emote files count from (arms / legs are stored as absolute positions). */
     private static final float[][] POS_DEF = {{0, 0, 0}, {0, 0, 0}, {-5, 2, 0}, {5, 2, 0}, {-1.9f, 12, 0.1f}, {1.9f, 12, 0.1f}};
     /** Emotecraft leans the torso the other way round than the vanilla model does. */
@@ -55,8 +57,8 @@ public final class Emotes {
         String id, title;
         boolean loop;
         int begin, end, ret;
-        final Track[][] tr = new Track[6][7];
-        final boolean[] has = new boolean[6];
+        final Track[][] tr = new Track[8][7];
+        final boolean[] has = new boolean[8];
 
         float seconds() {
             if (loop) return LOOP_MAX;
@@ -216,14 +218,17 @@ public final class Emotes {
                 if (!m.has(PARTS[p]) || !m.get(PARTS[p]).isJsonObject()) continue;
                 JsonObject po = m.getAsJsonObject(PARTS[p]);
                 for (int a = 0; a < AXES.length; a++) {
-                    if (!po.has(AXES[a])) continue;
+                    String ax = AXES[a];
+                    if (p == PROP && a == 0) ax = "spread";      // the prop keeps its fan width and size in the x / y slots
+                    if (p == PROP && a == 1) ax = "scale";
+                    if (!po.has(ax)) continue;
                     float v;
                     try {
-                        v = po.get(AXES[a]).getAsFloat();
+                        v = po.get(ax).getAsFloat();
                     } catch (Throwable t) {
                         continue;
                     }
-                    if (deg && a >= 3) v = (float) Math.toRadians(v);
+                    if (deg && (a >= 3 || (p == PROP && a == 0))) v = (float) Math.toRadians(v);
                     int key = p * 8 + a;
                     List<float[]> l = keys.get(Integer.valueOf(key));
                     if (l == null) {
@@ -387,9 +392,88 @@ public final class Emotes {
         return null;
     }
 
+    /** Seconds since this player's emote started, or 0. */
+    static float time(UUID id) {
+        Object[] a = active.get(id);
+        return a == null ? 0f : (System.currentTimeMillis() - ((Long) a[1]).longValue()) / 1000f;
+    }
+
+    /** You are doing an emote and see yourself from the front (Skip Front View waits until it is over). */
+    static boolean showsFront() { return myId != null || restorePersp; }
+
+    /** "Hide my cosmetics while I do an emote" is on and this is you doing one. */
+    static boolean bare(Entity p) {
+        return p != null && p == Minecraft.getMinecraft().thePlayer && isActive(p.getUniqueID()) && Registry.emotes != null && Registry.emotes.getB("nocosmetics");
+    }
+
     public static boolean isActive(UUID id) { return active.containsKey(id); }
 
+    /** {emote, tick, fade} for a player doing an emote right now, or null. "mine" = your own (it repeats). */
+    private static Object[] timing(UUID id, boolean mine) {
+        if (id == null) return null;
+        Object[] a = active.get(id);
+        if (a == null) return null;
+        Emote em = get((String) a[0]);
+        if (em == null) return null;
+        float t = (System.currentTimeMillis() - ((Long) a[1]).longValue()) / 1000f;
+        float len = em.seconds();
+        float k;
+        if (mine && myId != null) {
+            k = Math.min(1f, t / 0.2f);
+            if (len > 0.05f && !em.loop) t = t % len;
+        } else {
+            if (t > len) return null;
+            k = Math.min(1f, Math.min(t / 0.2f, (len - t) / 0.25f));
+        }
+        return new Object[]{em, Float.valueOf(em.tickAt(t)), Float.valueOf(Math.max(0f, k))};
+    }
+
+    /**
+     * How the whole player moves right now: {x, y, z} in blocks (up is +y) and {pitch, yaw, roll} in radians,
+     * the way Emotecraft "body" moves are meant. Null when the emote doesn't move the whole body.
+     */
+    public static float[] bodyNow(UUID id, boolean mine) {
+        Object[] w = timing(id, mine);
+        if (w == null) return null;
+        Emote em = (Emote) w[0];
+        if (!em.has[BODY]) return null;
+        float tick = ((Float) w[1]).floatValue(), k = ((Float) w[2]).floatValue();
+        Track[] trs = em.tr[BODY];
+        float[] out = new float[6];
+        for (int a = 0; a < 6; a++) {
+            float v = trs[a] != null ? sample(trs[a], tick, 0f) : 0f;
+            if (a >= 3) v = turn(v);   // after a full flip or spin he fades out from where he is, not by spinning back
+            out[a] = v * k;
+        }
+        return out;
+    }
+
+    /** The Money Spread cash fan right now: {pitch, yaw, roll, spread, size}, or null when there is none. */
+    public static float[] propNow(UUID id, boolean mine) {
+        Object[] w = timing(id, mine);
+        if (w == null) return null;
+        Emote em = (Emote) w[0];
+        if (!em.has[PROP]) return null;
+        float tick = ((Float) w[1]).floatValue(), k = ((Float) w[2]).floatValue();
+        Track[] trs = em.tr[PROP];
+        float size = (trs[1] != null ? sample(trs[1], tick, 1f) : 1f) * k;
+        if (size < 0.02f) return null;
+        return new float[]{trs[3] != null ? sample(trs[3], tick, 0f) : 0f, trs[4] != null ? sample(trs[4], tick, 0f) : 0f,
+                trs[5] != null ? sample(trs[5], tick, 0f) : 0f, trs[0] != null ? sample(trs[0], tick, 1.2f) : 1.2f, size};
+    }
+
     public static void stop(UUID id) { active.remove(id); }
+
+    /** For the wheel: this player does another emote only while the little picture is drawn. Gives back what they were doing (null = nothing). */
+    static Object[] lend(UUID id, String name, long start) {
+        Object[] was = active.get(id);
+        play(id, name, start);
+        return was;
+    }
+
+    static void giveBack(UUID id, Object[] was) {
+        if (was == null) active.remove(id); else active.put(id, was);
+    }
 
     public static float length(String n) {
         Emote e = get(n);
@@ -407,11 +491,9 @@ public final class Emotes {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.thePlayer == null || get(name) == null) return;
         play(mc.thePlayer.getUniqueID(), name, System.currentTimeMillis());
-        if (mc.gameSettings.thirdPersonView == 0) {
-            restorePersp = true;
-            savedPersp = 0;
-            mc.gameSettings.thirdPersonView = 1;
-        }
+        if (!restorePersp) savedPersp = mc.gameSettings.thirdPersonView;       // one emote after another: still back to where you started
+        restorePersp = true;
+        mc.gameSettings.thirdPersonView = 2;                                   // from the front, so you see it
         myId = name;
         myStart = System.currentTimeMillis();
         myEnd = Long.MAX_VALUE;                 // your emote repeats until you move, click, jump or sneak
@@ -436,7 +518,7 @@ public final class Emotes {
         }
         if (restorePersp && now > myEnd) {
             restorePersp = false;
-            mc.gameSettings.thirdPersonView = savedPersp;
+            if (mc.gameSettings.thirdPersonView == 2) mc.gameSettings.thirdPersonView = savedPersp;      // you pressed F5 yourself: that stays
         }
     }
 
@@ -465,6 +547,8 @@ public final class Emotes {
     /** Called by our model after the normal animation, so we can overwrite the angles. */
     public static void apply(Model m, Entity ent) {
         m.torsoOn = false;
+        m.buff = 0f;
+        java.util.Arrays.fill(m.bend, 0f);
         if (!(ent instanceof EntityPlayer)) return;
         Object[] a = active.get(ent.getUniqueID());
         if (a == null) return;
@@ -476,7 +560,7 @@ public final class Emotes {
         float k;
         if (loop) {
             k = Math.min(1f, t / 0.2f);
-            if (len > 0.05f) t = t % len;
+            if (len > 0.05f && !em.loop) t = t % len;
         } else {
             if (t > len) { active.remove(ent.getUniqueID()); return; }
             k = Math.min(1f, Math.min(t / 0.2f, (len - t) / 0.25f));
@@ -484,7 +568,7 @@ public final class Emotes {
         if (k < 0f) k = 0f;
         float tick = em.tickAt(t);
 
-        for (int p = 0; p < PARTS.length; p++) {
+        for (int p = 0; p < LIMBS; p++) {
             if (!em.has[p]) continue;
             Track[] trs = em.tr[p];
             ModelRenderer r = part(m, p);
@@ -492,15 +576,21 @@ public final class Emotes {
             float dx = trs[0] != null ? (sample(trs[0], tick, POS_DEF[p][0]) - POS_DEF[p][0]) * k : 0f;
             float dy = trs[1] != null ? (sample(trs[1], tick, POS_DEF[p][1]) - POS_DEF[p][1]) * k : 0f;
             float dz = trs[2] != null ? (sample(trs[2], tick, POS_DEF[p][2]) - POS_DEF[p][2]) * k : 0f;
-            // knees and elbows cannot bend in this model, so the limb points halfway between the two bones
-            float bend = trs[6] != null ? sample(trs[6], tick, 0f) * 0.5f : 0f;
-            boolean hp = trs[3] != null || trs[6] != null;
-            float pitch = hp ? (trs[3] != null ? sample(trs[3], tick, 0f) : 0f) + bend : 0f;
+            // elbows and knees really bend (see BendLimb)
+            float bend = trs[6] != null ? sample(trs[6], tick, 0f) : 0f;
+            boolean hp = trs[3] != null;
+            float pitch = hp ? sample(trs[3], tick, 0f) : 0f;
             float yaw = trs[4] != null ? sample(trs[4], tick, 0f) : 0f;
             float roll = trs[5] != null ? sample(trs[5], tick, 0f) : 0f;
+            if (p >= RARM) m.bend[p] = bend * k;
+            if (p >= RARM && k < 1f && hp && trs[4] != null && trs[5] != null) {      // fading in or out: take the shortest way
+                float[] q = shortest(pitch, yaw, roll);
+                pitch = q[0]; yaw = q[1]; roll = q[2];
+            }
 
             if (p == TORSO) {
                 m.torsoOn = true;
+                m.buff = Math.max(0f, bend * k);      // Muscle Flex: the torso's "bend" is how big the muscles are
                 m.tx = dx; m.ty = dy; m.tz = dz;
                 m.tpitch = pitch * TORSO_PITCH_SIGN * k;
                 m.tyaw = yaw * k;
@@ -525,6 +615,15 @@ public final class Emotes {
         sync(m.bipedLeftLeg, m.bipedLeftLegwear);
     }
 
+    /** The same turn can be written in several ways. Gives the one with the smallest angles, so a fade doesn't swing the arm around. */
+    private static float[] shortest(float x, float y, float z) {
+        float pi = (float) Math.PI;
+        float[] a = {turn(x), turn(y), turn(z)}, b = {turn(x + pi), turn(pi - y), turn(z + pi)};
+        return Math.abs(a[0]) + Math.abs(a[1]) + Math.abs(a[2]) <= Math.abs(b[0]) + Math.abs(b[1]) + Math.abs(b[2]) ? a : b;
+    }
+
+    private static float turn(float v) { return v - (float) (2d * Math.PI * Math.rint(v / (2d * Math.PI))); }
+
     /** The pose of an emote at this moment, for models that are not the vanilla player (custom 3D models). */
     public static final class Pose {
         public float k, t;
@@ -545,7 +644,7 @@ public final class Emotes {
         float k;
         if (loop) {
             k = Math.min(1f, t / 0.2f);
-            if (len > 0.05f) t = t % len;
+            if (len > 0.05f && !em.loop) t = t % len;
         } else {
             if (t > len) return null;
             k = Math.min(1f, Math.min(t / 0.2f, (len - t) / 0.25f));
@@ -555,7 +654,7 @@ public final class Emotes {
         Pose p = new Pose();
         p.k = k;
         p.t = (System.currentTimeMillis() - ((Long) a[1]).longValue()) / 1000f;
-        for (int i = 0; i < PARTS.length; i++) {
+        for (int i = 0; i < LIMBS; i++) {
             if (!em.has[i]) continue;
             Track[] trs = em.tr[i];
             p.has[i] = true;
@@ -586,9 +685,13 @@ public final class Emotes {
         private final float[][] home;
         boolean torsoOn = false;
         float tx, ty, tz, tpitch, tyaw, troll;
+        float buff = 0f;                             // Muscle Flex: 0 = normal, 1 = huge
+        final float[] bend = new float[6];           // how far each elbow / knee is bent (radians)
+        private final boolean slim;
 
         public Model(float size, boolean smallArms) {
             super(size, smallArms);
+            slim = smallArms;
             all = new ModelRenderer[]{bipedHead, bipedBody, bipedRightArm, bipedLeftArm, bipedRightLeg, bipedLeftLeg,
                     bipedHeadwear, bipedBodyWear, bipedRightArmwear, bipedLeftArmwear, bipedRightLegwear, bipedLeftLegwear};
             home = new float[all.length][3];
@@ -618,7 +721,7 @@ public final class Emotes {
             }
         }
 
-        private void upperBodyTransform(float scale) {
+        void upperBodyTransform(float scale) {
             GlStateManager.translate(tx * scale, ty * scale, tz * scale);
             GlStateManager.translate(0f, 12f * scale, 0f);          // turn around the hips
             if (troll != 0f) GlStateManager.rotate((float) Math.toDegrees(troll), 0f, 0f, 1f);
@@ -629,7 +732,7 @@ public final class Emotes {
 
         @Override
         public void render(Entity entity, float a, float b, float c, float d, float e, float scale) {
-            if (isChild || !torsoActive(entity)) {
+            if (isChild || !isActive(entity.getUniqueID())) {
                 super.render(entity, a, b, c, d, e, scale);
                 return;
             }
@@ -641,25 +744,56 @@ public final class Emotes {
                 upperBodyTransform(scale);
             }
             bipedHead.render(scale);
-            bipedBody.render(scale);
-            bipedRightArm.render(scale);
-            bipedLeftArm.render(scale);
+            if (buff > 0.01f) BendLimb.drawBuffBody(16, 16, 0f, buff, scale); else bipedBody.render(scale);
+            limb(bipedRightArm, RARM, 40, 16, 0f, scale);
+            limb(bipedLeftArm, LARM, 32, 48, 0f, scale);
             bipedHeadwear.render(scale);
-            bipedBodyWear.render(scale);
-            bipedRightArmwear.render(scale);
-            bipedLeftArmwear.render(scale);
+            if (buff <= 0.01f) bipedBodyWear.render(scale); else if (bipedBodyWear.showModel) BendLimb.drawBuffBody(16, 32, 0.25f, buff, scale);
+            limb(bipedRightArmwear, RARM, 40, 32, 0.25f, scale);
+            limb(bipedLeftArmwear, LARM, 48, 48, 0.25f, scale);
             if (torsoOn) GlStateManager.popMatrix();
-            bipedRightLeg.render(scale);
-            bipedLeftLeg.render(scale);
-            bipedRightLegwear.render(scale);
-            bipedLeftLegwear.render(scale);
+            limb(bipedRightLeg, RLEG, 0, 16, 0f, scale);
+            limb(bipedLeftLeg, LLEG, 16, 48, 0f, scale);
+            limb(bipedRightLegwear, RLEG, 0, 32, 0.25f, scale);
+            limb(bipedLeftLegwear, LLEG, 0, 48, 0.25f, scale);
             GlStateManager.popMatrix();
         }
 
         /** Where the held item is drawn: it has to follow the upper body too. */
         public void postRenderArm(float scale) {
             if (torsoOn) upperBodyTransform(scale);
+            if (buff > 0.01f) GlStateManager.translate(-8.2f * buff * scale, 0.6f * buff * scale, -1.0f * buff * scale);
             bipedRightArm.postRender(scale);
+            elbow(RARM, scale);
+        }
+
+        /** After an arm's postRender: moves on to below the elbow, so things stay in the hand. */
+        void elbow(int p, float scale) {
+            if (Math.abs(bend[p]) < 0.01f) return;
+            GlStateManager.translate(0f, 4f * scale, 0f);
+            GlStateManager.rotate((float) Math.toDegrees(bend[p]), 1f, 0f, 0f);
+            GlStateManager.translate(0f, -4f * scale, 0f);
+        }
+
+        void leftHand(float scale) {
+            if (torsoOn) upperBodyTransform(scale);
+            if (buff > 0.01f) GlStateManager.translate(8.2f * buff * scale, 0.6f * buff * scale, -1.0f * buff * scale);
+            bipedLeftArm.postRender(scale);
+            elbow(LARM, scale);
+        }
+
+        /** One arm or leg, bent at the elbow / knee. Straight ones are drawn by Minecraft itself. */
+        private void limb(ModelRenderer r, int p, int u, int v, float grow, float scale) {
+            boolean arm = p == RARM || p == LARM, huge = arm && buff > 0.01f;
+            if (Math.abs(bend[p]) < 0.02f && !huge) { r.render(scale); return; }
+            if (r.isHidden || !r.showModel) return;
+            float w = arm && slim ? 3f : 4f, x0 = !arm ? -2f : p == RARM ? (slim ? -2f : -3f) : -1f, y0 = arm ? -2f : 0f;
+            GlStateManager.pushMatrix();
+            if (huge) GlStateManager.translate((p == RARM ? -8.2f : 8.2f) * buff * scale, 0.6f * buff * scale, -1.0f * buff * scale);   // wider shoulders
+            r.postRender(scale);
+            if (huge) BendLimb.drawBuff(x0, y0, w, u, v, grow, bend[p], buff, scale);
+            else BendLimb.draw(x0, y0, w, u, v, grow, bend[p], scale);
+            GlStateManager.popMatrix();
         }
     }
 }

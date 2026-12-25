@@ -39,14 +39,14 @@ import java.lang.reflect.Field;
 
 @Mod(modid = "openclient", name = "OpenClient", version = OpenClient.VERSION, acceptableRemoteVersions = "*")
 public class OpenClient {
-    public static final String VERSION = "2.0";
+    public static final String VERSION = "3.0";
     /** Your Discord invite link. Leave it empty and every Discord button stays hidden. */
     public static final String DISCORD = "https://discord.gg/uQzRFDnJmD";
     public static long sessionStart = System.currentTimeMillis();
     public static boolean sneakToggled = false;
     public static boolean hitColorOk = false;   // true once our player renderer is installed
 
-    private KeyBinding menuKey;
+    static KeyBinding menuKey;
     private boolean menuWasDown = false;
     public static volatile boolean openMenuNext = false;
 
@@ -76,13 +76,20 @@ public class OpenClient {
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         Settings.load();
-        if (Settings.fresh) {                                      // the very first start: the built-in default profile
-            PresetStore.applyBuiltInDefault();
-            Settings.set("mcsound.apply", true);                   // and OpenClient's sound levels, once the game has loaded
-        }
+        Wings.updateSettings();
         Theme.refresh();
         Ui.refreshAccent();
         Registry.init();
+        if (Settings.fresh) {                                      // the very first start: everything off, small HUD, FPS boost
+            PresetStore.firstStart();
+        }
+        else if (Settings.getStr("loadscreen.on", "").isEmpty()) Settings.set("loadscreen.on", true);      // you already played: show the new loading screen
+        if (!Settings.getBool("ui.menu3", false)) {                // the new title screen: a painted sky, unless you had picked something yourself
+            String th = Settings.getStr("menusky.theme", "");
+            boolean own = Settings.getStr("menusky.c0", "").length() + Settings.getStr("menusky.c1", "").length() + Settings.getStr("menusky.c2", "").length() > 0;
+            if (th.isEmpty() || th.equals("3") && !own) { Settings.set("menusky.theme", 13); Settings.set("menusky.on", true); }
+            Settings.set("ui.menu3", true);
+        }
 
         menuKey = new KeyBinding("Open OpenClient menu", Keyboard.KEY_RSHIFT, "OpenClient");
         try { org.lwjgl.opengl.Display.setTitle("OpenClient " + VERSION + " | Minecraft 1.8.9"); } catch (Throwable ignored) {}
@@ -134,6 +141,31 @@ public class OpenClient {
         FMLCommonHandler.instance().bus().register(miscMods);
         MinecraftForge.EVENT_BUS.register(miscMods);
         MinecraftForge.EVENT_BUS.register(new GhostFloat());
+        Cosmetics cosmetics = new Cosmetics();
+        MinecraftForge.EVENT_BUS.register(cosmetics);
+        MinecraftForge.EVENT_BUS.register(new Auras());
+        MinecraftForge.EVENT_BUS.register(new Loading());
+        FMLCommonHandler.instance().bus().register(cosmetics);
+        FMLCommonHandler.instance().bus().register(new Outfits());
+        GlassHud glass = new GlassHud();
+        MinecraftForge.EVENT_BUS.register(glass);
+        FMLCommonHandler.instance().bus().register(glass);
+        MoreFx moreFx = new MoreFx();
+        MinecraftForge.EVENT_BUS.register(moreFx);
+        FMLCommonHandler.instance().bus().register(moreFx);
+        MinecraftForge.EVENT_BUS.register(new Fade());
+        BlockGlow blockGlow = new BlockGlow();
+        MinecraftForge.EVENT_BUS.register(blockGlow);
+        FMLCommonHandler.instance().bus().register(blockGlow);
+        ShotTrails shotTrails = new ShotTrails();
+        MinecraftForge.EVENT_BUS.register(shotTrails);
+        FMLCommonHandler.instance().bus().register(shotTrails);
+        KillFx killFx = new KillFx();
+        MinecraftForge.EVENT_BUS.register(killFx);
+        FMLCommonHandler.instance().bus().register(killFx);
+        SpawnFx spawnFx = new SpawnFx();
+        MinecraftForge.EVENT_BUS.register(spawnFx);
+        FMLCommonHandler.instance().bus().register(spawnFx);
         MinecraftForge.EVENT_BUS.register(new PauseHooks());
         MinecraftForge.EVENT_BUS.register(new Render3D());
         MinecraftForge.EVENT_BUS.register(new PostFx());
@@ -164,42 +196,21 @@ public class OpenClient {
     @SubscribeEvent
     public void onGuiOpen(GuiOpenEvent e) {
         if (e.gui instanceof GuiMainMenu) {
-            e.gui = new OpenMainMenu();
+            e.gui = Settings.getBool("ui.setup", false) ? new SetupScreen() : OpenMainMenu.make();
         } else if (e.gui != null && e.gui.getClass() == net.minecraft.client.gui.GuiIngameMenu.class) {
             if (PauseScreen.vanillaOnce) PauseScreen.vanillaOnce = false;        // Minecraft's own one, once
             else if (org.lwjgl.input.Keyboard.isKeyDown(org.lwjgl.input.Keyboard.KEY_LSHIFT) || org.lwjgl.input.Keyboard.isKeyDown(org.lwjgl.input.Keyboard.KEY_RSHIFT)) { /* Shift + Esc: Minecraft's own menu */ }
-            else if (Registry.pauseMenu != null && Registry.pauseMenu.isOn()) e.gui = new PauseScreen();
+            else if (Registry.pauseMenu != null && Registry.pauseMenu.isOn() || GlassHud.on("pause")) e.gui = new PauseScreen();
         }
     }
 
     // ---------------- every game tick ----------------
-    /**
-     * New players start with these Minecraft sound levels (Options > Music & Sounds), only once on the very first start.
-     * Master 59%, Music off, Jukebox off, Weather 1%, Blocks 100%, Hostile off, Friendly 100%, Players 100%, Ambient off.
-     */
-    private static void applyDefaultSounds(Minecraft mc) {
-        if (mc.gameSettings == null || mc.getSoundHandler() == null) return;
-        try {
-            net.minecraft.client.audio.SoundCategory[] cat = {
-                    net.minecraft.client.audio.SoundCategory.MASTER, net.minecraft.client.audio.SoundCategory.MUSIC,
-                    net.minecraft.client.audio.SoundCategory.RECORDS, net.minecraft.client.audio.SoundCategory.WEATHER,
-                    net.minecraft.client.audio.SoundCategory.BLOCKS, net.minecraft.client.audio.SoundCategory.MOBS,
-                    net.minecraft.client.audio.SoundCategory.ANIMALS, net.minecraft.client.audio.SoundCategory.PLAYERS,
-                    net.minecraft.client.audio.SoundCategory.AMBIENT};
-            float[] vol = {0.59f, 0f, 0f, 0.01f, 1f, 0f, 1f, 1f, 0f};
-            for (int i = 0; i < cat.length; i++) mc.gameSettings.setSoundLevel(cat[i], vol[i]);
-            mc.gameSettings.saveOptions();
-        } catch (Throwable ignored) {}
-        Settings.remove("mcsound.apply");
-        Settings.save();
-    }
-
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getMinecraft();
         Settings.autoSaveTick();
-        if (Settings.getBool("mcsound.apply", false)) applyDefaultSounds(mc);
+        Loading.install(mc);
 
         // open the menu: Right Shift (checked two ways so servers/other mods can't swallow it) or /openclient
         boolean menuDown = menuKey.getKeyCode() > 0 && Keyboard.isKeyDown(menuKey.getKeyCode());
@@ -229,6 +240,7 @@ public class OpenClient {
 
         // ----- emotes -----
         Emotes.tick();
+        try { Knives.tick(); } catch (Throwable ignored) {}
         if (Keys.pressed("emote", Registry.emotes.getI("emotekey")) && mc.currentScreen == null && Registry.emotes.isOn() && Registry.emotes.getB("wheel")) mc.displayGuiScreen(new EmoteScreen());
 
         // ----- media keys -----
@@ -586,6 +598,7 @@ public class OpenClient {
             p.rotationPitch = p.prevRotationPitch = camPitch;
             flSwapped = true;
         } else if (flSwapped && p != null) {
+            if (flPosed) flUnpose(p);
             camYaw = p.rotationYaw;
             camPitch = MathHelper.clamp_float(p.rotationPitch, -90f, 90f);
             p.rotationYaw = p.prevRotationYaw = lockYaw;
@@ -595,6 +608,34 @@ public class OpenClient {
                 flSwapped = false;
             }
         }
+    }
+
+    // The camera borrows your look direction, so your character would nod along with it. While he is being drawn he
+    // gets his own direction back: the camera moves, he doesn't.
+    private boolean flPosed = false;
+    private float flYaw, flPitch, flHead, flPrevHead;
+
+    @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.HIGHEST)
+    public void onFreeLookPose(net.minecraftforge.client.event.RenderPlayerEvent.Pre e) {
+        EntityPlayerSP p = Minecraft.getMinecraft().thePlayer;
+        if (!flSwapped || flPosed || p == null || e.entityPlayer != p) return;
+        flYaw = p.rotationYaw; flPitch = p.rotationPitch; flHead = p.rotationYawHead; flPrevHead = p.prevRotationYawHead;
+        p.rotationYaw = p.prevRotationYaw = p.rotationYawHead = p.prevRotationYawHead = lockYaw;
+        p.rotationPitch = p.prevRotationPitch = lockPitch;
+        flPosed = true;
+    }
+
+    @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.LOWEST)
+    public void onFreeLookPosed(net.minecraftforge.client.event.RenderPlayerEvent.Post e) {
+        if (flPosed && e.entityPlayer == Minecraft.getMinecraft().thePlayer) flUnpose(Minecraft.getMinecraft().thePlayer);
+    }
+
+    private void flUnpose(EntityPlayerSP p) {
+        p.rotationYaw = p.prevRotationYaw = flYaw;
+        p.rotationPitch = p.prevRotationPitch = flPitch;
+        p.rotationYawHead = flHead;
+        p.prevRotationYawHead = flPrevHead;
+        flPosed = false;
     }
 
     // ---------------- fog tint ----------------
@@ -670,31 +711,12 @@ public class OpenClient {
                     javax.swing.UIManager.setLookAndFeel(javax.swing.UIManager.getSystemLookAndFeelClassName());
                 } catch (Exception ignored) {}
                 javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
-                fc.setDialogTitle("Choose a cape image (any picture works)");
-                fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Pictures", "png", "jpg", "jpeg"));
+                fc.setDialogTitle("Choose a cape (any picture or GIF works)");
+                fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Pictures and GIFs", "png", "jpg", "jpeg", "gif"));
                 if (fc.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) {
                     final File f = fc.getSelectedFile();
                     Minecraft.getMinecraft().addScheduledTask(new Runnable() {
-                        public void run() { applyCapeFile(f); }
-                    });
-                }
-            }
-        }).start();
-    }
-
-    public static void chooseAnimCape() {
-        new Thread(new Runnable() {
-            public void run() {
-                try {
-                    javax.swing.UIManager.setLookAndFeel(javax.swing.UIManager.getSystemLookAndFeelClassName());
-                } catch (Exception ignored) {}
-                javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
-                fc.setDialogTitle("Choose an animated cape (GIF or PNG strip)");
-                fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("GIF or PNG", "gif", "png"));
-                if (fc.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) {
-                    final File f = fc.getSelectedFile();
-                    Minecraft.getMinecraft().addScheduledTask(new Runnable() {
-                        public void run() { applyAnimCape(f); }
+                        public void run() { CapePresets.addMine(f); }
                     });
                 }
             }
@@ -707,6 +729,7 @@ public class OpenClient {
         Minecraft mc = Minecraft.getMinecraft();
         String err = AnimCape.load(f);
         if (err != null) { Registry.cape.note = err; return; }
+        OwnCapes.saved().delete();
         try {
             File dir = new File(mc.mcDataDir, "openclient");
             dir.mkdirs();
@@ -719,6 +742,32 @@ public class OpenClient {
         capeLoc = AnimCape.location();
         capeTried = true;
         Registry.cape.note = "Animated cape set: " + f.getName();
+    }
+
+    /** One of OpenClient's own moving capes. */
+    static void applyOwnCape(String file) {
+        optiCape = false;
+        ensureCapePart();
+        if (!ownCape(file)) { Registry.cape.note = "Could not load that cape."; return; }
+        try {
+            File dir = new File(Minecraft.getMinecraft().mcDataDir, "openclient");
+            dir.mkdirs();
+            for (String n : new String[]{"cape.png", "cape_anim.gif", "cape_anim.png"}) new File(dir, n).delete();
+            java.nio.file.Files.write(OwnCapes.saved().toPath(), file.getBytes("UTF-8"));
+        } catch (Exception ignored) {}
+        capeTried = true;
+        Registry.cape.note = "Moving cape on.";
+    }
+
+    private static boolean ownCape(String file) {
+        try {
+            java.util.List<BufferedImage> l = OwnCapes.frames(file);
+            java.util.List<Long> d = new java.util.ArrayList<Long>();
+            for (int i = 0; i < l.size(); i++) d.add(Long.valueOf(100L));
+            if (l.isEmpty() || AnimCape.use(l, d) != null) return false;
+            capeLoc = AnimCape.location();
+            return true;
+        } catch (Throwable t) { return false; }
     }
 
     public static void applyCapeFile(File f) {
@@ -739,6 +788,7 @@ public class OpenClient {
             File dir = new File(mc.mcDataDir, "openclient");
             dir.mkdirs();
             ImageIO.write(img, "png", new File(dir, "cape.png"));
+            OwnCapes.saved().delete();
             AnimCape.clear();
             new File(dir, "cape_anim.gif").delete();
             new File(dir, "cape_anim.png").delete();
@@ -753,6 +803,7 @@ public class OpenClient {
 
     public static void removeCape() {
         Minecraft mc = Minecraft.getMinecraft();
+        OwnCapes.saved().delete();
         new File(mc.mcDataDir, "openclient/cape.png").delete();
         new File(mc.mcDataDir, "openclient/cape_anim.gif").delete();
         new File(mc.mcDataDir, "openclient/cape_anim.png").delete();
@@ -791,8 +842,20 @@ public class OpenClient {
         if (capeLoc.equals(mc.thePlayer.getLocationCape())) return;
         if (mc.getNetHandler() == null) return;
         NetworkPlayerInfo info = mc.getNetHandler().getPlayerInfo(mc.thePlayer.getUniqueID());
-        if (info == null) return;
-        setCape(info, capeLoc);
+        if (info != null) setCape(info, capeLoc);
+        NetworkPlayerInfo own = ownInfo(mc.thePlayer);          // servers can send you to the tab list again; the player keeps the old entry, and that one is drawn
+        if (own != null && own != info) setCape(own, capeLoc);
+    }
+
+    private static Field infoField = null;
+    private static boolean infoLooked = false;
+
+    private static NetworkPlayerInfo ownInfo(net.minecraft.client.entity.AbstractClientPlayer p) {
+        if (!infoLooked) {
+            infoLooked = true;
+            for (Field f : net.minecraft.client.entity.AbstractClientPlayer.class.getDeclaredFields()) if (f.getType() == NetworkPlayerInfo.class) { f.setAccessible(true); infoField = f; break; }
+        }
+        try { return infoField == null ? null : (NetworkPlayerInfo) infoField.get(p); } catch (Throwable t) { return null; }
     }
 
     private static void findOpti() {
@@ -857,6 +920,9 @@ public class OpenClient {
         File f = new File(mc.mcDataDir, "openclient/cape.png");
         File af = new File(mc.mcDataDir, "openclient/cape_anim.gif");
         if (!af.exists()) af = new File(mc.mcDataDir, "openclient/cape_anim.png");
+        if (OwnCapes.saved().exists()) {
+            try { if (ownCape(new String(java.nio.file.Files.readAllBytes(OwnCapes.saved().toPath()), "UTF-8").trim())) return; } catch (Exception ignored) {}
+        }
         if (af.exists() && AnimCape.load(af) == null) {
             capeLoc = AnimCape.location();
         } else if (f.exists()) {

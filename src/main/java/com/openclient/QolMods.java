@@ -49,6 +49,7 @@ public class QolMods {
             lowered = false;
         }
 
+        smallChat(mc);
         applyChat(mc);
 
         // no achievement popups
@@ -113,6 +114,20 @@ public class QolMods {
 
     // ---- Chat Settings: Minecraft's own chat options, set from the module
     private int chatTick = 0;
+
+    /** Chat text size for new players and a Clean Profile: half of normal, like the HUD (it can go down to 25% in Chat Settings). */
+    private static final float SMALL_CHAT = 0.5f;
+
+    /** Once, after the first start or after loading a Clean Profile. Chat Settings may be off, so this sets Minecraft's own chat option. */
+    private static void smallChat(Minecraft mc) {
+        if (!Settings.getBool("chat.small", false) || mc.gameSettings == null) return;
+        Settings.remove("chat.small");
+        mc.gameSettings.chatScale = SMALL_CHAT;
+        Settings.set("chat.scale", SMALL_CHAT * 100f);
+        try { if (mc.ingameGUI != null) mc.ingameGUI.getChatGUI().refreshChat(); } catch (Throwable ignored) {}
+        try { mc.gameSettings.saveOptions(); } catch (Throwable ignored) {}
+        Settings.save();
+    }
 
     private void applyChat(Minecraft mc) {
         Module m = Registry.chat;

@@ -47,6 +47,7 @@ public final class Ui {
 
     /** Color for small headings: a light tint on the dark theme, a deeper one on the light theme. */
     public static int accentText() {
+        if (Theme.glass) return Theme.mix(ACCENT, 0xFFFFFFFF, 0.72f);
         if (!Theme.dark) return Math.abs(hue - DEFAULT_HUE) < 0.002f ? 0xFF2D47D8 : (0xFF000000 | (java.awt.Color.HSBtoRGB(hue, Math.min(1f, ACC_S + 0.05f), 0.78f) & 0xFFFFFF));
         return Math.abs(hue - DEFAULT_HUE) < 0.002f ? 0xFF93A4FF : (0xFF000000 | (java.awt.Color.HSBtoRGB(hue, 0.42f, 1f) & 0xFFFFFF));
     }
@@ -140,6 +141,81 @@ public final class Ui {
         GlStateManager.enableTexture2D();
     }
 
+    /** A box that is only rounded at the bottom. */
+    public static void roundBottom(float x, float y, float w, float h, float r, int argb) {
+        r = Math.max(0f, Math.min(r, Math.min(w / 2f, h)));
+        int a = (argb >>> 24) & 255, rr = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;
+        solidOn();
+        Tessellator t = Tessellator.getInstance();
+        WorldRenderer wr = t.getWorldRenderer();
+        wr.begin(GL11.GL_TRIANGLE_FAN, DefaultVertexFormats.POSITION_COLOR);
+        wr.pos(x, y, 0).color(rr, g, b, a).endVertex();
+        wr.pos(x + w, y, 0).color(rr, g, b, a).endVertex();
+        for (int i = 0; i <= 6; i++) { double q = Math.toRadians(15 * i); wr.pos(x + w - r + Math.cos(q) * r, y + h - r + Math.sin(q) * r, 0).color(rr, g, b, a).endVertex(); }
+        for (int i = 0; i <= 6; i++) { double q = Math.toRadians(90 + 15 * i); wr.pos(x + r + Math.cos(q) * r, y + h - r + Math.sin(q) * r, 0).color(rr, g, b, a).endVertex(); }
+        t.draw();
+        GlStateManager.enableTexture2D();
+    }
+
+    /** A gradient from top to bottom. */
+    public static void gradV(float x, float y, float w, float h, int top, int bottom) {
+        solidOn();
+        GlStateManager.shadeModel(GL11.GL_SMOOTH);
+        Tessellator t = Tessellator.getInstance();
+        WorldRenderer wr = t.getWorldRenderer();
+        wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+        wr.pos(x, y + h, 0).color((bottom >> 16) & 255, (bottom >> 8) & 255, bottom & 255, 255).endVertex();
+        wr.pos(x + w, y + h, 0).color((bottom >> 16) & 255, (bottom >> 8) & 255, bottom & 255, 255).endVertex();
+        wr.pos(x + w, y, 0).color((top >> 16) & 255, (top >> 8) & 255, top & 255, 255).endVertex();
+        wr.pos(x, y, 0).color((top >> 16) & 255, (top >> 8) & 255, top & 255, 255).endVertex();
+        t.draw();
+        GlStateManager.shadeModel(GL11.GL_FLAT);
+        GlStateManager.enableTexture2D();
+    }
+
+    /** A see-through gradient from top to bottom (colors with alpha). */
+    public static void fadeV(float x, float y, float w, float h, int top, int bottom) {
+        solidOn();
+        GlStateManager.disableAlpha();
+        GlStateManager.shadeModel(GL11.GL_SMOOTH);
+        Tessellator t = Tessellator.getInstance();
+        WorldRenderer wr = t.getWorldRenderer();
+        wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+        wr.pos(x, y + h, 0).color((bottom >> 16) & 255, (bottom >> 8) & 255, bottom & 255, bottom >>> 24).endVertex();
+        wr.pos(x + w, y + h, 0).color((bottom >> 16) & 255, (bottom >> 8) & 255, bottom & 255, bottom >>> 24).endVertex();
+        wr.pos(x + w, y, 0).color((top >> 16) & 255, (top >> 8) & 255, top & 255, top >>> 24).endVertex();
+        wr.pos(x, y, 0).color((top >> 16) & 255, (top >> 8) & 255, top & 255, top >>> 24).endVertex();
+        t.draw();
+        GlStateManager.shadeModel(GL11.GL_FLAT);
+        GlStateManager.enableAlpha();
+        GlStateManager.enableTexture2D();
+    }
+
+    /** What is behind a menu that was opened from the title screen: the title screen's background instead of black. In a world this does nothing. */
+    public static void backdrop(int w, int h) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.theWorld != null) return;
+        boolean ok = false;
+        try { ok = SkyShader.draw(mc, w, h); } catch (Throwable ignored) {}
+        if (!ok) gradH(0, 0, w, h, 0x2D5BFF, 0xB9CCFF);
+        GlStateManager.enableBlend();
+    }
+
+    /** The window every big OpenClient menu sits in: a side bar and a body. */
+    public static void window(float x0, float y0, float pw, float ph, float side, float r) {
+        if (Theme.glass) {
+            Theme.panel(x0, y0, side - 4, ph, 16);
+            Theme.panel(x0 + side + 4, y0, pw - side - 4, ph, 16);
+            return;
+        }
+        for (int i = 5; i >= 1; i--) round(x0 - i * 1.6f, y0 - i * 1.6f + 2, pw + i * 3.2f, ph + i * 3.2f, r + i * 1.6f, 0x0A000000);
+        round(x0 - 1, y0 - 1, pw + 2, ph + 2, r + 1, Theme.dark ? 0x40FFFFFF : 0x30000000);
+        round(x0, y0, pw, ph, r, Theme.BG);
+        round(x0, y0, side, ph, r, Theme.SIDE);
+        Gui.drawRect((int) (x0 + side - 12), (int) y0, (int) (x0 + side), (int) (y0 + ph), Theme.SIDE);
+        Gui.drawRect((int) (x0 + side), (int) y0, (int) (x0 + side + 1), (int) (y0 + ph), Theme.LINE);
+    }
+
     /** A slice of a ring (angles in degrees, 0 = right, going clockwise on screen). */
     public static void wedge(float cx, float cy, float r0, float r1, float a0, float a1, int argb) {
         int a = (argb >>> 24) & 255, rr = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;
@@ -168,7 +244,9 @@ public final class Ui {
         wr.pos(x + w, y + h, 0).color((right >> 16) & 255, (right >> 8) & 255, right & 255, 255).endVertex();
         wr.pos(x + w, y, 0).color((right >> 16) & 255, (right >> 8) & 255, right & 255, 255).endVertex();
         wr.pos(x, y, 0).color((left >> 16) & 255, (left >> 8) & 255, left & 255, 255).endVertex();
+        GlStateManager.shadeModel(GL11.GL_SMOOTH);
         t.draw();
+        GlStateManager.shadeModel(GL11.GL_FLAT);
         GlStateManager.enableTexture2D();
     }
 

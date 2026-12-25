@@ -69,19 +69,28 @@ public class Settings {
         save();
     }
 
+    /** While set, these values are read instead of the real ones (small pictures of outfits you do not wear). Only while drawing. */
+    static java.util.Map<String, String> pretend = null;
+
+    private static String raw(String k) {
+        java.util.Map<String, String> p = pretend;
+        if (p != null) { String v = p.get(k); if (v != null) return v; }
+        return props.getProperty(k);
+    }
+
     public static boolean getBool(String k, boolean d) {
-        String v = props.getProperty(k);
+        String v = raw(k);
         return v == null ? d : Boolean.parseBoolean(v);
     }
 
     public static float getFloat(String k, float d) {
-        String v = props.getProperty(k);
+        String v = raw(k);
         if (v == null) return d;
         try { return Float.parseFloat(v); } catch (NumberFormatException e) { return d; }
     }
 
     public static String getStr(String k, String d) {
-        String v = props.getProperty(k);
+        String v = raw(k);
         return v == null ? d : v;
     }
 

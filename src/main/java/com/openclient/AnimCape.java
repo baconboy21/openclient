@@ -58,6 +58,15 @@ public final class AnimCape {
                     dl.add(Long.valueOf(100L));
                 }
             }
+            return use(imgs, dl);
+        } catch (Throwable t) {
+            return "Could not load that file.";
+        }
+    }
+
+    /** Uses these pictures as the cape. */
+    static String use(List<BufferedImage> imgs, List<Long> dl) {
+        try {
             if (imgs.size() > 24) {                     // too many pictures: keep every few, add up the waits
                 int step = (imgs.size() + 23) / 24;
                 List<BufferedImage> ni = new ArrayList<BufferedImage>();

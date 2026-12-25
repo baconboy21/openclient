@@ -44,7 +44,7 @@ public final class SkyHook {
             Module m = Registry.gameSky;
             GlStateManager.pushMatrix();
             boolean ok = SkyShader.drawDome(m);
-            if (ok && m.getB("sun")) drawSunMoon(mc, pt);
+            if (ok && m.getB("sun") && SkyPic.gameSky(m) < 0) drawSunMoon(mc, pt);
             GlStateManager.popMatrix();
             // put the drawing state back the way the normal sky expects it
             GlStateManager.enableTexture2D();
@@ -112,6 +112,12 @@ public final class SkyHook {
     public static void fog(EntityViewRenderEvent.FogColors e) {
         if (!active()) return;
         Module m = Registry.gameSky;
+        if (SkyPic.gameSky(m) >= 0) {                                    // painted skies: exactly the color under their horizon
+            int f = SkyPic.FOG[SkyPic.gameSky(m)];
+            float k = Math.min(1f, m.getF("bright"));
+            e.red = ((f >> 16) & 255) / 255f * k; e.green = ((f >> 8) & 255) / 255f * k; e.blue = (f & 255) / 255f * k;
+            return;
+        }
         int a = SkyShader.skyColor(m, "c1"), b = SkyShader.skyColor(m, "c2");
         float br = Math.max(0.2f, m.getF("bright"));
         float r = ((a >> 16) & 255) / 255f + 0.22f * ((b >> 16) & 255) / 255f;

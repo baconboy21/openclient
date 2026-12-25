@@ -67,7 +67,7 @@ public class Extras {
         boolean free = mc.currentScreen == null;
 
         // Skip Front View: F5 goes first person -> behind you -> first person
-        if (Registry.skipFront != null && Registry.skipFront.isOn() && mc.gameSettings.thirdPersonView == 2) mc.gameSettings.thirdPersonView = 0;
+        if (Registry.skipFront != null && Registry.skipFront.isOn() && mc.gameSettings.thirdPersonView == 2 && !Emotes.showsFront() && !SpawnFx.playing()) mc.gameSettings.thirdPersonView = 0;
 
         // AFK: any turning, walking, clicking or menu counts as being here
         if (mc.thePlayer.rotationYaw != lastYaw || mc.thePlayer.rotationPitch != lastPitch || mc.thePlayer.posX != lastX || mc.thePlayer.posZ != lastZ

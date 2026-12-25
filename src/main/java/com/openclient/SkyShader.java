@@ -200,28 +200,16 @@ public final class SkyShader {
     private static final String FRAG_CITY = COMMON
           + "uniform vec2 res;\n"
           + "void main(){\n"
-          + "  vec2 g = vec2(gl_FragCoord.x / res.x, (res.y - 0.5) / res.y); float asp = res.x / res.y; vec2 p = vec2(g.x * asp, g.y);\n"
+          + "  vec2 g = gl_FragCoord.xy / res; float asp = res.x / res.y; vec2 p = vec2(g.x * asp, g.y);\n"
           + "  float t = time;\n"
-          + "  vec3 col = mix(vec3(0.20, 0.09, 0.30), vec3(0.015, 0.02, 0.07), smoothstep(0.1, 0.9, g.y));\n"
-          + "  vec2 sp = p * 90.0; vec2 sid = floor(sp); float sh = hash(sid);\n"
-          + "  if (sh > 0.985 && g.y > 0.45) col += vec3(0.8, 0.85, 1.0) * smoothstep(0.12, 0.0, length(fract(sp) - 0.5)) * (0.5 + 0.5 * sin(t * 1.5 + sh * 40.0));\n"
-          + "  float moon = length(p - vec2(asp * 0.78, 0.80));\n"
-          + "  col += vec3(0.95, 0.93, 0.85) * smoothstep(0.062, 0.055, moon) + vec3(0.5, 0.45, 0.6) * 0.25 * exp(-moon * 7.0);\n"
-          + "  for (int L = 0; L < 3; L++) {\n"
-          + "    float fl = float(L);\n"
-          + "    float x = p.x * (5.0 + fl * 3.0) + t * 0.03 * (fl + 1.0) + fl * 13.7;\n"
-          + "    float id = floor(x); float fx = fract(x);\n"
-          + "    float hgt = 0.30 + 0.32 * hash(vec2(id, fl * 3.1)) - fl * 0.09;\n"
-          + "    if (g.y < hgt && fx > 0.04 && fx < 0.96) {\n"
-          + "      col = mix(vec3(0.10, 0.07, 0.19), vec3(0.012, 0.012, 0.03), fl / 2.0);\n"
-          + "      float rows = 46.0 + fl * 22.0;\n"
-          + "      vec2 cell = vec2(floor(fx * 5.0), floor(g.y * rows));\n"
-          + "      vec2 f = vec2(fract(fx * 5.0), fract(g.y * rows));\n"
-          + "      float flick = floor(t * 0.12 + hash(cell + id * 1.7) * 9.0);\n"
-          + "      float on = step(0.63, hash(cell + vec2(id * 13.0 + fl * 7.0, flick)));\n"
-          + "      if (f.x > 0.28 && f.x < 0.72 && f.y > 0.30 && f.y < 0.72 && g.y < hgt - 0.012) col += vec3(1.0, 0.80, 0.42) * on * (0.30 + 0.28 * fl);\n"
-          + "    }\n"
+          + "  vec3 col = mix(vec3(0.10, 0.17, 0.42), vec3(0.012, 0.02, 0.085), smoothstep(0.0, 0.85, g.y));\n"
+          + "  for (int L = 0; L < 2; L++) {\n"
+          + "    float fl = float(L); vec2 sp = p * (46.0 + fl * 44.0) + fl * 17.3; vec2 id = floor(sp); float sh = hash(id);\n"
+          + "    vec2 o = vec2(hash(id + 3.1), hash(id + 7.7)) * 0.6 + 0.2;\n"
+          + "    if (sh > 0.955) col += vec3(0.80, 0.87, 1.0) * smoothstep(0.13 - fl * 0.02, 0.0, length(fract(sp) - o)) * (0.45 + 0.4 * sin(t * 1.3 + sh * 90.0)) * smoothstep(0.1, 0.6, g.y);\n"
           + "  }\n"
+          + "  float moon = length(p - vec2(asp * 0.52, 0.80));\n"
+          + "  col += vec3(0.93, 0.95, 1.0) * smoothstep(0.052, 0.047, moon) + vec3(0.30, 0.42, 0.85) * 0.35 * exp(-moon * 5.5);\n"
           + "  col *= amt;\n"
           + "  gl_FragColor = vec4(col, 1.0);\n"
           + "}\n";
@@ -304,6 +292,7 @@ public final class SkyShader {
 
     /** One of the sky's three colors ("c0", "c1" or "c2"). Nebula uses the one "Nebula color" you pick; Swirl uses the three color boxes. */
     public static int skyColor(Module m, String key) {
+        if (m == Registry.gameSky && SkyPic.gameSky(m) >= 0) return 0xFF000000 | SkyPic.FOG[SkyPic.gameSky(m)];
         if (m == Registry.menuSky && m.opt("theme") != null && m.getI("theme") >= 4) {      // the built-in animated themes: colors for the little preview
             int th = m.getI("theme");
             int[] c = th == 4 ? new int[]{0x05040F, 0x4A1270, 0x1A3A90} : th == 5 ? new int[]{0xFF9E66, 0x2A4794, 0x082142} : new int[]{0x05060F, 0x070A1A, 0x0B0D20};
@@ -368,21 +357,25 @@ public final class SkyShader {
      * dst = {x, y, width, height}: draw the whole title screen background shrunk into that box (the preview in the
      * Menu Background settings). null = fill the screen.
      */
-    public static boolean draw(Minecraft mc, int w, int h, float[] dst) {
-        Module m = Registry.menuSky;
+    public static boolean draw(Minecraft mc, int w, int h, float[] dst) { return draw(mc, w, h, dst, Registry.menuSky); }
+
+    /** The same for the Game Sky module's flat styles (its preview). */
+    static boolean draw(Minecraft mc, int w, int h, float[] dst, Module m) {
+        boolean game = m == Registry.gameSky;
         if (m == null || (dst == null && !m.isOn())) return false;
+        if (!game && m.opt("theme") != null && m.getI("theme") >= SkyPic.MENU_SCENE) return SkyPic.menu(m, w, h, dst);
         if (m.opt("theme") != null && m.getI("theme") == 2) {
-            net.minecraft.util.ResourceLocation cr = CustomBg.tex(CustomBg.MENU, m);
+            net.minecraft.util.ResourceLocation cr = CustomBg.tex(game ? CustomBg.GAME : CustomBg.MENU, m);
             if (cr != null) {
                 GlStateManager.pushMatrix();
                 if (dst != null) { GlStateManager.translate(dst[0], dst[1], 0f); GlStateManager.scale(dst[2] / w, dst[3] / h, 1f); }
-                CustomBg.drawFlat(CustomBg.MENU, cr, w, h, m.getF("bright"));
+                CustomBg.drawFlat(game ? CustomBg.GAME : CustomBg.MENU, cr, w, h, m.getF("bright"));
                 GlStateManager.popMatrix();
                 return true;
             }
         }
         if (dst != null && !OpenGlHelper.isFramebufferEnabled()) return false;
-        if (m.opt("theme") != null && m.getI("theme") >= 4 && drawTheme(mc, w, h, m, m.getI("theme"), dst)) return true;
+        if (m.opt("theme") != null && m.getI("theme") >= 4 && !game && drawTheme(mc, w, h, m, m.getI("theme"), dst)) return true;
         boolean pic = m.opt("theme") != null && m.getI("theme") == 1 && build(MENUPIC, FRAG_MENUPIC, "menu picture");
         boolean grad = !pic && m.opt("theme") != null && m.getI("theme") == 3 && build(MENUGRAD, FRAG_MENUGRAD, "menu gradient");
         Prog pr = pic ? MENUPIC : grad ? MENUGRAD : MENU;
@@ -405,7 +398,7 @@ public final class SkyShader {
                 small.bindFramebuffer(true);
                 menuTex(mc, pic, pr);
                 setup(pr, m, (float) fw, (float) fh);
-                quad(w, h);
+                if (dst == null) quad(w, h); else quad(1, 1);
                 GL20.glUseProgram(0);
                 mc.getFramebuffer().bindFramebuffer(true);
                 endOff(dst, sc);
@@ -443,13 +436,22 @@ public final class SkyShader {
         if (dst == null) return false;
         boolean sc = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         if (sc) GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        GlStateManager.matrixMode(GL11.GL_PROJECTION);      // its own flat view, so it never depends on the screen it is drawn on
         GlStateManager.pushMatrix();
         GlStateManager.loadIdentity();
+        GlStateManager.ortho(0, 1, 1, 0, -1, 1);
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+        GlStateManager.pushMatrix();
+        GlStateManager.loadIdentity();
+        GlStateManager.disableDepth();
         return sc;
     }
 
     private static void endOff(float[] dst, boolean sc) {
         if (dst == null) return;
+        GlStateManager.matrixMode(GL11.GL_PROJECTION);
+        GlStateManager.popMatrix();
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
         GlStateManager.popMatrix();
         if (sc) GL11.glEnable(GL11.GL_SCISSOR_TEST);
     }
@@ -485,7 +487,7 @@ public final class SkyShader {
                 boolean sc = beginOff(dst);
                 half.bindFramebuffer(true);
                 setup(pr, m, (float) fw, (float) fh);
-                quad(w, h);
+                if (dst == null) quad(w, h); else quad(1, 1);
                 GL20.glUseProgram(0);
                 mc.getFramebuffer().bindFramebuffer(true);
                 endOff(dst, sc);
@@ -521,6 +523,7 @@ public final class SkyShader {
 
     /** Draws the sky dome around the camera (the caller has the world's camera turn already set). */
     public static boolean drawDome(Module m) {
+        if (SkyPic.gameSky(m) >= 0) return SkyPic.dome(m);
         if (m != null && m.opt("theme") != null && m.getI("theme") == 2) {
             net.minecraft.util.ResourceLocation cr = CustomBg.tex(CustomBg.GAME, m);
             if (cr != null) {

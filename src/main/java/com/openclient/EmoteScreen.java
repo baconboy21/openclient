@@ -19,6 +19,7 @@ public class EmoteScreen extends GuiScreen {
     private static final int N = Emotes.SLOTS;
     private int hover = -1;
     private int lastPlayed = -2;
+    private long since = 0L;                                 // when the little picture started its emote
     private int wheel = 0;
 
     private float outer() { return Math.min(height * 0.44f, 130f); }
@@ -44,7 +45,6 @@ public class EmoteScreen extends GuiScreen {
             wheel = np;
             hover = -1;
             lastPlayed = -2;
-            if (mc.thePlayer != null) Emotes.stop(mc.thePlayer.getUniqueID());
         }
     }
 
@@ -72,20 +72,18 @@ public class EmoteScreen extends GuiScreen {
         }
         Ui.round(cx - r0 + 3, cy - r0 + 3, (r0 - 3) * 2, (r0 - 3) * 2, r0 - 3, 0xF0101014);
 
-        // your character in the middle doing the emote you are pointing at
+        // your character in the middle doing the emote you are pointing at; outside the wheel you just keep doing yours
         UUID me = mc.thePlayer.getUniqueID();
-        if (hover >= 0) {
-            String id = Emotes.slotId(wheel, hover);
-            if (hover != lastPlayed || !Emotes.isActive(me)) {
-                Emotes.play(me, id, System.currentTimeMillis());
-                lastPlayed = hover;
-            }
-        } else {
-            Emotes.stop(me);
-            lastPlayed = -2;
-        }
+        String show = hover >= 0 ? Emotes.slotId(wheel, hover) : "";
+        long now = System.currentTimeMillis();
+        if (hover != lastPlayed || show.length() > 0 && now - since > Emotes.length(show) * 1000f) { lastPlayed = hover; since = now; }     // again when it is over
+        Object[] mine = show.length() > 0 ? Emotes.lend(me, show, since) : null;
         GlStateManager.pushMatrix();
-        GuiInventory.drawEntityOnScreen((int) cx, (int) (cy + r0 * 0.85f), (int) (r0 * 0.9f), 0f, 0f, mc.thePlayer);
+        try {
+            GuiInventory.drawEntityOnScreen((int) cx, (int) (cy + r0 * 0.85f), (int) (r0 * 0.9f), 0f, 0f, mc.thePlayer);
+        } finally {
+            if (show.length() > 0) Emotes.giveBack(me, mine);
+        }
         GlStateManager.popMatrix();
         GlStateManager.disableLighting();
         GlStateManager.color(1f, 1f, 1f, 1f);
@@ -114,14 +112,8 @@ public class EmoteScreen extends GuiScreen {
         if (i < 0) return;
         String id = Emotes.slotId(wheel, i);
         if (id.length() == 0) return;
-        Emotes.stop(mc.thePlayer.getUniqueID());
         mc.displayGuiScreen(null);
         Emotes.playMine(id);
-    }
-
-    @Override
-    public void onGuiClosed() {
-        if (mc.thePlayer != null && lastPlayed != -2) Emotes.stop(mc.thePlayer.getUniqueID());
     }
 
     @Override

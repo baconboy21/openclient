@@ -33,28 +33,85 @@ public class HandRender {
         if (p == null || mc.gameSettings.thirdPersonView != 0 || mc.gameSettings.hideGUI || p.isPlayerSleeping()
                 || mc.playerController == null || mc.playerController.isSpectator()) return;
 
-        if (Registry.handSwitch != null && Registry.handSwitch.isOn()) {
-            // mirror the camera picture left to right just for the hand; the faces flip too, so cull the other side
-            GlStateManager.matrixMode(GL11.GL_PROJECTION);
-            GlStateManager.scale(-1f, 1f, 1f);
-            GlStateManager.matrixMode(GL11.GL_MODELVIEW);
-            GlStateManager.cullFace(GL11.GL_FRONT);
-            flipped = true;
-        }
-
-        if (!CustomModel.tungFirstPerson()) return;
+        boolean mirror = Registry.handSwitch != null && Registry.handSwitch.isOn();
+        boolean knife = Knives.firstPerson(p);
         ItemStack held = p.getHeldItem();
         boolean sword = held != null && held.getItem() instanceof ItemSword;
-        if (held != null && !sword) return;              // other items: Minecraft draws them as normal
-        if (p.isInvisible() && held == null) return;
+        boolean tung = !knife && CustomModel.tungFirstPerson() && (held == null || sword) && !(p.isInvisible() && held == null);
+        if (!mirror && !knife && !tung) return;           // nothing of ours: Minecraft draws the hand as normal
+
+        // In 1.8.9 Forge sends this event BEFORE Minecraft sets up the hand camera (it is still the world camera
+        // here). So we take over the whole hand drawing and set the hand camera up ourselves, like Minecraft does.
         e.setCanceled(true);
+        int depth = GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH);
         try {
+            handCamera(mc, e.partialTicks);
+            if (mirror) {
+                // mirror the picture left to right just for the hand; the faces flip too, so cull the other side
+                GlStateManager.matrixMode(GL11.GL_PROJECTION);
+                GlStateManager.scale(-1f, 1f, 1f);
+                GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+                GlStateManager.cullFace(GL11.GL_FRONT);
+                flipped = true;
+            }
+            GlStateManager.pushMatrix();
+            camEffects(mc, e.partialTicks);
             mc.entityRenderer.enableLightmap();
-            draw(mc, p, e.partialTicks, sword);
-        } catch (Throwable ignored) {
+            try {
+                if (knife) Knives.drawFirstPerson(mc, p, e.partialTicks);
+                else if (tung) draw(mc, p, e.partialTicks, sword);
+                else mc.getItemRenderer().renderItemInFirstPerson(e.partialTicks);
+            } finally {
+                mc.entityRenderer.disableLightmap();
+            }
+            GlStateManager.popMatrix();
+            unflip();
+            mc.getItemRenderer().renderOverlays(e.partialTicks);  // fire / water / inside-a-block pictures
+        } catch (Throwable t) {
+            Knives.logOnce("first-person hand", t);
         } finally {
-            mc.entityRenderer.disableLightmap();
+            Knives.restoreStack(depth);
+            unflip();
         }
+    }
+
+    // ---- the hand camera, copied from Minecraft's EntityRenderer.renderHand
+
+    private static java.lang.reflect.Method fovM, hurtM, bobM;
+
+    private static void handCamera(Minecraft mc, float pt) {
+        GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
+        lens(mc, pt);
+    }
+
+    /** Minecraft's hand camera: 70 degrees, whatever your FOV setting is. */
+    static void lens(Minecraft mc, float pt) {
+        float fov = 70f;
+        try {
+            if (fovM == null) fovM = ReflectionHelper.findMethod(net.minecraft.client.renderer.EntityRenderer.class, mc.entityRenderer,
+                    new String[]{"getFOVModifier", "func_78481_a"}, float.class, boolean.class);
+            fov = (Float) fovM.invoke(mc.entityRenderer, pt, false);
+        } catch (Throwable ignored) {}
+        GlStateManager.matrixMode(GL11.GL_PROJECTION);
+        GlStateManager.loadIdentity();
+        org.lwjgl.util.glu.Project.gluPerspective(fov, mc.displayWidth / (float) Math.max(1, mc.displayHeight), 0.05f,
+                mc.gameSettings.renderDistanceChunks * 16 * 2f);
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+        GlStateManager.loadIdentity();
+    }
+
+    /** The shake when you get hurt and the walking bob, same as Minecraft's hand. */
+    static void camEffects(Minecraft mc, float pt) {
+        try {
+            if (hurtM == null) hurtM = ReflectionHelper.findMethod(net.minecraft.client.renderer.EntityRenderer.class, mc.entityRenderer,
+                    new String[]{"hurtCameraEffect", "func_78482_e"}, float.class);
+            hurtM.invoke(mc.entityRenderer, pt);
+            if (mc.gameSettings.viewBobbing) {
+                if (bobM == null) bobM = ReflectionHelper.findMethod(net.minecraft.client.renderer.EntityRenderer.class, mc.entityRenderer,
+                        new String[]{"setupViewBobbing", "func_78475_f"}, float.class);
+                bobM.invoke(mc.entityRenderer, pt);
+            }
+        } catch (Throwable ignored) {}
     }
 
     /** Same steps as Minecraft's ItemRenderer.renderItemInFirstPerson, with our arm / bat in place of the real ones. */

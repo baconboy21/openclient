@@ -34,13 +34,13 @@ public final class Icons {
                 {"targethud", "crosshair"}, {"discordoverlay", "chat"}, {"hypixelutils", "chat"}, {"bedwarsextras", "tag"}, {"traphud", "tag"}, {"resourcehud", "tag"}, {"hurtcam", "crosshair"}, {"fullbright", "bulb"}, {"hitboxes", "dashedcube"}, {"timechanger", "moon"}, {"fog", "cloud"},
                 {"crosshair", "crosshair"}, {"nick", "tag"}, {"cape", "cape"}, {"nametags", "tag"}, {"hitcolor", "drop"},
                 {"media", "music"}, {"discord", "chat"}, {"outline", "cubeoutline"}, {"heightlimit", "ceiling"},
-                {"capepresets", "cape"}, {"headless", "eye"}, {"skinchanger", "shirt"}, {"custommodel", "cube"}, {"menusky", "cloud"}, {"gamesky", "cloud"}, {"menufps", "gauge"}, {"hidearmor", "shield"}, {"cooldowns", "hourglass"}, {"motionblur", "arrows"}, {"colorsat", "drop"}, {"itemphysics", "cube"}, {"oldanim", "arrows"}, {"smoothf5", "arrows"}, {"celestialweather", "moon"}, {"tiktok", "play"}, {"wings", "cape"}, {"ghost", "eye"}, {"ranks", "cape"}, {"stars", "tag"}, {"smoothsneak", "arrows"}, {"fpsboost", "gauge"}, {"rawinput", "arrows"}, {"memsaver", "cube"}, {"hotbarlock", "gear"},
+                {"capepresets", "cape"}, {"g_capes", "cape"}, {"headless", "eye"}, {"skinchanger", "shirt"}, {"custommodel", "cube"}, {"menusky", "cloud"}, {"gamesky", "cloud"}, {"menufps", "gauge"}, {"hidearmor", "shield"}, {"cooldowns", "hourglass"}, {"motionblur", "arrows"}, {"colorsat", "drop"}, {"itemphysics", "cube"}, {"oldanim", "arrows"}, {"smoothf5", "arrows"}, {"celestialweather", "moon"}, {"tiktok", "play"}, {"cosmetics", "sliders"}, {"wings", "cape"}, {"customsword", "sword"}, {"hats", "sparkle"}, {"masks", "eye"}, {"pets", "heart"}, {"auras", "sparkle"}, {"trails", "arrows"}, {"ghost", "eye"}, {"ranks", "cape"}, {"stars", "tag"}, {"smoothsneak", "arrows"}, {"fpsboost", "gauge"}, {"rawinput", "arrows"}, {"memsaver", "cube"}, {"hotbarlock", "gear"},
                 {"emotes", "stickman"}, {"perfboost", "bolt"}, {"discordrpc", "chat"}, {"unfocusedfps", "gauge"}, {"chattime", "clock"}, {"chat", "chat"}, {"hudborders", "layers"}, {"handswitch", "arrows"}, {"bossbar", "eye"}, {"statsoverlay", "bars"}, {"menupic", "palette"}, {"serverbtn", "play"},
                 {"autogg", "chat"}, {"chatcopy", "doc"}, {"killsound", "music"}, {"autowho", "search"}, {"sessionstats", "bars"}, {"hotbarnums", "list"}, {"photomode", "eye"}, {"lowfire", "fire"}, {"combosound", "music"}, {"wtap", "runner"}, {"pausemenu", "pause"}, {"simplef3", "info"}, {"skipfront", "eye"}, {"f5crosshair", "crosshair"}, {"questreminder", "doc"}, {"chatmacros", "keyboard"},
                 {"autocopy", "layers"}, {"benchmark", "gauge"}, {"soundmixer", "music"}, {"pvplooks", "pixelsword"}, {"blockcounter", "cube"}, {"afkstatus", "hourglass"}, {"borderless", "move"},
-                {"christmas", "sparkle"}, {"colorblind", "eye"}, {"reducemotion", "pause"}, {"mousetrail", "mouse"}, {"g_chat", "chat"}, {"g_sounds", "music"}, {"g_shots", "grid"}, {"g_f5", "eye"}, {"g_hand", "sword"}, {"g_hypixel", "tag"},
+                {"colorblind", "eye"}, {"reducemotion", "pause"}, {"mousetrail", "mouse"}, {"g_chat", "chat"}, {"g_sounds", "music"}, {"g_shots", "grid"}, {"g_f5", "eye"}, {"g_hand", "sword"}, {"g_hypixel", "tag"},
                 {"g_sky", "cloud"}, {"g_hits", "heart"}, {"g_popups", "eye"}, {"g_sprint", "runner"}, {"g_name", "tag"}, {"g_discord", "user"},
-                {"g_access", "bulb"}, {"hitparticles", "sparkle"}, {"respawnbeep", "music"}, {"bedsounds", "music"}, {"crashreports", "doc"}, {"duelsstats", "sword"},
+                {"g_access", "bulb"}, {"hitparticles", "sparkle"}, {"killfx", "sparkle"}, {"killstreak", "fire"}, {"spawnfx", "bolt"}, {"blockglow", "cube"}, {"shottrails", "arrows"}, {"hudthemes", "palette"}, {"hitfx", "bolt"}, {"glasshud", "layers"}, {"outfits", "shirt"}, {"setup", "sparkle"}, {"polyglass", "layers"}, {"bedfx", "fire"}, {"winfx", "heart"}, {"respawnbeep", "music"}, {"bedsounds", "music"}, {"crashreports", "doc"}, {"duelsstats", "sword"},
                 {"skywarsoverlay", "bars"}, {"bridgegoals", "tag"}, {"itempos", "move"}, {"gallery", "grid"}, {"noachieve", "eye"}, {"textui", "list"}, {"elytra", "cape"}, {"enchants", "flask"}};
         for (String[] p : m) BY_MODULE.put(p[0], BY_NAME.get(p[1]));
     }
@@ -55,6 +55,15 @@ public final class Icons {
     public static int named(String name) {
         Integer i = BY_NAME.get(name);
         return i == null ? 0 : i.intValue();
+    }
+
+    /** The same, but it can sit between two whole numbers (the big icons on the cards must be exactly in the middle). */
+    public static void drawAt(int idx, float x, float y, float size, int argb) {
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y, 0f);
+        GlStateManager.scale(size / 64f, size / 64f, 1f);
+        draw(idx, 0, 0, 64, argb);
+        GlStateManager.popMatrix();
     }
 
     /** Draws icon number idx as a size x size square, tinted with argb. */

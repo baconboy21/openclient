@@ -1,13 +1,13 @@
 # OpenClient
 
 A free, open source PvP client for **Minecraft 1.8.9** (Forge), made for Hypixel Bedwars.
-White and blue, sharp Minecraft font, no account and no server.
+Custom swords, wings, pets, kill effects, spawn effects, painted skies and a clean menu. No account and no server.
 
 > **Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.**
 
 **Coming soon:** OpenClient Launcher, a free launcher that installs and starts OpenClient for you. You sign in on Microsoft's own page, and you need to own Minecraft: Java Edition.
 
-**Playing on 1.21.11?** There is a Fabric version too: see the [`1.21.11`](1.21.11) folder (it has every mod from 1.8.9, plus a DonutSMP tab).
+**Playing on 1.21.11?** There is a Fabric version too: see the [`1.21.11`](1.21.11) folder (it has its own DonutSMP tab, but not the new cosmetics and effects yet).
 
 ## Discord
 
@@ -16,9 +16,18 @@ Join the OpenClient Discord for help, updates and to share your setups: **[disco
 ## Install
 
 1. Install Minecraft Forge for 1.8.9.
-2. Download `openclient-2.0.jar` from the [Releases](https://github.com/baconboy21/openclient/releases) page.
+2. Download `openclient-3.0.jar` from the [Releases](https://github.com/baconboy21/openclient/releases) page.
 3. Put it in your `.minecraft/mods` folder and start the game with the Forge 1.8.9 profile.
 4. Open the menu with **Right Shift** (or type `/oc`).
+
+### Give Minecraft enough memory
+
+Many launchers only give Minecraft 1 GB. OpenClient has a lot of pictures and models, so set the maximum memory to about **3 GB** (3072 MB) in your launcher's Java settings.
+Too little memory can make the game stutter, mostly in busy lobbies.
+
+### Updating from 2.0?
+
+Take the old `openclient-2.0.jar` out of your `mods` folder and put the new one in. Your settings stay.
 
 ### Want more FPS? Add OptiFine (optional)
 
@@ -37,9 +46,12 @@ and put it in the same `mods` folder. OpenClient sees it and sets OptiFine up fo
 - **Screenshots:** an in-game gallery, auto-copy to paste straight into Discord, Photo Mode and 2K / 4K screenshots.
 - **Pause Menu UI:** a clean side bar or card pause menu, with its size and every part adjustable.
 - **Performance:** Performance Boost, Memory Saver, background FPS limit, raw input mouse, FPS settings, FPS Benchmark and Borderless Window.
-- **Looks:** Light or Dark theme, any accent color, animated title screens (Space, Ocean sunset, Midnight) or your own picture or GIF, a custom game sky, Simple F3, Colorblind Mode and Reduce Motion.
-- **Cosmetics (only you see them):** 45 Minecraft capes built in, your own cape, wings, skin changer, emotes and custom 3D models.
-- **Christmas Mode:** snow, snowy buttons, a Santa hat and a festive pause menu every December.
+- **Looks:** Light, Dark or Polyglass menu (with smooth fonts), Glass Everywhere, any accent color, title screens (Space, Ocean sunset, Midnight, Cherry Valley, Neon City and 8 painted skies) or your own picture or GIF, a custom game sky, Simple F3, Colorblind Mode and Reduce Motion.
+- **Cosmetics (only you see them):** a Dressing Room with 8 matching sets, saved outfits and a random outfit, 11 wings, 17 hats, 7 masks, 15 pets, 7 auras, 6 trails, 6 custom swords with skins, 45 Minecraft capes plus 12 OpenClient capes (moving or still) and your own pictures, skin changer, emotes and custom 3D models.
+- **Loading screens:** your own character flies around while you join a server or open a world.
+- **Effects:** 17 kill effects, 6 spawn effects, hit, bed break and win effects, kill streaks, and trails for your blocks, arrows and pearls.
+- **HUD Themes:** one click for a matching HUD.
+- **TikTok Recorder:** smooth camera moves for your videos with one key.
 - **Also:** Keybinds page that shows which keys are free, profiles you can share as a code or file, Discord status and voice overlay, and crash reports you can copy to ask for help.
 
 ## Privacy
@@ -59,7 +71,7 @@ Cape pictures come inside OpenClient, so nothing is downloaded for them.
 
 ## Build it
 
-On Windows, double-click **`build.bat`**. The first build downloads Java 17 and Gradle and takes 10 to 20 minutes. You get `openclient-2.0.jar` in this folder: put it in your instance's
+On Windows, double-click **`build.bat`**. The first build downloads Java 17 and Gradle and takes 10 to 20 minutes. You get `openclient-3.0.jar` in this folder: put it in your instance's
 `mods` folder.
 
 Open the menu in game with **Right Shift** or `/openclient` (`/oc`).
@@ -70,20 +82,24 @@ Open **Profiles** in the menu:
 
 - **Code** copies your whole setup as a short piece of text you can paste in Discord. A friend uses **Paste a code** to load it.
 - **File** saves your setup as a `.openclient` file. A friend loads it with **Import a file**.
-- **Clean Profile** makes a profile with every mod turned off, so you can turn on only what you want.
+- **Clean Profile** makes a profile with every mod turned off and the smallest HUD, so you can turn on only what you want. New players start like this too.
 
 Codes and files never include your API keys, secrets or nickname.
-
-## Make your own version
-
-Want everyone who uses your build to start with your HUD and settings? Open **Profiles > Make default file** in the game.
-It saves `default.openclient` to your Desktop. Put it in this folder (next to `build.bat`) and build again.
 
 ## Project layout
 
 - `src/main/java/com/openclient` - all the code (`OpenClient.java` is the start, `ModMenu.java` is the menu, `Registry.java` lists every mod)
 - `src/main/resources/assets/openclient` - pictures, emotes, models and shaders
 
+## Credits
+
+- All pets are part of OpenClient and use the same MIT license.
+- Fonts: Poppins, Rubik and Inter, under the SIL Open Font License 1.1. The license texts are in `src/main/resources/assets/openclient/fonts`.
+
 ## License
 
 MIT, see `LICENSE`.
+
+---
+
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.

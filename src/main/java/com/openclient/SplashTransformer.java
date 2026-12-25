@@ -16,29 +16,28 @@ import org.objectweb.asm.tree.VarInsnNode;
 public class SplashTransformer implements IClassTransformer {
     @Override
     public byte[] transform(String name, String transformedName, byte[] bytes) {
-        if (bytes == null || !"net.minecraftforge.fml.client.SplashProgress".equals(transformedName)) return bytes;
+        if (bytes == null || transformedName == null || !transformedName.startsWith("net.minecraftforge.fml.client.SplashProgress$")) return bytes;
         try {
             ClassNode cn = new ClassNode();
             new ClassReader(bytes).accept(cn, 0);
             int changed = 0;
             for (MethodNode mn : cn.methods) {
-                if (!"(I)V".equals(mn.desc) || (mn.access & Opcodes.ACC_STATIC) == 0) continue;
+                if (!"(I)V".equals(mn.desc) || (mn.access & Opcodes.ACC_ABSTRACT) != 0) continue;
+                int slot = (mn.access & Opcodes.ACC_STATIC) == 0 ? 1 : 0;
                 boolean setsColor = false;
                 for (AbstractInsnNode in : mn.instructions.toArray()) {
                     if (in instanceof MethodInsnNode && ((MethodInsnNode) in).name.startsWith("glColor")) setsColor = true;
                 }
                 if (!setsColor) continue;
                 InsnList add = new InsnList();
-                add.add(new VarInsnNode(Opcodes.ILOAD, 0));
+                add.add(new VarInsnNode(Opcodes.ILOAD, slot));
                 add.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "com/openclient/SplashHook", "fix", "(I)I", false));
-                add.add(new VarInsnNode(Opcodes.ISTORE, 0));
+                add.add(new VarInsnNode(Opcodes.ISTORE, slot));
                 mn.instructions.insert(add);
                 changed++;
             }
             if (changed == 0) {
-                System.setProperty("openclient.splash", "target not found");
-                System.out.println("[OpenClient] loading screen logo patch: color method not found, left as is");
-                return bytes;
+                return bytes;                                 // one of its other little classes
             }
             ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
             cn.accept(cw);

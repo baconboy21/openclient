@@ -6,6 +6,8 @@ import net.minecraft.client.gui.Gui;
 
 /** Something drawn on screen that you can move, resize and recolor. */
 public abstract class HudElement extends Module {
+    /** The smallest a HUD piece can be. */
+    public static final float SMALLEST = 0.5f;
     public final float defX, defY;
     public boolean rightAnchor = false;   // x position measured from the element's right edge
     public int w = 60, h = 10;            // size (before scaling) from the last draw
@@ -15,7 +17,8 @@ public abstract class HudElement extends Module {
         this.defX = defX;
         this.defY = defY;
         section("GENERAL");
-        num("scale", "Size", 0.5f, 3.0f, 0.1f, 1.0f);
+        num("scale", "Size", SMALLEST, 3.0f, 0.1f, 1.0f);
+        opt("scale").startNum = SMALLEST;     // new players, a Clean Profile and Reset start here (1.0 stays what an old profile without a size means)
         bool("bg", "Show background", true);
         section("COLOR");
         col("tcolor", "Text color", 0xFFFFFF);
@@ -95,7 +98,8 @@ public abstract class HudElement extends Module {
 
     /** A box using the background options (rounded / border / accent bar). */
     protected void drawBox(int x, int y, int bw, int bh, int argb) {
-        if ((argb >>> 24) > 0) {
+        if (GlassHud.on("hud") && ((argb >>> 24) > 0 || getB("bg"))) GlassHud.box(x, y, bw, bh, Math.min(5f, bh / 3f));
+        else if ((argb >>> 24) > 0) {
             if (getB("rounded")) Ui.round(x, y, bw, bh, 3f, argb);
             else Gui.drawRect(x, y, x + bw, y + bh, argb);
         }

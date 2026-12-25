@@ -214,16 +214,19 @@ public final class FpsBoost {
     }
 
     /**
-     * OptiFine found: put its settings on the fastest values once, by itself, so players get the FPS without doing
-     * anything. Only the first time (you can change anything after), and your render distance is left alone.
+     * Puts the game's settings on the fastest values once, by itself, so players get the FPS without doing anything:
+     * on the very first start for everyone (Minecraft's own settings, plus OptiFine's when it is there), and later once
+     * more when OptiFine is added. You can change anything after, and your render distance is left alone.
      */
     private static boolean autoChecked = false;
 
     public static void autoBoostOnce() {
         if (autoChecked) return;
         autoChecked = true;                                 // look once per start
-        if (Settings.getBool("ui.fpsautoboost", false) || !optiFine()) return;
-        Settings.set("ui.fpsautoboost", true);
+        boolean first = Settings.getBool("ui.freshboost", false), of = optiFine();
+        if (!first && (!of || Settings.getBool("ui.fpsautoboost", false))) return;
+        Settings.remove("ui.freshboost");
+        if (of) Settings.set("ui.fpsautoboost", true);
         int n = 0;
         try {
             for (Opt o : OPTS) {
@@ -234,7 +237,8 @@ public final class FpsBoost {
         } catch (Throwable t) {
             System.out.println("[OpenClient] auto FPS boost: " + t);
         }
-        System.out.println("[OpenClient] OptiFine found: " + n + " settings set for more FPS.");
+        Settings.save();
+        System.out.println("[OpenClient] FPS boost" + (of ? " (with OptiFine)" : "") + ": " + n + " settings set for more FPS.");
     }
 
     public static boolean canUndo() { return !before.isEmpty(); }

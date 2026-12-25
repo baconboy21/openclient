@@ -49,6 +49,10 @@ public class Hud {
 
     @SubscribeEvent
     public void onPre(RenderGameOverlayEvent.Pre e) {
+        if (e.type == RenderGameOverlayEvent.ElementType.CHAT && PauseScreen.hidesChat()) {
+            e.setCanceled(true);
+            return;
+        }
         // Hide Boss Bar: the big text and bar at the top ("Playing TNT Run on MC.HYPIXEL.NET")
         // Stats Overlay replaces the tab list in Bedwars (when it is turned off, the normal tab list comes back)
         if (e.type == RenderGameOverlayEvent.ElementType.PLAYER_LIST && StatsOverlay.hidesTab(Minecraft.getMinecraft())) {
@@ -77,7 +81,6 @@ public class Hud {
         if (mc.thePlayer == null || mc.theWorld == null || mc.gameSettings.hideGUI) return;
         Elements.poll();
         if (mc.currentScreen instanceof HudEditor) return; // the editor draws them itself
-        try { StatsOverlay.drawTabInfo(mc); } catch (Throwable ignored) {}
         boolean any = false;
         for (HudElement el : Registry.HUDS) if (el.isOn() || el == highlight) { any = true; break; }
         if (!any) return;                                  // nothing to draw: skip the work

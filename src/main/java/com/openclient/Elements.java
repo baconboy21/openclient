@@ -601,8 +601,9 @@ public class Elements {
 
             if (getB("bg")) {
                 int a = (int) (getF("bgAlpha") * 255f);
-                Gui.drawRect(0, 0, w, h, a << 24);
-                Gui.drawRect(0, 0, w, fh + 2, Math.min(255, a + 40) << 24);
+                if (GlassHud.on("hud")) { GlassHud.box(0, 0, w, h, 5f); a = -40; }
+                else Gui.drawRect(0, 0, w, h, a << 24);
+                if (a >= 0) Gui.drawRect(0, 0, w, fh + 2, Math.min(255, a + 40) << 24);
             }
 
             lineBox.clear();

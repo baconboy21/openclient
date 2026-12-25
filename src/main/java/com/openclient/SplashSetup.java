@@ -17,7 +17,23 @@ import java.util.Properties;
 public final class SplashSetup {
     /** The background color. SplashHook watches for exactly this color to know when to paint the gradient. */
     public static final int BG = 0x3D5AFD;
+    /** The painted picture to show while the game starts, or null for the plain gradient. */
+    static volatile String picture = null;
     private SplashSetup() {}
+
+    /** Reads your settings by hand: this runs long before the mod itself. */
+    private static void look(File mcDir) {
+        File f = new File(mcDir, "config/openclient.properties");
+        if (!f.isFile()) return;
+        Properties s = new Properties();
+        try {
+            InputStream in = new FileInputStream(f);
+            try { s.load(in); } finally { in.close(); }
+            if (!"true".equals(s.getProperty("loadscreen.on", "false")) || !"true".equals(s.getProperty("menusky.on", "true"))) return;
+            String n = "st" + Integer.parseInt(s.getProperty("menusky.theme", "13").trim());
+            if (SplashSetup.class.getResource("/assets/openclient/textures/sky/" + n + ".jpg") != null) picture = n;
+        } catch (Throwable ignored) {}
+    }
 
     static void run(File mcDir) {
         try {
@@ -28,6 +44,8 @@ public final class SplashSetup {
                 try { p.load(in); } finally { in.close(); }
             }
             if ("off".equalsIgnoreCase(p.getProperty("openclient", "on"))) return;
+
+            look(mcDir);
 
             File dir = new File(mcDir, "resources/assets/minecraft/textures/gui");
             dir.mkdirs();

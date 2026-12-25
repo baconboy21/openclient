@@ -120,7 +120,7 @@ public class CelestialWeather {
 
             // ---- stardust
             if (m.getB("dust")) {
-                int want = (int) m.getF("amount");
+                int want = (int) (m.getF("amount") * Cosmetics.amount());
                 while (dust.size() > want) dust.remove(dust.size() - 1);
                 while (dust.size() < want) {
                     Dust d = new Dust();

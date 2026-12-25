@@ -1,5 +1,7 @@
 package com.openclient;
 
+import net.minecraft.client.Minecraft;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -10,14 +12,14 @@ public class Registry {
 
     public static Module toggleSprint, toggleSneak, zoom, fullbright, fov, timeChanger,
             hitbox, freeLook, crosshair, fog, cape, nickMod,
-            nametags, hitColor, outline, heightLimit, emotes, headless, skinMod, customModel, menuSky, gameSky, capePresets, hideArmor, motionBlur, colorSat, itemPhysics, oldAnim, smoothF5, weather, wings, ghost, ranks, stars, textUi;
+            nametags, hitColor, outline, heightLimit, emotes, killStreak, blockGlow, shotTrails, spawnFx, hudThemes, headless, skinMod, customModel, menuSky, gameSky, capePresets, hideArmor, motionBlur, colorSat, itemPhysics, oldAnim, smoothF5, weather, wings, ghost, ranks, stars, textUi;
     public static CooldownHud cooldowns;
-    public static Module handSwitch, menuPic, bossBar, autoSave, smoothSneak, menuFps, fpsBoost, rawInput, hotbarLock, memSaver;
-    public static Module perfBoost, discordRpc, chatTime, chat, unfocusedFps, autoGg, noAchieve, serverBtn, hudBorders, chatCopy, gallery, killSound, autoWho, hotbarNums, photoMode, lowFire, itemPos, comboSound, pauseMenu, wtap, simpleF3,
+    public static Module loadScreen, handSwitch, menuPic, bossBar, autoSave, smoothSneak, menuFps, fpsBoost, rawInput, hotbarLock, memSaver;
+    public static Module killFx, perfBoost, discordRpc, chatTime, chat, unfocusedFps, autoGg, noAchieve, serverBtn, hudBorders, chatCopy, gallery, killSound, autoWho, hotbarNums, photoMode, lowFire, itemPos, comboSound, pauseMenu, wtap, simpleF3,
             skipFront, f5Cross, questReminder, chatMacros, autoCopy, benchmark, soundMixer, pvpLooks, afkStatus, borderless,
-            christmas, colorblind, reduceMotion, mouseTrail, hitParticles, respawnBeep, bedSounds, crashReports;
+            cosmetics, colorblind, reduceMotion, mouseTrail, hitParticles, respawnBeep, bedSounds, crashReports, customSword, hats, masks, pets, auras, trails, hitFx, bedFx, winFx, polyglass, glassHud, outfits;
     /** The merged mods (each holds a few old mods as sections). */
-    public static Module gChat, gSounds, gShots, gF5, gHand, gHypixel, gSky, gHits, gPopups, gSprint, gName, gDiscord, gAccess;
+    public static Module gChat, gSounds, gShots, gF5, gHand, gHypixel, gSky, gHits, gPopups, gSprint, gName, gDiscord, gAccess, gCapes;
     public static Module statsOverlay, tiktok, discordOverlay, targetHud, hypixelUtils, bedwarsExtras, trapHud, resourceHud, hurtCam;   // only shown in the Misc tab
     public static HudElement breakProgress, mediaHud;
     public static Elements.ScoreboardHud scoreboard;
@@ -65,6 +67,9 @@ public class Registry {
 
     /** Puts related mods together (their settings stay exactly the same, so nothing is lost). */
     private static void merge() {
+        gCapes = group("g_capes", "Capes", "Cosmetics", "", cape, capePresets);
+        gCapes.lockedOn = gCapes.noSwitch = true;
+        gCapes.opens(capePresets.opener);
         sec(chat, "CHAT LOOK"); sec(chatTime, "TIMESTAMPS"); sec(chatCopy, "COPY CHAT");
         gChat = group("g_chat", "Chat Settings", "Misc", "", chat, chatTime, chatCopy);
         gSounds = group("g_sounds", "Game Sounds", "Misc", "", killSound, comboSound, respawnBeep, bedSounds, soundMixer);
@@ -164,8 +169,9 @@ public class Registry {
         emotes = mod(new Module("emotes", "Emotes", "Cosmetics", true)
                 .bool("wheel", "Emote wheel", true)
                 .bool("emotecancel", "Moving cancels my emote", false)
+                .bool("nocosmetics", "Hide my cosmetics while I do an emote", true)
                 .key("emotekey", "Emote wheel key", org.lwjgl.input.Keyboard.KEY_B));
-        emotes.note = "Press your emote key (default B) to open the emote wheel. With the wheel off you can still type /emote name. Emotes only play on your own screen.";
+        emotes.note = "Press your emote key (default B) to open the emote wheel. With the wheel off you can still type /emote name. Emotes only play on your own screen. Your cape, wings, hat, mask, pet, aura and trail are hidden while an emote plays. Turn that off to keep them on.";
 
         toggleSprint = mod(new Module("togglesprint", "Toggle Sprint", "Mechanic", false));
         toggleSneak = mod(new Module("togglesneak", "Toggle Sneak", "Mechanic", false));
@@ -204,15 +210,26 @@ public class Registry {
                 .num("speed", "How smooth (lower = smoother and slower, higher = snappier)", 2f, 30f, 1f, 10f));
         smoothF5.note = "On = in F5 your head follows the mouse every frame and your body glides after it, so your character always faces where you look. Off = the normal Minecraft F5.";
         tiktok = mod(new Module("tiktok", "TikTok Recorder", "Mechanic", false)
-                .cycle("mode", "Effect", new String[]{"Character spin", "Camera orbit"}, 0)
-                .num("speed", "Spin speed (degrees per second)", 15f, 720f, 15f, 120f)
+                .cycle("move", "Camera move", TikTok.MOVES, 0)
+                .key("start", "Start and stop filming", org.lwjgl.input.Keyboard.KEY_P)
+                .action("go", "Try it now (close the menu and film)", "Start", new Runnable() { public void run() { tiktok.setOn(true); TikTok.start(); } })
+                .section("CAMERA")
+                .num("speed", "Speed (%)", 20f, 300f, 10f, 100f)
+                .num("smooth", "Smoothness (%)", 0f, 100f, 5f, 60f)
+                .num("dist", "Distance (blocks, on servers 4 at most)", 1.5f, 12f, 0.5f, 4f)
+                .num("tilt", "Height angle (higher = looks down more)", -20f, 60f, 1f, 12f)
                 .cycle("dir", "Direction", new String[]{"Left", "Right"}, 0)
-                .bool("third", "Switch to third person while on", true)
-                .cycle("view", "Third person view", new String[]{"Back", "Front"}, 0)
-                .key("key", "Pause / resume spin key", org.lwjgl.input.Keyboard.KEY_P)
-                .bool("lockmouse", "Lock mouse (camera does not move)", true)
-                .key("lockkey", "Lock / unlock mouse key", org.lwjgl.input.Keyboard.KEY_BACKSLASH));
-        tiktok.note = "Turn this on and your character spins by itself so you can film it. Change the speed with the slider. Press P to pause or resume. The mouse is locked so the camera stays still; press \\ to unlock or lock it again. Camera orbit turns the view around you instead. More effects will come later.";
+                .bool("ramp", "Slow-motion look (fast, then slow)", false)
+                .bool("lockmouse", "Lock the mouse while filming", false)
+                .section("RECORDING")
+                .num("count", "Countdown (seconds)", 0f, 10f, 1f, 3f)
+                .num("length", "Stop by itself after (seconds, 0 = never)", 0f, 60f, 1f, 0f)
+                .bool("hide", "Hide the HUD, chat and name tags", true)
+                .bool("frame", "Show the 9:16 frame while filming too", false)
+                .section("FLY PATH")
+                .key("point", "Set a camera spot here", org.lwjgl.input.Keyboard.KEY_O)
+                .action("clear", "Forget all camera spots", "Clear", new Runnable() { public void run() { TikTok.clearPath(); } }));
+        tiktok.note = "Turn this on, press P in the game and the camera moves by itself while you film with OBS or your PC's recorder. The 9:16 frame shows during the countdown, so you know what fits on a phone. Effects are on High while you film, and everything goes back to normal when you press P again. Follow glides behind you while you play. Fly path (singleplayer): stand where the camera should be, press O, do that a few times, then press P. On servers the camera never goes further away than normal F5.";
         fov = mod(new Module("fovchanger", "FOV Changer", "Mechanic", false)
                 .num("fov", "Field of view", 30f, 130f, 1f, 90f)
                 .bool("nodyn", "Remove dynamic FOV (no zoom-out when sprinting, speed or drawing a bow)", true));
@@ -279,33 +296,15 @@ public class Registry {
         nickMod = mod(new Module("nick", "Nickname", "Cosmetics", true)
                 .text("name", "Your nickname", ""));
         nickMod.note = "Only YOU see this name (chat, tab list, scoreboard, your nametag). Use & for colors, like &a. Leave empty for none.";
-        cape = mod(new Module("cape", "Custom Cape", "Cosmetics", true)
-                .action("choose", "Cape image (any picture)", "Choose...", new Runnable() {
-                    public void run() { OpenClient.chooseCape(); }
-                })
-                .action("template", "Cape template (download)", "Download", new Runnable() {
-                    public void run() {
-                        try {
-                            java.io.File t = CapeTools.saveTemplate();
-                            cape.note = "Template saved: " + t.getAbsolutePath();
-                        } catch (Exception e) { cape.note = "Could not save the template."; }
-                    }
-                })
-                .action("anim", "Animated cape (GIF or PNG strip)", "Choose...", new Runnable() {
-                    public void run() { OpenClient.chooseAnimCape(); }
-                })
-                .action("remove", "Remove cape", "Remove", new Runnable() {
-                    public void run() { OpenClient.removeCape(); }
-                }));
-        cape.note = "Any picture works: the client fits it onto the cape. Only you see it. Use a PNG twice as wide as tall (like 64x32). Animated: a GIF in the same cape layout, or a PNG strip with several 64x32 capes stacked top to bottom.";
-        capePresets = mod(new Module("capepresets", "Capes Preset", "Cosmetics", true)
+        cape = mod(new Module("cape", "Cape", "Cosmetics", true));          // only its switch: the cape you wear (the card is Capes)
+        capePresets = mod(new Module("capepresets", "Capes", "Cosmetics", true)
                 .opens(new Runnable() {
                     public void run() {
                         net.minecraft.client.Minecraft m = net.minecraft.client.Minecraft.getMinecraft();
                         m.displayGuiScreen(new CapeScreen(m.currentScreen));
                     }
                 }));
-        capePresets.note = "Every cape Mojang has made, with its name. Point at one to see it spin, click to wear it (it turns on Custom Cape for you). The pictures download from the Minecraft Wiki the first time. Only you see it.";
+        capePresets.note = "OpenClient's own capes, every Minecraft cape and your own pictures. Click one to wear it. Only you see it.";
         headless = mod(new Module("headless", "Headless", "Cosmetics", false));
         headless.note = "Hides your head (and hat layer). You see it in third person and on the title screen. Other players still see your real head.";
         skinMod = mod(new Module("skinchanger", "Skin Changer", "Cosmetics", true)
@@ -331,8 +330,13 @@ public class Registry {
                 .bool("menu", "Show it on the title screen", true)
                 .bool("fparm", "Tung Tung Sahur: its arm in first person, and a bat instead of swords", true));
         customModel.note = "Pick a .bbmodel file (a Blockbench project with its texture inside) or a smooth .obj model (very big ones are shrunk when loading, so a small file loads much faster). It replaces your body in third person. Name bones head, left_arm, right_arm, left_leg, right_leg to make it walk. Only you see it.";
+        loadScreen = mod(new Module("loadscreen", "Loading Screen", "Visual", false)
+                .cycle("style", "Style", LoadScreen.STYLES, 0));
+        loadScreen.note = "Your own character while you join a server or open a world, instead of the dirt background. It uses your Menu Background, your wings and the rest of your outfit.";
         menuSky = mod(new Module("menusky", "Menu Background", "Visual", true)
-                .cycle("theme", "Background style", new String[]{"Swirl (my 3 colors)", "Nebula", "My picture / GIF", "Gradient (my 3 colors)", "Space (animated)", "Ocean sunset (animated)", "Midnight (dark blue)"}, 3)
+                .cycle("layout", "Main menu style", new String[]{"New (buttons left)", "Classic (buttons in the middle)"}, 0)
+                .bool("logomatch", "Logo color matches the background", true)
+                .cycle("theme", "Background style", SkyPic.plus(new String[]{"Swirl (my 3 colors)", "Nebula", "My picture / GIF", "Gradient (my 3 colors)", "Space (animated)", "Ocean sunset (animated)", "Midnight (dark blue)", "Cherry Valley", "Neon City"}, SkyPic.SKIES), 13)
                 .action("choose", "My picture or GIF (.png .jpg .gif)", "Choose...", new Runnable() {
                     public void run() { CustomBg.choose(menuSky); }
                 })
@@ -367,9 +371,9 @@ public class Registry {
                 .col("btn_theme", "Themes button (bottom)", 0x3D5AFE)
                 .col("btn_lang", "Language button (bottom)", 0x3D5AFE)
                 .col("btn_quit", "Close button (top right)", 0xFFFFFF));
-        menuSky.note = "The background behind the title screen. Gradient is the normal blue and white look; pick your own three colors to change it. Swirl uses the same three colors in a moving swirl, Nebula is a glowing cloud in the one color you pick, and \"My picture / GIF\" uses your own .png, .jpg or animated .gif (videos like .mp4 cannot be played, turn them into a .gif first). Speed and brightness work for every style. Space and Ocean sunset are ready-made animated scenes (their colors are built in). Midnight is a calm dark blue night sky.";
+        menuSky.note = "The background behind the title screen. Sakura Sunset is the normal one, and you can also switch it with the button at the top right of the title screen. Gradient is the blue and white look; pick your own three colors to change it. Swirl uses the same three colors in a moving swirl, Nebula is a glowing cloud in the one color you pick, and \"My picture / GIF\" uses your own .png, .jpg or animated .gif (videos like .mp4 cannot be played, turn them into a .gif first). Speed and brightness work for every style. Space and Ocean sunset are ready-made animated scenes (their colors are built in). Midnight is a calm dark blue night sky. Cherry Valley and Neon City are block worlds that slowly drift, and the painted game skies (Galaxy, Aurora, Blood Moon, Anime Day, Sakura Sunset, Ringed Planet, Deep Space and Emerald Storm) work here too.";
         gameSky = mod(new Module("gamesky", "Game Sky", "Visual", true)
-                .cycle("theme", "Sky style", new String[]{"Swirl (my 3 colors)", "Nebula", "My picture / GIF", "Gradient (my 3 colors)", "One color (my sky color)"}, 3)
+                .cycle("theme", "Sky style", SkyPic.plus(new String[]{"Swirl (my 3 colors)", "Nebula", "My picture / GIF", "Gradient (my 3 colors)", "One color (my sky color)"}, SkyPic.SKIES), 3)
                 .action("choose", "My picture or GIF (.png .jpg .gif)", "Choose...", new Runnable() {
                     public void run() { CustomBg.choose(gameSky); }
                 })
@@ -382,6 +386,7 @@ public class Registry {
                 .num("speed", "Speed", 0.1f, 3f, 0.1f, 1f)
                 .num("bright", "Brightness", 0.4f, 1.6f, 0.05f, 1f)
                 .bool("sun", "Show the sun and moon", true)
+                .bool("noclouds", "Hide Minecraft's clouds with a painted sky", true)
                 .bool("stars", "Twinkling stars (Gradient style)", true)
                 .action("presetdark", "Dark blue (the normal look)", "Use", new Runnable() {
                     public void run() { skyPreset(gameSky, 3, 0x040A22, 0x12307F, 0x3F6BFF); }
@@ -390,17 +395,154 @@ public class Registry {
                     public void run() { skyPreset(gameSky, 3, 0x2D5BFF, 0x7FA2FF, 0xDCE7FF); }
                 }));
 
-        gameSky.note = "Gradient is a smooth dark blue sky with little stars (change the three colors for your own look, or press Light blue day). Pick \"My picture / GIF\" to wrap your own picture or GIF around the sky like a panorama (a wide picture looks best). Sky style: Nebula is a soft glowing sky that flows and swirls. Change \"Nebula color\" with the hue wheel and the whole sky changes to that color (red, blue, anything). Swirl is the old title-screen sky with its own three colors. It turns as you look around and the far-away ground fades into it too.";
+        gameSky.note = "Painted skies (Galaxy, Aurora, Blood Moon, Anime Day, Sakura Sunset, Ringed Planet, Deep Space, Emerald Storm) are pictures all around you, so they cost no FPS. Gradient is a smooth dark blue sky with little stars (change the three colors for your own look, or press Light blue day). Pick \"My picture / GIF\" to wrap your own picture or GIF around the sky like a panorama (a wide picture looks best). Sky style: Nebula is a soft glowing sky that flows and swirls. Change \"Nebula color\" with the hue wheel and the whole sky changes to that color (red, blue, anything). Swirl is the old title-screen sky with its own three colors. It turns as you look around and the far-away ground fades into it too.";
+        cosmetics = mod(Cosmetics.build());
+        polyglass = mod(new Module("polyglass", "Polyglass", "Misc", true)
+                .cycle("font", "Font", Ttf.NAMES, 0)
+                .num("blur", "Blur (%)", 0f, 100f, 5f, 70f)
+                .num("see", "How see-through (%)", 20f, 100f, 5f, 70f)
+                .num("corners", "Round corners (%)", 0f, 150f, 10f, 100f)
+                .col("tint", "Glass color", 0x1A2440));
+        polyglass.lockedOn = polyglass.noSwitch = true;
+        polyglass.note = "The glass look of the menu (Themes > Glass). Pick Minecraft as the font for the normal letters. With Effects quality on Low there is no blur, only see-through panels.";
+        glassHud = mod(new Module("glasshud", "Glass Everywhere", "HUD", false)
+                .bool("hud", "HUD pieces and the scoreboard", true)
+                .bool("hotbar", "Hotbar", true)
+                .bool("chat", "Chat", true)
+                .bool("inventory", "Inventory and chests", true)
+                .bool("invkeys", "Show your hotbar keys in the inventory", true)
+                .bool("pause", "Pause menu", true)
+                .num("blur", "Blur (%)", 0f, 100f, 5f, 60f)
+                .num("see", "How see-through (%)", 20f, 100f, 5f, 75f)
+                .col("tint", "Glass color", 0x1A2440));
+        glassHud.note = "Frosted glass on your HUD, hotbar, chat, scoreboard, inventory, chests and pause menu. HUD pieces need \"Show background\" on, and the scoreboard needs the Scoreboard mod on. For this menu, pick Glass on the Themes page.";
+        outfits = mod(new Module("outfits", "Dressing Room", "Cosmetics", true)
+                .key("key", "Next favorite outfit", 0)
+                .opens(new Runnable() {
+                    public void run() { Minecraft mc = Minecraft.getMinecraft(); mc.displayGuiScreen(new OutfitScreen(mc.currentScreen)); }
+                }));
+        outfits.lockedOn = outfits.noSwitch = true;
         wings = mod(new Module("wings", "Wings", "Cosmetics", false)
-                .cycle("style", "Wing style", new String[]{"Bat", "Angel", "Dragon"}, 0)
-                .bool("auto", "Use the style's own colors (Bat gray/black, Angel white, Dragon purple/black)", true)
-                .col("color", "Outline color (when style colors are off)", 0xB45AFF)
-                .col("color2", "Wing fill color (when style colors are off)", 0x0D0912)
+                .cycle("wing", "Wing style", Wings.STYLES, 0)
+                .bool("auto", "Use the wings' own colors", true)
+                .col("color", "Color 1 (when their own colors are off)", 0xB45AFF)
+                .col("color2", "Color 2 (when their own colors are off)", 0x0D0912)
                 .bool("rainbow", "Rainbow effect", false)
                 .num("size", "Size", 0.5f, 2f, 0.1f, 1f)
                 .num("speed", "Flap speed", 0.2f, 3f, 0.1f, 1f)
-                .bool("glow", "Glowing outline", true));
-        wings.note = "Wings on your back. Pick the style: Bat, Angel or Dragon (a small Ender Dragon style wing). Each style has its own default colors (Bat gray and black, Angel white, Dragon purple and black). Turn off \"Use the style's own colors\" to pick your own outline and fill colors. Turn on Rainbow for color-changing wings. They flap by themselves, faster when you run or jump. Only you see them.";
+                .bool("glow", "Glow", true)
+                .num("glowamt", "Glow strength", 0.2f, 3f, 0.1f, 1f)
+                .bool("eager", "Flap harder when you move or jump", true)
+                .bool("fold", "Fold them more when you sneak", true)
+                .bool("chest", "Hide them when you wear a chestplate", false)
+                .section("PLACE")
+                .num("up", "Up or down", -6f, 6f, 0.5f, 0f)
+                .num("back", "Closer or further from your back", -2f, 5f, 0.5f, 0f)
+                .num("open", "How far they open", -25f, 30f, 1f, 0f)
+                .section("FIRST PERSON")
+                .bool("fp", "Show in first person", false)
+                .num("fpreach", "How far the tips come into view (%)", 0f, 100f, 5f, 50f));
+        wings.note = "Wings on your back, 10 styles made in Blender. Turn off \"their own colors\" to use your own two, or turn on Rainbow. Only you see them.";
+        customSword = mod(new Module("customsword", "Custom Sword", "Cosmetics", false)
+                .cycle("knife", "Knife", new String[]{"Butterfly", "Bayonet", "Katana", "Karambit", "Scythe", "Saber"}, 0)
+                .cycle("katanaskin", "Katana skin (click to change)", KnifeSkins.KATANA, 0)
+                .cycle("karambitskin", "Karambit skin (click to change)", KnifeSkins.KARAMBIT, 0)
+                .cycle("scytheskin", "Scythe skin (click to change)", Scythe.SKIN_NAMES, 0)
+                .cycle("saberskin", "Saber skin (click to change)", KnifeSkins.SABER, 0)
+                .key("key", "Inspect key", org.lwjgl.input.Keyboard.KEY_F)
+                .col("color", "Blade color (white = its own look)", 0xFFFFFF)
+                .bool("persword", "Different color for each sword", false)
+                .col("cwood", "Wood sword color", 0xB9763A)
+                .col("cstone", "Stone sword color", 0x9AA0A8)
+                .col("ciron", "Iron sword color (white = its own look)", 0xFFFFFF)
+                .col("cgold", "Gold sword color", 0xFFC928)
+                .col("cdiamond", "Diamond sword color", 0x35DDE6)
+                .num("size", "Size", 0.6f, 1.5f, 0.05f, 1f)
+                .num("speed", "Animation speed", 0.5f, 2f, 0.1f, 1f)
+                .num("lower2", "Height (higher number = lower, less arm)", 0f, 0.4f, 0.01f, 0.18f)
+                .bool("arm", "Show your arm holding it", true)
+                .bool("fp", "Show it in first person", true)
+                .bool("third", "Hold it in F5 too", true)
+                .cycle("combo", "Combo length (Katana, Karambit, Scythe, Saber)", new String[]{"3 hits", "4 hits", "5 hits"}, 2)
+                .bool("trail", "Katana light trail", true)
+                .action("preview", "Watch the animations", "Preview", new Runnable() {
+                    public void run() { Minecraft.getMinecraft().displayGuiScreen(new KnifePreview(Minecraft.getMinecraft().currentScreen)); }
+                }));
+        // only show what matters right now: the skin button for the Scythe, and one color or five
+        customSword.opt("katanaskin").showIf = new Module.ShowIf() { public boolean show() { return Knives.isKatana(); } };
+        customSword.opt("karambitskin").showIf = new Module.ShowIf() { public boolean show() { return Knives.isKarambit(); } };
+        customSword.opt("saberskin").showIf = new Module.ShowIf() { public boolean show() { return Knives.isSaber(); } };
+        customSword.opt("scytheskin").showIf = new Module.ShowIf() { public boolean show() { return Knives.isScythe(); } };
+        customSword.opt("color").showIf = new Module.ShowIf() { public boolean show() { return !Knives.perSword(); } };
+        for (String k : Knives.SWORD_KEYS)
+            customSword.opt(k).showIf = new Module.ShowIf() { public boolean show() { return Knives.perSword(); } };
+        customSword.note = "The Katana, Karambit, Scythe and Saber each have 8 skins: pick the knife first and its skin button shows up right below. Every sword you hold becomes a knife: the Butterfly (its handles flip open), the Bayonet, the Sakura Katana (held with both hands, with its own 3/4/5-hit combo and a light trail), the Karambit (spins out on its ring, with its own 3/4/5-hit combo and two inspects), the Scythe (a one-handed grim reaper scythe with a glowing edge, its own 3/4/5-hit combo and a two-hand spin inspect; it has 8 skins), or the Green Saber (a curved green blade with black cracks, a silver edge and gold parts, its own 3/4/5-hit combo and a one-handed spin inspect). Turn on \"Different color for each sword\" to give your wood, stone, iron, gold and diamond swords their own color. It pulls out when you switch to it, does a smooth 3-hit combo when you hit (spam clicking never makes it go crazy), blocks flat across the screen like a Minecraft sword (with block-hit taps), and press F to inspect it. Only you see it.";
+        hats = mod(new Module("hats", "Hats", "Cosmetics", false)
+                .cycle("hat", "Hat", Wear.HATS, 0)
+                .num("hsize", "Size", 1f, 3.5f, 0.05f, 2.5f)
+                .num("hup", "Height (slide up or down the side of your head)", -3f, 3f, 0.25f, 0f)
+                .num("spread", "Spread (further out or closer in)", -2f, 3f, 0.25f, 0f)
+                .bool("fire", "Fire between the horns", true)
+                .num("fsize", "Fire size", 0.5f, 2f, 0.05f, 1f)
+                .col("fcolor", "Fire color (white = real fire)", 0xFFFFFF)
+                .num("hspeed", "Animation speed", 0f, 3f, 0.1f, 1f)
+                .bool("helmet", "Show it with a helmet on too", true)
+                .section("PLACE")
+                .num("tilt", "Tilt back or forward", -40f, 40f, 1f, 0f)
+                .num("hback", "Forward or back on your head", -4f, 4f, 0.5f, 0f));
+        Wear.place(CosModel.options(hats.section("SETTINGS").num("wsize", "Size", 0.6f, 1.6f, 0.05f, 1f).num("wspeed", "Animation speed", 0f, 3f, 0.1f, 1f)));
+        for (String k : new String[]{"hsize", "hup", "spread", "fire", "fsize", "fcolor", "hspeed", "tilt", "hback"})          // the horns have their own settings
+            hats.opt(k).showIf = new Module.ShowIf() { public boolean show() { return hats.getI("hat") == 0; } };
+        for (String k : new String[]{"wsize", "wspeed", "wup", "wfwd", "wtilt", "cmode", "cglow"})
+            hats.opt(k).showIf = new Module.ShowIf() { public boolean show() { return hats.getI("hat") != 0; } };
+        for (final String k : new String[]{"cc1", "cc2"}) {
+            final Module.ShowIf was = hats.opt(k).showIf;
+            hats.opt(k).showIf = new Module.ShowIf() { public boolean show() { return hats.getI("hat") != 0 && was.show(); } };
+        }
+        masks = mod(Wear.place(CosModel.options(new Module("masks", "Masks", "Cosmetics", false)
+                .cycle("mask", "Mask", Wear.MASKS, 1)
+                .num("wsize", "Size", 0.6f, 1.6f, 0.05f, 1f)
+                .num("wspeed", "Animation speed", 0f, 3f, 0.1f, 1f)
+                .bool("helmet", "Show it with a helmet on too", true))));
+        masks.note = "A mask on your face. You can wear it together with a hat. You see it in F5, in your inventory and on the title screen, never in first person, so it cannot block your view. Only you see it.";
+        pets = mod(CosModel.options(new Module("pets", "Pets", "Cosmetics", false)
+                .cycle("pet", "Pet", Wear.PETS, 5)
+                .cycle("side", "Where it floats", new String[]{"Right shoulder", "Left shoulder", "Behind you"}, 0)
+                .num("wsize", "Size", 0.4f, 2f, 0.05f, 1f)
+                .num("far", "How far away", 0.7f, 2f, 0.05f, 1f)
+                .num("wup", "Up or down", -10f, 10f, 0.5f, 0f)
+                .num("wspeed", "Animation speed", 0f, 3f, 0.1f, 1f)
+                .bool("bob", "Float up and down", true)
+                .bool("spin", "Coins, the black hole and the UFO turn around", true)
+                .bool("look", "Looks where you look", true))
+                .section("FIRST PERSON")
+                .bool("fp", "Show in first person", true)
+                .num("fpfar", "How far away", 0.8f, 2.5f, 0.05f, 1.2f)
+                .num("fpup", "Up or down", -8f, 8f, 0.5f, 0f));
+        pets.note = "A little friend that floats next to you. In first person it stays at the edge of your screen. Only you see it.";
+        auras = mod(CosModel.options(new Module("auras", "Auras", "Cosmetics", false)
+                .cycle("aura", "Aura", Auras.AURAS, 0)
+                .num("size", "Ring size", 0.6f, 1.8f, 0.05f, 1f)
+                .num("tall", "Height", 0.4f, 1.8f, 0.05f, 1f)
+                .num("many", "How much floats around", 0f, 1.5f, 0.1f, 1f)
+                .num("speed", "Animation speed", 0.2f, 2.5f, 0.1f, 1f)
+                .bool("still", "Only while you stand still", false))
+                .section("FIRST PERSON")
+                .bool("fp", "Show in first person (when you look down)", true)
+                .bool("fpbridge", "Hide it while you bridge (holding blocks or sneaking)", true)
+                .num("fpstrength", "Strength in first person (%)", 10f, 100f, 5f, 60f));
+        auras.note = "A ring of fire, lightning, petals, runes, darkness, ice or light around your feet. In first person you see it when you look down, but it hides while you bridge. Only you see it.";
+        trails = mod(CosModel.options(new Module("trails", "Trails", "Cosmetics", false)
+                .cycle("trail", "Trail", Auras.TRAILS, 0)
+                .num("len", "Length (seconds)", 0.3f, 4f, 0.1f, 1.2f)
+                .num("width", "Width", 0.4f, 1.6f, 0.05f, 1f)
+                .num("strength", "Strength (%)", 10f, 100f, 5f, 100f)
+                .bool("sprint", "Only while you sprint", false))
+                .section("FIRST PERSON")
+                .bool("fp", "Show in first person", true)
+                .bool("fpbridge", "Hide it while you bridge (holding blocks or sneaking)", true));
+        trails.note = "What you leave behind while you run: petals, fire, lightning, a galaxy, a rainbow or shadows of yourself. In first person you see it when you turn around, and nothing shows close to your eyes. Only you see it.";
+        hats.note = "A hat on your head (you see it in F5, in your inventory and on the title screen, never in first person). Pick one of 17: horns with fire between them, helmets, crowns, a halo and more. Only you see it.";
         ghost = mod(new Module("ghost", "Ghost Module", "Cosmetics", false)
                 .num("vis", "How solid you look (low = more see-through)", 0.05f, 1f, 0.05f, 0.35f)
                 .bool("others", "Also make other players see-through (only on your screen)", false)
@@ -432,7 +574,7 @@ public class Registry {
         menuFps = mod(new Module("menufps", "Main Menu FPS", "Visual", true)
                 .bool("unlimited", "Unlimited", true)
                 .num("limit", "FPS limit (when Unlimited is off)", 30f, 360f, 5f, 144f));
-        menuFps.note = "Minecraft limits the title screen to 30 FPS. This lifts that. Unlimited is on by default. Turn this module off to get the normal 30 back.";
+        menuFps.note = "Minecraft limits the title screen to 30 FPS. This lifts that. It is always on, and Unlimited unless you set a limit yourself.";
         hideArmor = mod(new Module("hidearmor", "Hide Armor", "Visual", false)
                 .cycle("who", "Whose armor", new String[]{"Only mine", "Everyone"}, 0));
         hideArmor.note = "Takes the armor off the picture so you can see your skin (like on Hypixel). It is only how it looks: you are still protected. Armor is also hidden by itself while an emote plays.";
@@ -492,6 +634,7 @@ public class Registry {
                 .action("fpsscreen", "Minecraft and OptiFine settings that raise FPS", "Open", new Runnable() {
                     public void run() { net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft(); mc.displayGuiScreen(new FpsScreen(mc.currentScreen)); }
                 }));
+        menuFps.lockedOn = perfBoost.lockedOn = true;                    // these two are always on
         perfBoost.opt("optifine").hidden = FpsBoost.optiFine();          // only shown when OptiFine is missing
         perfBoost.note = "More FPS without changing how close-up things look: the game stops drawing things that are too far away to matter, and big piles of particles (explosions, bed breaks) are trimmed. Everything you can hit is much closer than these limits, so fights are not affected. Turn a slider to 128 and that thing is never hidden. For even more FPS, press Open to use the Minecraft and OptiFine settings, or Boost everything there.";
         discordRpc = mod(new Module("discordrpc", "Discord Status", "Misc", true)
@@ -537,6 +680,16 @@ public class Registry {
                     }
                 }));
         hudBorders.note = "Turn a border on and pick its color for every HUD piece in one place. Turn this mod off to hide every border at once.";
+        hudThemes = mod(new Module("hudthemes", "HUD Themes", "HUD", true)
+                .bool("follow", "Always match my outfit", false)
+                .opens(new Runnable() {
+                    public void run() {
+                        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
+                        mc.displayGuiScreen(new HudThemeScreen(mc.currentScreen));
+                    }
+                }));
+        hudThemes.lockedOn = hudThemes.noSwitch = true;
+        hudThemes.note = "One click gives your whole HUD matching colors, borders and backgrounds.";
         autoGg = mod(new Module("autogg", "Auto GG", "Server", false)
                 .textLen("msg", "Message", "gg", 30)
                 .num("delay", "Wait (seconds)", 0f, 5f, 0.5f, 1f)
@@ -559,6 +712,80 @@ public class Registry {
                 }));
         gallery.note = "See your screenshots (F2) right in the game. Click one to see it big, use the arrow keys to flip through, copy it to paste in Discord, or delete it. Nothing is ever uploaded.";
         KillAudio.migrate();
+        killFx = mod(new Module("killfx", "Kill Effects", "Visual", false)
+                .cycle("effect", "Effect (click to change)", KillFx.NAMES, 0)
+                .cycle("which", "Play it for", KillFx.WHICH, 0)
+                .bool("bigfinal", "Bigger effect on final kills", true)
+                .col("color", "Effect color (white = its own colors)", 0xFFFFFF)
+                .num("size", "Size", 0.6f, 1.6f, 0.05f, 1f)
+                .num("speed", "Speed", 0.5f, 2f, 0.1f, 1f)
+                .action("test", "See it now (closes this menu)", "Test", new Runnable() {
+                    public void run() { KillFx.test(false); }
+                })
+                .action("testfinal", "See the final kill version", "Test final", new Runnable() {
+                    public void run() { KillFx.test(true); }
+                }));
+        killFx.note = "Plays an effect where the player you killed was, with their own skin. It reads the kill messages in chat on Hypixel. If you play nicked, it can't tell it was you. Only you see it, and it never changes how you hit.";
+        hitFx = mod(MoreFx.options(new Module("hitfx", "Hit Effects", "Visual", false)
+                .cycle("effect", "Effect (click to change)", MoreFx.HITS, 0), 1f)
+                .bool("combo", "Only while you have a combo", false)
+                .bool("players", "Only on players", false)
+                .action("test", "See it now (closes this menu)", "Test", new Runnable() {
+                    public void run() { MoreFx.test(hitFx); }
+                }));
+        hitFx.note = "A small burst where you hit someone. It fades in half a second, so you can still see who you are fighting. Only you see it, and it never changes how you hit.";
+        bedFx = mod(MoreFx.options(new Module("bedfx", "Bed Break Effects", "Visual", false)
+                .cycle("effect", "Effect (click to change)", MoreFx.BEDS, 0)
+                .cycle("which", "Play it for", new String[]{"Every bed near you", "Only beds you broke"}, 0), 1f)
+                .action("test", "See it now (closes this menu)", "Test", new Runnable() {
+                    public void run() { MoreFx.test(bedFx); }
+                }));
+        bedFx.note = "When a bed near you breaks, it goes out with a show: blown up, struck by lightning, pulled into a black hole, turned into petals, swept up by a fire tornado or split by a giant emerald sword. Only you see it.";
+        winFx = mod(MoreFx.options(new Module("winfx", "Win Effects", "Visual", false)
+                .cycle("effect", "Effect (click to change)", MoreFx.WINS, 0), 1f)
+                .action("test", "See it now (closes this menu)", "Test", new Runnable() {
+                    public void run() { MoreFx.test(winFx); }
+                }));
+        winFx.note = "Plays around you when the VICTORY title shows up at the end of a game: fireworks, a golden dragon, gold rain, a sakura storm, a ring of swords or a galaxy. Only you see it.";
+        killStreak = mod(CosModel.options(new Module("killstreak", "Kill Streaks", "Cosmetics", false)
+                .num("k1", "Kills for level 1", 1f, 20f, 1f, 3f)
+                .num("k2", "Kills for level 2", 2f, 30f, 1f, 5f)
+                .num("k3", "Kills for level 3", 3f, 50f, 1f, 10f)
+                .num("grow", "How much your aura grows (%)", 0f, 150f, 10f, 100f)
+                .num("strength", "Burst strength (%)", 10f, 100f, 5f, 100f)
+                .bool("text", "Show \"5 KILL STREAK!\" above your hotbar", true)
+                .bool("sound", "Play a sound", false)
+                .action("test", "See it now: level 1, then 2, then 3 (closes this menu)", "Test", new Runnable() {
+                    public void run() { KillStreak.test(); }
+                })));
+        killStreak.note = "At 3, 5 and 10 kills without dying a burst goes off around you and your aura gets bigger and brighter. It goes back to normal when you die. No aura on? Then you only get the burst. It counts kills and final kills in Hypixel Bed Wars.";
+        blockGlow = mod(CosModel.options(new Module("blockglow", "Block Trails", "Cosmetics", false)
+                .cycle("style", "Style", BlockGlow.STYLES, 0)
+                .num("time", "How long it glows (seconds)", 0.3f, 3f, 0.1f, 1f)
+                .num("strength", "Strength (%)", 10f, 100f, 5f, 80f)));
+        blockGlow.note = "Every block you place glows for about a second, so you leave a line of light while you bridge. Its own colors = the color of the block (red wool glows red). Only you see it, and it never places blocks for you.";
+        shotTrails = mod(CosModel.options(new Module("shottrails", "Bow and Pearl Trails", "Cosmetics", false)
+                .bool("bow", "Behind my arrows", true)
+                .cycle("bowstyle", "Arrow trail", ShotTrails.STYLES, 1)
+                .bool("pearl", "Behind my ender pearls", true)
+                .cycle("pearlstyle", "Pearl trail", ShotTrails.STYLES, 3)
+                .num("len", "Length (seconds)", 0.3f, 3f, 0.1f, 1f)
+                .num("width", "Size", 0.4f, 2f, 0.05f, 1f)
+                .num("strength", "Strength (%)", 10f, 100f, 5f, 100f)));
+        shotTrails.note = "A trail behind the arrows you shoot and the pearls you throw. Other players' arrows and pearls never get one. Only you see it.";
+        spawnFx = mod(new Module("spawnfx", "Spawn Effects", "Cosmetics", false)
+                .cycle("effect", "Effect (click to change)", SpawnFx.NAMES, 0)
+                .cycle("when", "Play it", SpawnFx.WHEN, 0)
+                .col("color", "Effect color (white = its own colors)", 0xFFFFFF)
+                .num("speed", "Speed", 0.5f, 2f, 0.1f, 1f)
+                .num("strength", "Strength of the lights (%)", 20f, 100f, 5f, 100f)
+                .action("preview", "Watch the effects", "Preview", new Runnable() {
+                    public void run() { net.minecraft.client.Minecraft.getMinecraft().displayGuiScreen(new SpawnPreview(net.minecraft.client.Minecraft.getMinecraft().currentScreen)); }
+                })
+                .action("test", "See it in the game (closes this menu)", "Test", new Runnable() {
+                    public void run() { SpawnFx.test(); }
+                }));
+        spawnFx.note = "You arrive with a show every time you spawn in: when you join a world, a server or a lobby, when a Bed Wars game starts and when you respawn. The camera looks at you from the front for about a second, then you are back in first person by itself. Walking, clicking or getting hit ends it right away, and it doesn't play if you are already running when you spawn. Only you see it.";
         killSound = mod(new Module("killsound", "Kill Sounds", "Server", false)
                 .bool("finals", "Final kills", true)
                 .bool("kills", "Normal kills", false)
@@ -645,34 +872,21 @@ public class Registry {
         afkStatus.note = "When you don't move, look around or click for a while, your Discord status changes to AFK. It goes back the moment you move. It only talks to the Discord app on your own PC.";
         borderless = mod(new Module("borderless", "Borderless Window", "Misc", false));
         borderless.note = "The game window fills your whole screen with no border, like fullscreen, but alt-tab is instant with no black flash. Turn it off for a normal window. (F11 still gives Minecraft's own fullscreen.)";
-        christmas = mod(new Module("christmas", "Christmas Mode", "Misc", true)
-                .cycle("when", "When", new String[]{"Only December 1 to January 2", "Always"}, 0)
-                .bool("snow", "Snow on the title screen", true)
-                .bool("caps", "Snow on the title screen buttons", true)
-                .bool("splash", "Merry Christmas! text", true)
-                .bool("hat", "Santa hat on your player", true));
-        christmas.note = "Snow on the title screen, snowy buttons, a Merry Christmas! message and a Santa hat on your player (you see it in F5). It turns itself on from December 1 to January 2.";
         colorblind = mod(new Module("colorblind", "Colorblind Mode", "Misc", false));
         colorblind.note = "Red and green in OpenClient (ping numbers, Stats Overlay ping, W-Tap Trainer, the armor warning, reach colors) change to aqua, yellow, orange and pink, which are easy to tell apart.";
         reduceMotion = mod(new Module("reducemotion", "Reduce Motion", "Misc", false));
-        reduceMotion.note = "For anyone who gets dizzy: the moving title screen backgrounds become still pictures, the title screen walk-in is skipped, Christmas snow stops and the mod menu stops gliding when you scroll.";
+        reduceMotion.note = "For anyone who gets dizzy: the moving title screen backgrounds become still pictures, the title screen walk-in is skipped and the mod menu stops gliding when you scroll.";
         MouseTrail trailHud = new MouseTrail();
         hud(trailHud);
         mouseTrail = trailHud;
         mouseTrail.note = "A box that shows a line moving with your mouse, so people watching your video can see your aim. Move it in Edit HUD. Turn off \"Show background\" for just the line.";
         pauseMenu = mod(new Module("pausemenu", "Pause Menu UI", "Misc", true)
-                .cycle("style", "Style", new String[]{"Side bar (game stays visible)", "Card (small box in the middle)"}, 0)
+                .cycle("style", "Style", new String[]{"Side bar (game stays visible)", "Card (small box in the middle)", "Slant (anime style panel)", "Showcase (your character in the middle)"}, 2)
                 .num("size", "Size (%)", 50f, 150f, 5f, 100f)
                 .num("dim", "How dark the game gets behind it (%)", 0f, 80f, 5f, 30f)
                 .bool("chips", "Show your ping and time played", true)
                 .bool("menulabel", "Show the MENU label (side bar)", true)
-                .bool("you", "Show your name card at the bottom (side bar)", true)
-                .section("CHRISTMAS MODE")
-                .bool("xhat", "Floppy Santa hat", true)
-                .bool("xlights", "Blinking lights", true)
-                .bool("xsnow", "Falling snow", true)
-                .bool("xcaps", "Snow on the buttons", true)
-                .bool("xtext", "Merry Christmas! text", true));
+                .bool("you", "Show your name card at the bottom (side bar)", true));
         pauseMenu.note = "";                                    // the preview shows how it looks
         crashReports = mod(new Module("crashreports", "Crash Reports", "Misc", true)
                 .action("copy", "Copy the newest crash report", "Copy", new Runnable() {
@@ -742,6 +956,7 @@ public class Registry {
                 }));
         itemPos.note = "Move, turn and resize the item you hold in first person (swords, blocks, bows, food). A smaller sword lets you see more. Only you see this, it does not change anything for other players.";
         merge();
+        for (Module c : new Module[]{wings, hats, masks, pets, auras, trails, customSword, killFx, hitFx, bedFx, winFx, killStreak, blockGlow, shotTrails, spawnFx, ghost, weather}) c.cosmetic = true;   // the hide key takes these away
         Desc.apply();
 
     }

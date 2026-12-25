@@ -9,3 +9,5 @@ out/
 
 # the built mod goes in a GitHub Release, not in the code
 *.jar
+*.zip
+READ ME.txt

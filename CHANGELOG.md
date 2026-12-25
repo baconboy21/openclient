@@ -1,8 +1,8 @@
 # Changelog
 
-## OpenClient 2.0 (first public release)
+## OpenClient 3.0 (the big visual update)
 
-A free, open source PvP client for Minecraft 1.8.9 (Forge).
+Custom swords, wings, hats, pets, auras, kill effects, spawn effects, skies, loading screens and a new menu look. Free and open source, for Minecraft 1.8.9 (Forge). This list has everything in OpenClient, old and new.
 
 ### The client
 - White and blue look, with a Dark theme. Pick any accent color in Themes.
@@ -22,7 +22,9 @@ A free, open source PvP client for Minecraft 1.8.9 (Forge).
 - No account, no tracking and no server of its own. Nothing about you is collected.
 
 ### Hypixel and Bed Wars
-- **Stats Overlay:** everyone in your Bed Wars game with star, FKDR, WLR, finals and wins (uses your own Hypixel API key). Replaces Hypixel's tab list in Bed Wars.
+- **Stats Overlay by team (new):** In 2s, 3s and 4s everyone is grouped by team with your team on top and your name first. In 1s it starts with you, then the teams next to you.
+
+- **Stats Overlay:** everyone in your Bed Wars game with star, FKDR, WLR, finals and wins (uses your own Hypixel API key). Replaces Hypixel's tab list in Bed Wars. The people in your game always load first and fast: stars in a lobby can never use up your key, and people you met in the last 6 hours are remembered. It also shows everyone's health during the game, as 20 (HP) or 10 (hearts).
 
 - Tab list ping as numbers, and Bed Wars stars in the tab list in lobbies.
 
@@ -37,7 +39,7 @@ A free, open source PvP client for Minecraft 1.8.9 (Forge).
 ### PvP and visuals
 - **HUD:** FPS, CPS, keystrokes, armor (flashes when almost broken), potions, coords, combo, reach, target HUD, scoreboard and more.
 
-- Toggle sprint and sneak, zoom, free look, hit color, hitboxes, 1.7 animations.
+- Toggle sprint and sneak, zoom, free look (your character stays still, only the camera moves), hit color, hitboxes, 1.7 animations.
 
 - **Low Fire:** smaller, see-through fire on your screen, with a live preview.
 
@@ -56,15 +58,13 @@ A free, open source PvP client for Minecraft 1.8.9 (Forge).
 
 - **Screenshots:** see, copy and delete your screenshots in the game. Click the Screenshots card (or Screenshots in the sidebar); the gear in the top right has the settings.
 
-- **Pause Menu UI:** a clean pause menu in two styles (a side bar that keeps the game visible, or a small card) with Back to game, quick buttons for Mods, Edit HUD, Screenshots and Profiles, Options and Disconnect. Change its size, how dark the game gets, and turn each part on or off. Turn it off for Minecraft's own, or hold Shift while pressing Esc.
+- **Pause Menu UI:** a clean pause menu in four styles: Slant (a slanted anime style panel, buttons light up when you point at them), Showcase (your character in the middle with everything you wear, the game blurry behind), Side bar and Card. It has Back to game, quick buttons for Mods, Edit HUD, Cosmetics (in Slant and Showcase), Screenshots and Profiles, Options and Disconnect. Change its size, how dark the game gets, and turn each part on or off. Turn it off for Minecraft's own, or hold Shift while pressing Esc.
 
 - **Simple F3:** press F3 for a short, clean list (FPS, coordinates, facing, biome) instead of the wall of text.
 
 - **Photo Mode:** F6 hides the HUD, hand and name tags; F7 takes a clean screenshot.
 
 ### More new stuff
-- **Christmas Mode:** snow on the title screen, snowy buttons, Merry Christmas!, a Santa hat, and a Christmas pause menu with blinking lights, snow and a floppy Santa hat.
-
 - Duels Opponent, SkyWars Overlay and Bridge Goals for other Hypixel games (Duels and SkyWars use your own Hypixel key).
 
 - **Chat Macros:** keys for /rejoin, /l, /p warp, party chat, gl, or anything you type.
@@ -97,7 +97,7 @@ A free, open source PvP client for Minecraft 1.8.9 (Forge).
 
 - **Crash Reports:** if the game crashed, the title screen lets you copy the crash report to paste in the OpenClient Discord. Nothing is ever sent by itself.
 
-- **Title screen:** the OPENCLIENT title is now above the buttons.
+- **Title screen:** the OPENCLIENT title is now above the buttons, and exactly as wide as they are.
 
 - **Menu Background:** Night city is gone. Midnight (a calm dark blue night sky) takes its place.
 
@@ -111,7 +111,7 @@ A free, open source PvP client for Minecraft 1.8.9 (Forge).
 
 - **Tab list:** Ping numbers get their own space, so they never run into names and the list stays centered.
 
-- **Stats Overlay:** When it replaces the tab list it sits in the middle at the top, and FPS, CPS and Ping are shown centered right above it.
+- **Stats Overlay:** It stays where you put it in Edit HUD, with Tab too. In the middle, it stays in the middle however wide it gets.
 
 - **Edit HUD:** Hold Alt to hide all guide lines and place things freely with no snapping.
 
@@ -120,6 +120,108 @@ A free, open source PvP client for Minecraft 1.8.9 (Forge).
 - **Auto /who:** On by default, so overlays like Cubelify get the player list without you typing /who.
 
 - **Hypixel API key:** One key for everything. Put it in Stats Overlay or Name Tags and the other one (plus the Duels and SkyWars overlays) uses it too.
+
+- **Emotes:** Brand new set of 15, made for OpenClient. Dab, Griddy, Floss, Money Spread (flicks bills off a stack), Breakdance, Take the L, Backflip, The Worm, Robot, Air Guitar, Laugh and Point, Bow, Clap, Sit and Muscle Flex (he suddenly gets huge). Elbows and knees really bend now, and your cape, wings and hat move with you. You see yourself from the front while you do one. Opening the emote wheel again does not stop the emote you are doing. Your cosmetics are hidden while an emote plays, and you can turn that off in the Emotes settings. The old emotes are gone.
+
+- **Custom Sword (new, Cosmetics):** Every sword you hold becomes a Butterfly or Bayonet knife. It pulls out when you switch to it, does a smooth 3-hit combo when you hit (slash, backhand, stab; it speeds up a little when you click faster but spam clicking never makes it go crazy), blocks with the blade flat across the screen like a Minecraft sword, with quick block-hit taps, and press F to inspect it: each knife plays its own inspect. Pick a blade color, size, speed and how low it sits (it sits low by default and the arm runs off the bottom corner, so you only see the hand and forearm), see your arm holding it, hold it in F5 too, and watch it all with the Preview button. Only you see it.
+
+- **Sakura Katana (Custom Sword):** A detailed pink katana for every sword, held with both hands. Clicking plays a smooth combo (pick 3, 4 or 5 cuts) at a steady pace, so spam clicking never makes it messy, with a light trail behind the blade. Blocking shows a guard and block-hitting gives a short tap. F inspects it: your left hand slides along the blade with a streak of light. Only a picture: it never changes how or when you hit.
+
+- **Karambit (Custom Sword):** A realistic steel karambit with a black grip for every sword, made in Blender. It spins into your hand when you pull it out. Clicking plays a combo (pick 3, 4 or 5 hits) that ends with a spin and a big slash, speeds up a little when you click faster, and loops back to hit 1. Blocking raises the knife and block-hitting gives a quick slash. F inspects it, with two inspects that take turns: a close look and a long ring spin. Uses your own skin's arm. Only a picture: it never changes how or when you hit.
+
+- **Scythe (Custom Sword):** A grim reaper scythe with a black pole, a glowing blue blade and a skull, for every sword, made in Blender. You swing it with one hand. One click is a big slash, and more clicks play a combo (pick 3, 4 or 5 hits) that loops back to hit 1; the 5-hit combo ends with a full spin and a slam. Blocking raises it, and block-hitting slashes with the guard still up. F inspects it: both hands spin it in a circle. Three skins on one button: Blue Reaper, Black and White, and Real Scythe (a wooden pole and worn steel). Uses your own skin's arms. Only a picture: it never changes how or when you hit.
+
+- **Green Saber (Custom Sword):** A curved green blade with black cracks, five round holes, a silver edge and gold parts, for every sword, made in Blender. You hold it with one hand. One click is one slash, and more clicks play a combo (pick 3, 4 or 5 hits) that speeds up a little when you click faster and loops back to hit 1; the 5-hit combo ends with a full spin and a slam. Blocking raises it, and block-hitting slashes with the guard still up. F inspects it: you see both sides, then it spins in a circle. Your own blade color works on it too. Uses your own skin's arm. Only a picture: it never changes how or when you hit.
+
+- **Custom Sword colors:** Turn on "Different color for each sword" and give your wood, stone, iron, gold and diamond swords their own color. It works with every knife, and the Scythe's glow and the katana's trail use your color too. White = the knife's own look.
+
+- **Kill Effects:** A show where the player you killed was, wearing their own skin. 17 effects made in Blender: Sakura, Lightning, Reaper, Fire Tornado, Black Hole, Heaven, Meteor, Glitch, Sword Rain, Soul Rip, Kraken, Domain, One Slash, Supernova, Orbital Laser, Midas and UFO, or Random. Pick all kills or final kills only (final kills get a bigger version), and change the color, size and speed. Only you see it.
+
+- **Hats (new, Cosmetics):** Huge horns growing out of the upper sides of your head and pointing up, with a glowing fireball burning between them, and both gently float and sway in place. Sliders for size, height, spread and fire size, plus a fire color. Only you see it.
+
+- **A fresh start:** New players begin with every mod turned off, so you only turn on what you want. The Server Button, Discord Status, Auto Save, Main Menu FPS and Performance Boost stay on. If you already use OpenClient, nothing of yours changes.
+
+- **Automatic FPS boost:** The first time you start OpenClient it puts Minecraft's own settings on their fastest values for you, with or without OptiFine. Your render distance stays the same.
+
+- **Smaller HUD:** Every HUD piece and the chat text start small for new players and in a Clean Profile. Make them bigger with the Size slider.
+
+- **Cosmetic Settings (new, Cosmetics):** Effects quality (Low, Medium, High, or Auto that follows your FPS), one key that hides every cosmetic (H), and first person settings.
+
+- **First person:** Wings, auras, trails, pets and Custom Sword have a Show in first person switch. They show at the edges of your screen, and never in the middle where you aim. Hats and masks never show in first person.
+
+- **Wings and Hats:** A live preview with your own skin, and sliders to move, tilt and open them. They also show on your title screen character.
+
+- The mod menu shows your real face on the title screen too, not Steve or Alex.
+
+- **Dressing Room (new, Cosmetics):** Your own character with everything you can wear. 8 matching sets (Sakura, Inferno, Void, Frost, Cyber, Reaper, Emerald, Holy), a list to swap single pieces, a random outfit button, day and night, and a look at it in the real game in F5 or first person.
+
+- **Saved outfits:** Save what you wear with a name, mark favorites and switch between them with one key while you play. Outfits are part of your profiles, files and codes.
+
+- **First-time setup:** New players pick a menu style, a first outfit (or none) and their effects quality, and see the keys to remember. It shows once and you can skip it. The FPS boost is always on, no matter what you pick.
+
+- **Polyglass:** A third menu style next to Light and Dark: frosted see-through glass with the Poppins, Rubik, Inter or Minecraft font. Change the blur, tint, corners and how see-through it is.
+
+- **Glass Everywhere (new, off until you turn it on):** The same glass on your HUD, hotbar, chat, scoreboard, inventory, chests and pause menu. Slots are easy to see with any texture pack, and your hotbar keys are shown in the inventory.
+
+- **TikTok Recorder (all new):** One key starts a smooth camera move for your videos: Orbit, Dolly zoom, Follow, Low angle, Spin, Still, Drone rise and Fly path (the last two in singleplayer). It hides the HUD, chat and name tags, puts effects on High, counts down and shows the 9:16 frame.
+
+- **11 wings:** Seraph, Void Dragon, Inferno, Sakura Tree, Ice Crystal, Saber Blades, Sakura Butterfly, Thunder, Skeleton, Cyber Mech and Blood Moon. They replace the old Bat, Angel and Dragon wings.
+
+- **Hats and Masks:** 16 new hats (Samurai Helmet, Void Crown, Reaper Hood, Halo, Ice Crown, Emerald Helmet and more) and 7 masks (Fox, Oni, LED, Skull and more). They never show in first person.
+
+- **OpenClient capes (new):** 12 of them: Galaxy, Fire, Sakura, Lightning, Frost, Void, Emerald, Holy, Blood Moon, Black Hole, Aurora and Ocean. Each one moving or still.
+
+- **One Capes card:** our capes, every Minecraft cape and your own pictures in one place. Add my own takes any picture or GIF and keeps it in My capes.
+
+- **Loading Screen (new):** your own character flies around with its wings while you join a server or open a world. Two more styles: Lookout and Champion ring. The start of the game shows your sky with a bar. Joining is smoother: the work of loading the map is spread out, so the picture keeps moving.
+
+- **Two main menus:** the new one or the classic one. Pick it in the first-time setup or in Menu Background. The small buttons at the bottom are exactly as wide as the big ones above.
+
+- **The logo matches your background:** CLIENT takes the color of your sky or your own picture and always stays readable. OPEN in the mod menu has a stronger color and matches your picture too.
+
+- **Real previews:** Menu Background and Game Sky show exactly how they will look, and Themes shows your own picture for the title screen, the game sky and the mod menu.
+
+- **A soft start:** the very first time, your character flies in and says hello while everything loads. Then the setup slides in, page by page, and ends with a short "You're all set!".
+
+- **First-time setup:** choose your main menu, and a real test that shows how many FPS cosmetics cost on your PC.
+
+- **Auras and trails hide while you bridge** (holding blocks or sneaking), so you can see your blocks.
+
+- Main Menu FPS and Performance Boost are always on.
+
+- Your own Mod Menu Background now also works with the Glass look.
+
+- Fixed: wings and pets were cut off on the title screen, the logo was wider than the buttons, and a cape sometimes only showed after rejoining.
+
+- **Pets (new):** 15 little friends that float next to you: Baby Dragon, Ghost, Mini Reaper, Robot, Phoenix, Penguin, Cat, UFO, coins and more.
+
+- **Auras and Trails (new):** 7 rings around your feet (Inferno, Lightning, Sakura, Emerald Runes, Void, Frost, Holy) and 6 trails behind you (Sakura, Fire, Lightning, Galaxy, Rainbow, Shadow).
+
+- **Spawn Effects (new):** 6 ways to arrive when you join a world or server, a Bed Wars game starts or you respawn: Superhero Landing, Lightning Strike, Portal Step, UFO Drop-Off, Hologram Build and Sakura Swirl. Moving or clicking skips it.
+
+- **Mod menu:** Going back from a mod's settings puts you where you were in the list, not at the top.
+
+- **Kill Streaks (new):** At 3, 5 and 10 kills without dying a burst goes off around you and your aura gets bigger and brighter. You can change the numbers.
+
+- **HUD Themes (new):** One click gives your whole HUD matching colors, borders and backgrounds. 9 looks, plus one that matches your outfit, with an Undo button.
+
+- **Block Trails (new):** Blocks you place glow for about a second, in their own color or yours. 3 styles.
+
+- **Bow and Pearl Trails (new):** Sakura, Fire, Lightning, Galaxy, Rainbow or Frost behind your own arrows and pearls, each with its own style.
+
+- **Hit, Bed and Win Effects (new):** 8 effects when you hit, 6 when a bed breaks and 6 when you win a Bed Wars game.
+
+- **Weapon skins:** The Katana, Karambit, Scythe and Saber now have 8 skins each.
+
+- **8 painted skies for Game Sky:** They also work as your title screen background, together with the new Cherry Valley and Neon City scenes.
+
+- **Black Hole kill effect:** Calmer, so you can really see the black hole.
+
+- **Menus opened from the title screen:** They show your background behind them now, not black.
+
+- **Title screen:** A new look: the title and buttons on the left, your character on the right and a painted sky behind them (Sakura Sunset). Click the sky button at the top right to switch the background, or right-click it to go back.
+
+- **Trails preview:** You see your trail in its settings and in the Dressing Room, with your character running.
 
 ### A tidier mod menu
 - Mods that change the same thing are now one card, with a section and its own switch for each part. Your settings stay the same.

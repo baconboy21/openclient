@@ -90,6 +90,39 @@ public class UIFont {
         return draw(text, cx - width(text) / 2f, y, argb, shadow);
     }
 
+    /**
+     * Sizes for text that has to be exactly w wide: {screen pixels per font pixel, extra pixels to share between the letters}.
+     * font = how many font pixels wide the text is, without the empty column behind the last letter.
+     */
+    static int[] fit(int font, float w, float r) {
+        int px = Math.round(w * r), k = Math.max(1, px / Math.max(1, font));
+        return new int[]{k, Math.max(0, px - k * font)};
+    }
+
+    private static float rNow() { return scaleFactor() * menuK; }
+
+    /** How tall fitted text will be (see drawFit). */
+    public static float fitHeight(String text, float w) {
+        return 7f * fit(fr().getStringWidth(text) - 1, w, rNow())[0] / rNow();
+    }
+
+    /** Draws text that starts at x and is exactly w wide, like the buttons under it. The letters stay sharp. */
+    public static void drawFit(String text, float x, float y, float w, int argb, boolean shadow) { drawFit(text, x, y, w, argb, text.length(), argb, shadow); }
+
+    /** The same with a second color from letter number split on. */
+    public static void drawFit(String text, float x, float y, float w, int first, int split, int second, boolean shadow) {
+        float r = rNow();
+        int[] f = fit(fr().getStringWidth(text) - 1, w, r);
+        UIFont font = new UIFont(f[0] / r, r);
+        int pen = Math.round(x * r), gaps = Math.max(1, text.length() - 1);
+        for (int i = 0; i < text.length(); i++) {
+            String ch = String.valueOf(text.charAt(i));
+            int extra = f[1] * i / gaps;                   // what is left over is shared out between the letters
+            font.draw(ch, (pen + extra) / r, y, i < split ? first : second, shadow);
+            pen += fr().getStringWidth(ch) * f[0];
+        }
+    }
+
     /** Letter-spaced text. */
     public float widthSpaced(String text, float spacing) {
         return width(text) + spacing * Math.max(0, text.length() - 1);

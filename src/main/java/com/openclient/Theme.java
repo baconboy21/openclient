@@ -6,6 +6,8 @@ package com.openclient;
  */
 public final class Theme {
     public static boolean dark = false;
+    /** The Polyglass look: frosted see-through panels (it counts as dark for picking text colors). */
+    public static boolean glass = false;
 
     /** Panel, sidebar, cards, input boxes. */
     public static int BG, SIDE, CARD, CARD_HOT, FIELD, FIELD_HOT, LINE;
@@ -22,13 +24,39 @@ public final class Theme {
 
     /** Reads the saved choice (Themes page) and updates every color. */
     public static void refresh() {
-        apply(Settings.getStr("theme.mode", "light").equalsIgnoreCase("dark"));
+        String m = Settings.getStr("theme.mode", "light");
+        glass = m.equalsIgnoreCase("glass");
+        apply(glass || m.equalsIgnoreCase("dark"));
+        if (glass) glassColors();
     }
 
-    public static void set(boolean d) {
-        Settings.set("theme.mode", d ? "dark" : "light");
-        apply(d);
+    public static void set(boolean d) { mode(d ? 1 : 0); }
+
+    /** 0 = Light, 1 = Dark, 2 = Polyglass. */
+    public static void mode(int i) {
+        Settings.set("theme.mode", i == 2 ? "glass" : i == 1 ? "dark" : "light");
+        refresh();
     }
+
+    public static int mode() { return glass ? 2 : dark ? 1 : 0; }
+
+    private static void glassColors() {
+        BG = 0x00FFFFFF; SIDE = 0x00FFFFFF; CARD = 0x20FFFFFF; CARD_HOT = 0x38FFFFFF;
+        FIELD = 0x26FFFFFF; FIELD_HOT = 0x42FFFFFF; LINE = 0x33FFFFFF;
+        TEXT = 0xF4FFFFFF; TITLE = 0xFFFFFFFF; MUTED = 0xC4FFFFFF; ICON = 0xFFFFFFFF;
+        BAND_OFF = 0x24FFFFFF; BAND_OFF_TEXT = 0xE8FFFFFF;
+        PILL_OFF = 0x4CFFFFFF; DIM = 0x1C000000; TIP = 0xE6101626; TIP_TEXT = 0xFFFFFFFF;
+    }
+
+    /** One big glass panel with the Polyglass settings (blur, tint, how see-through, round corners). */
+    public static void panel(float x, float y, float w, float h, float r) {
+        Module m = Registry.polyglass;
+        float see = m == null ? 0.7f : m.getF("see") / 100f, round = m == null ? 1f : m.getF("corners") / 100f;
+        int t = m == null ? 0x1A2440 : m.color("tint") & 0xFFFFFF;
+        Glass.panel(x, y, w, h, r * round, alpha(t, Math.round(255 * (1f - see) * 0.85f)), 0.55f + 0.35f * see, 0.9f);
+    }
+
+    public static float blur() { return Registry.polyglass == null ? 0.7f : Registry.polyglass.getF("blur") / 100f; }
 
     private static void apply(boolean d) {
         dark = d;

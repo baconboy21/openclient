@@ -80,10 +80,33 @@ public final class PresetStore {
         } finally {
             try { if (in != null) in.close(); } catch (Exception ignored) {}
         }
-        for (String k : new ArrayList<String>(Settings.all().keySet())) if (!skip(k)) Settings.remove(k);   // what the preset does not say goes back to normal
+        boolean fits = p.getProperty("outfits.count") != null;       // a profile without outfits leaves yours alone
+        for (String k : new ArrayList<String>(Settings.all().keySet())) if (!skip(k) && (fits || !k.startsWith("outfits."))) Settings.remove(k);   // what the preset does not say goes back to normal
         for (String k : p.stringPropertyNames()) if (!skip(k)) Settings.set(k, p.getProperty(k));
+        Wings.updateSettings();
         Settings.save();
         return true;
+    }
+
+    /** A clean start: every mod off, every HUD piece and the chat as small as they go. */
+    static Map<String, String> cleanValues() {
+        Map<String, String> v = new java.util.TreeMap<String, String>();
+        for (Module m : Registry.ALL) {
+            // these stay on: Discord Status, Auto Save, the FPS boost, Main Menu FPS, and what is always on anyway (the title screen's Server Button)
+            if (m != Registry.discordRpc && m != Registry.autoSave && m != Registry.perfBoost && m != Registry.menuFps && m != Registry.menuSky && !m.lockedOn) v.put(m.id + ".on", "false");
+            if (m instanceof HudElement) v.put(m.id + ".scale", String.valueOf(HudElement.SMALLEST));
+        }
+        v.put("chat.small", "true");                                  // QolMods makes Minecraft's own chat text small, once
+        return v;
+    }
+
+    /** The very first time the game starts with OpenClient: a brand new, clean setup, plus the automatic FPS boost. */
+    static void firstStart() {
+        for (Map.Entry<String, String> e : cleanValues().entrySet()) Settings.set(e.getKey(), e.getValue());
+        Settings.set("ui.setup", true);                               // the first-time setup, shown once
+        Settings.set("ui.freshboost", true);                          // FpsBoost does it once, with or without OptiFine
+        Settings.save();
+        System.out.println("[OpenClient] first start: clean setup made");
     }
 
     /** A new clean profile: the name you typed, or "Clean Profile 1", "Clean Profile 2" ... Loading it turns every mod off. */
@@ -101,11 +124,8 @@ public final class PresetStore {
         OutputStream out = null;
         try {
             out = new FileOutputStream(new File(dir(), name + ".properties"));
-            Properties p = new Properties();                          // every mod off (Discord Status and Auto Save stay on)
-            for (Module m : Registry.ALL) {
-                if (m == Registry.discordRpc || m == Registry.autoSave) continue;
-                p.setProperty(m.id + ".on", "false");
-            }
+            Properties p = new Properties();
+            p.putAll(cleanValues());
             p.store(out, "OpenClient preset: " + name + " (clean: every mod turned off)");
             return name;
         } catch (Exception e) {
@@ -122,9 +142,6 @@ public final class PresetStore {
     // ---------------------------------------------------------------- sharing
 
     /** Private things that never go into a shared file (API keys, Discord IDs, your nickname). */
-    /** Things that are about this one computer, never part of a default for everyone (the one-time OptiFine boost, the last crash seen). */
-    private static boolean onlyThisPc(String k) { return k.equals("ui.fpsautoboost") || k.equals("ui.lastcrash"); }
-
     private static boolean privateKey(String k) {
         String l = k.toLowerCase();
         return l.startsWith("license") || l.startsWith("fav.") || l.contains("apikey") || l.contains("secret") || l.contains("clientid") || l.contains("appid")
@@ -176,15 +193,6 @@ public final class PresetStore {
         File out = new File(desktop(), clean(name) + ".openclient");
         if (!writeShared(p, out, "OpenClient profile: " + clean(name) + " (open OpenClient > Profiles > Import to use it)")) return null;
         return out;
-    }
-
-    /** Saves how everything looks right now as default.openclient on your Desktop (every new player starts with it once it is built in). */
-    public static File makeDefault() {
-        Properties p = new Properties();
-        for (Map.Entry<String, String> e : Settings.all().entrySet())
-            if (!privateKey(e.getKey()) && !onlyThisPc(e.getKey())) p.setProperty(e.getKey(), e.getValue());
-        File out = new File(desktop(), "default.openclient");
-        return writeShared(p, out, "OpenClient default profile. Put this file in the openclient project folder and run build.bat.") ? out : null;
     }
 
     /** Adds a shared .openclient file to your profiles. Returns the new profile's name, or null. */
@@ -304,22 +312,5 @@ public final class PresetStore {
         } catch (Exception e) {
             return null;
         }
-    }
-
-    /** The very first time the game starts with OpenClient: use the built-in default profile, if there is one. */
-    public static void applyBuiltInDefault() {
-        InputStream in = PresetStore.class.getResourceAsStream("/assets/openclient/default.openclient");
-        if (in == null) return;
-        Properties p = new Properties();
-        try {
-            p.load(in);
-        } catch (Exception e) {
-            return;
-        } finally {
-            try { in.close(); } catch (Exception ignored) {}
-        }
-        for (String k : p.stringPropertyNames()) if (!privateKey(k) && !onlyThisPc(k)) Settings.set(k, p.getProperty(k));
-        Settings.save();
-        System.out.println("[OpenClient] first start: default profile loaded (" + p.size() + " settings)");
     }
 }
