@@ -450,6 +450,11 @@ public final class Katana {
     private static long lastSample = 0L;
 
     private static void addTrail(float[] p, long time) {
+        if (trailN > 0) {                                  // the tip barely moved: many pieces on one spot would add up to a white block
+            float[] l = trail[trailN - 1];
+            float dx = p[0] - l[0], dy = p[1] - l[1], dz = p[2] - l[2], far = 0.012f * (float) Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
+            if (time - trailT[trailN - 1] < 260L && dx * dx + dy * dy + dz * dz < far * far) return;
+        }
         if (trailN == TRAIL_MAX) {
             System.arraycopy(trail, 1, trail, 0, TRAIL_MAX - 1);
             System.arraycopy(trailT, 1, trailT, 0, TRAIL_MAX - 1);
@@ -491,7 +496,9 @@ public final class Katana {
                 if (bl < 1e-6f) continue;
                 float fresh = 1f - (now - trailT[i]) / life;
                 float wd = 0.05f * dist * (0.3f + 0.7f * fresh) * side / bl;
-                float al = clamp(fresh, 0f, 1f) * 0.75f;
+                float end = clamp((trailN - 1 - i) / 5f, 0f, 1f);     // the newest end gets thin too, so it is never cut off straight
+                wd *= 0.15f + 0.85f * end;
+                float al = clamp(fresh, 0f, 1f) * 0.75f * (0.2f + 0.8f * end);
                 w.pos(p[0], p[1], p[2]).color(cr, cg, cb, al).endVertex();
                 w.pos(p[0] + bx * wd, p[1] + by * wd, p[2] + bz * wd).color(cr, cg, cb, 0f).endVertex();
             }

@@ -9,6 +9,8 @@ Custom swords, wings, hats, pets, auras, kill effects, spawn effects, skies, loa
 ### The client
 - **FPS settings screen (in FPS Boost):** every setting that raises FPS on three pages, with Boost everything and Undo. The switches OptiFine gives you in 1.8.9 work here without it: water, lava, fire, portal and smoke animations, sky, stars, sun and moon, fog, rain, capes, swamp colors and more.
 
+- **Fixes:** the katana's trail is a smooth swoosh (no more white block next to the blade), your own Game Sky picture is no longer backwards, and Nebula has no thin lines.
+
 - White and blue look, with a Dark theme. Pick any accent color in Themes.
 
 - Mod menu with a sidebar, categories, search and big mod cards.
