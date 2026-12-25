@@ -17,6 +17,7 @@ They only read what the server already shows you. They never click, aim or play 
 
 ## Everything else
 
+- **Real Skin Changer:** wear any player's skin or one from your PC. It changes your real Minecraft skin, so everyone sees it and it stays.
 - **Cosmetics (only you see them):** a Dressing Room with 8 matching sets, 11 wings, 17 hats, 7 masks, 15 pets, 7 auras, 6 trails, 6 custom swords with skins, capes (moving ones too), 15 emotes and custom 3D models.
 - **Effects:** 17 kill effects, 6 spawn effects, hit, bed break and win effects, kill streaks, and trails for your blocks, arrows and pearls.
 - **Looks:** Light, Dark or Polyglass menu, Glass Everywhere, painted skies, four pause menus, loading screens, HUD Themes and the TikTok Recorder.
@@ -25,7 +26,7 @@ They only read what the server already shows you. They never click, aim or play 
 ## Install
 
 1. Install Fabric Loader for Minecraft 26.4.1 (fabricmc.net). It needs Java 25.
-2. Put **Fabric API** and **openclient-3.0-26.4.1.jar** in your `mods` folder.
+2. Put **Fabric API** and **openclient-3.1-26.4.1.jar** in your `mods` folder.
 3. Start the game and press **Right Shift** (or type `/oc`).
 
 Profiles from the other versions work here too: same files, same codes.
@@ -38,13 +39,13 @@ Profiles from the other versions work here too: same files, same codes.
 
 ## Privacy
 
-Same as the other versions: no server of its own, no accounts and no tracking. Skins and capes come from Mojang, Stats Overlay uses your own Hypixel key, and Discord Status only talks to the Discord app on your PC.
+Same as the other versions: no server of its own, no accounts and no tracking. Skins and capes come from Mojang (changing your real skin uses the login Minecraft is already running with, sent only to Mojang), Stats Overlay uses your own Hypixel key, and Discord Status only talks to the Discord app on your PC.
 
 Item Prices downloads Hypixel's public price list from `api.hypixel.net`, only while you are in Skyblock with Item Prices on. It needs no key and sends nothing about you. Like any website, Hypixel can see your IP.
 
 ## Build it yourself
 
-Double-click `build.bat`. It downloads Java 25 and Gradle the first time, then makes `openclient-3.0-26.4.1.jar`.
+Double-click `build.bat`. It downloads Java 25 and Gradle the first time, then makes `openclient-3.1-26.4.1.jar`.
 
 ## Discord
 

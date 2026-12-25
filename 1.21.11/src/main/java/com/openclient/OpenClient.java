@@ -16,7 +16,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** OpenClient for Minecraft 1.21.11 (Fabric). Starts everything up and runs the things that happen every tick. */
 public class OpenClient implements ClientModInitializer {
-    public static final String VERSION = "3.0";
+    public static final String VERSION = "3.1";
     /** Your Discord invite link. Leave it empty and every Discord button stays hidden. */
     public static final String DISCORD = "https://discord.gg/uQzRFDnJmD";
     public static long sessionStart = System.currentTimeMillis();

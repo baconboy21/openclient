@@ -18,7 +18,7 @@ public class Registry {
     public static Module loadScreen, handSwitch, menuPic, bossBar, autoSave, smoothSneak, menuFps, fpsBoost, rawInput, hotbarLock, memSaver;
     public static Module killFx, perfBoost, discordRpc, chatTime, chat, unfocusedFps, autoGg, noAchieve, serverBtn, hudBorders, chatCopy, gallery, killSound, autoWho, hotbarNums, photoMode, lowFire, itemPos, comboSound, pauseMenu, wtap, simpleF3,
             skipFront, f5Cross, questReminder, chatMacros, autoCopy, benchmark, soundMixer, pvpLooks, afkStatus, borderless,
-            christmas, cosmetics, colorblind, reduceMotion, mouseTrail, hitParticles, respawnBeep, bedSounds, crashReports, customSword, hats, masks, pets, auras, trails, hitFx, bedFx, winFx, polyglass, glassHud, outfits;
+            christmas, cosmetics, colorblind, reduceMotion, mouseTrail, hitParticles, respawnBeep, bedSounds, crashReports, updateCheck, customSword, hats, masks, pets, auras, trails, hitFx, bedFx, winFx, polyglass, glassHud, outfits;
     /** The merged mods (each holds a few old mods as sections). */
     public static Module gChat, gSounds, gShots, gF5, gHand, gHypixel, gSky, gHits, gPopups, gSprint, gName, gDiscord, gAccess, gCapes, gFps;
     public static Module tabPing;
@@ -340,7 +340,7 @@ public class Registry {
                         m.displayGuiScreen(new SkinScreen(m.currentScreen));
                     }
                 }));
-        skinMod.note = "Type any Minecraft name to wear their skin. Every skin you use is kept in a list so you can wear it again. Only you see it (not other players on the server).";
+        skinMod.note = "Type any Minecraft name or pick a skin from your PC. Wear it for everyone (your real Minecraft skin, it stays) or only on your screen.";
         customModel = mod(new Module("custommodel", "Custom 3D Model", "Cosmetics", false)
                 .action("choose", "Model file (.bbmodel from Blockbench)", "Choose...", new Runnable() {
                     public void run() { CustomModel.chooseFile(); }
@@ -1005,6 +1005,11 @@ public class Registry {
                 .bool("menulabel", "Show the MENU label (side bar)", true)
                 .bool("you", "Show your name card at the bottom (side bar)", true));
         pauseMenu.note = "";                                    // the preview shows how it looks
+        updateCheck = mod(new Module("updatecheck", "Update Checker", "Misc", true)
+                .action("page", "Open the download page", "Open", new Runnable() {
+                    public void run() { UpdateCheck.open(); }
+                }));
+        updateCheck.note = "Tells you on the title screen when a new OpenClient is out. When the game starts it reads the public release list on GitHub. It sends nothing about you, and it never downloads or installs anything by itself.";
         crashReports = mod(new Module("crashreports", "Crash Reports", "Misc", true)
                 .action("copy", "Copy the newest crash report", "Copy", new Runnable() {
                     public void run() { CrashReports.tell(CrashReports.copyNewest()); }

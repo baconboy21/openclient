@@ -86,6 +86,9 @@ public final class CrashReports {
         return pendingFile;
     }
 
+    /** The note is on the title screen right now. */
+    static boolean showing() { return pending() != null || (msg != null && System.currentTimeMillis() - msgAt < 5000L); }
+
     private static String msg = null;
     private static long msgAt = 0L;
 

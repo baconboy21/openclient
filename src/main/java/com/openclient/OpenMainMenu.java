@@ -695,7 +695,7 @@ public class OpenMainMenu extends GuiScreen {
         }
         super.drawScreen(mouseX, mouseY, partialTicks);
         if (fade > 0.01f) drawAccountTab(mouseX, mouseY, 10);          // last, so its list opens over everything
-        if (fade > 0.01f) try { CrashReports.drawBanner(mouseX, mouseY, width); } catch (Throwable ignored) {}
+        if (fade > 0.01f) try { CrashReports.drawBanner(mouseX, mouseY, width); UpdateCheck.draw(mouseX, mouseY, width); } catch (Throwable ignored) {}
     }
 
     // ---- dust puffs under his feet when he walks
@@ -1020,6 +1020,7 @@ public class OpenMainMenu extends GuiScreen {
     protected void mouseClicked(int mx, int my, int btn) throws IOException {
         if (phase == 1) { phase = 2; return; }   // click to skip the intro
         if (btn == 0 && CrashReports.click(mx, my, width)) return;
+        if (btn == 0 && UpdateCheck.click(mx, my, width)) return;
         if (btn == 0 && clickAccountTab(mx, my)) return;
         super.mouseClicked(mx, my, btn);
         int[] sb = skyBox();

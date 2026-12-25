@@ -1,5 +1,6 @@
 package com.openclient;
 
+import com.openclient.compat.DynamicTexture;
 import com.openclient.compat.Gui;
 import com.openclient.compat.GuiScreen;
 import com.openclient.compat.GlStateManager;
@@ -12,12 +13,12 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Skin changer, in the same look as the OpenClient menu and the cape gallery: type a name, get their skin,
- * and keep every skin you wore in a grid. Click a skin to wear it.
+ * Skin changer, in the same look as the OpenClient menu and the cape gallery: type a name or pick a picture, see it in 3D
+ * (drag to spin), then wear it for everyone or just for yourself.
  */
 public class SkinScreen extends GuiScreen {
-    private static final int PW = 540, PH = 300, SIDE_W = 112, PAD = 14, CARD_H = 96, GAP = 8, COLS = 4;
-    private static final String[] NAV = {"Skins", "Mods", "Use my real skin"};
+    private static final int PW = 540, PH = 300, SIDE_W = 112, PAD = 14, CARD_H = 96, GAP = 8, COLS = 3, PV = 126;
+    private static final String[] NAV = {"Skins", "Mods", "Only me off"};
     private static int sScroll = 0;
 
     private final net.minecraft.client.gui.screens.Screen parent;
@@ -31,6 +32,15 @@ public class SkinScreen extends GuiScreen {
     private long lastNs = 0;
     private String input = "";
     private boolean focus = true;
+    private Skins.Entry pick = null;
+    private float yaw = -0.45f, drag = 0;
+    private boolean spinning = false;
+    private long sure = 0;
+    private DynamicTexture model;
+    private ResourceLocation modelLoc;
+    private int modelW = 0, modelH = 0;
+    private String modelKey = "";
+    private static int serial = 0;
 
     public SkinScreen(net.minecraft.client.gui.screens.Screen parent) { this.parent = parent; }
 
@@ -70,11 +80,14 @@ public class SkinScreen extends GuiScreen {
     public void initGui() {
         layout();
         Skins.load();
+        Skins.findReal();
+        if (pick == null) for (Skins.Entry e : Skins.history) if (Skins.isReal(e) || e.file.equals(Skins.currentFile())) pick = e;
         Keyboard.enableRepeatEvents(true);
     }
 
     @Override
     public void onGuiClosed() {
+        if (model != null) { mc.getTextureManager().deleteTexture(modelLoc); model = null; }
         sScroll = scroll;
         Keyboard.enableRepeatEvents(false);
     }
@@ -87,12 +100,18 @@ public class SkinScreen extends GuiScreen {
     private int cr() { return x0 + PW - PAD; }
     private int cw() { return cr() - cx(); }
     private int hy() { return y0 + 12; }
-    private int cardW() { return (cw() - GAP * (COLS - 1)) / COLS; }
+    private int gw() { return cw() - PV - GAP; }
+    private int px() { return cr() - PV; }
+    private float[] armBtn() { return new float[]{px() + 8, y0 + 198, PV - 16, 17}; }
+    private float[] allBtn() { return new float[]{px() + 8, y0 + 220, PV - 16, 24}; }
+    private float[] meBtn() { return new float[]{px() + 8, y0 + 248, PV - 16, 19}; }
+    private float[] fileBtn() { return new float[]{cx() + gw() - 82, y0 + 73, 82, 15}; }
+    private int cardW() { return (gw() - GAP * (COLS - 1)) / COLS; }
     private int gridTop() { return y0 + 92; }
     private int gridBottom() { return y0 + PH - 8; }
     private float navY(int i) { return y0 + 46 + i * 27; }
-    private float[] inputBox() { return new float[]{cx(), y0 + 44, cw() - 84, 24}; }
-    private float[] getBtn() { return new float[]{cr() - 76, y0 + 44, 76, 24}; }
+    private float[] inputBox() { return new float[]{cx(), y0 + 44, gw() - 70, 24}; }
+    private float[] getBtn() { return new float[]{cx() + gw() - 64, y0 + 44, 64, 24}; }
 
     private boolean in(float mx, float my, float x, float y, float w, float h) { return mx >= x && mx < x + w && my >= y && my < y + h; }
     private boolean hot(float x, float y, float w, float h) { return in(mxv, myv, x, y, w, h); }
@@ -155,8 +174,8 @@ public class SkinScreen extends GuiScreen {
         f10.mid("Skin Changer", cx() + 22, hy(), 22, Theme.TITLE);
         float xs = cr() - 22;
         iconButton(Icons.named("close"), xs, hy(), 22, hot(xs, hy(), 22, 22));
-        String st = Skins.busy ? "Getting skin..." : Skins.status;
-        if (st != null && st.length() > 0) f7.right(f7.fit(st, cw() - 190), xs - 10, hy() + (22 - f7.h()) / 2f, Theme.MUTED);
+        String st = Skins.status;
+        if (st != null && st.length() > 0) f7.right(f7.fit(st, cw() - 150), xs - 10, hy() + (22 - f7.h()) / 2f, Theme.MUTED);
 
         // name box
         float[] ib = inputBox();
@@ -169,8 +188,13 @@ public class SkinScreen extends GuiScreen {
         float[] gb = getBtn();
         button(Skins.busy ? "..." : "Get skin", gb[0], gb[1], gb[2], gb[3], hot(gb[0], gb[1], gb[2], gb[3]) && !Skins.busy, true);
 
-        f6.draw("YOUR SKINS (click one to wear it)", cx(), gridTop() - 14, Ui.accentText(), false);
+        f6.draw("YOUR SKINS", cx(), gridTop() - 14, Ui.accentText(), false);
+        float[] fb = fileBtn();
+        button("+ From my PC", fb[0], fb[1], fb[2], fb[3], hot(fb[0], fb[1], fb[2], fb[3]), false);
+        if (Skins.picked != null) { pick = Skins.picked; Skins.picked = null; scroll = 0; sure = 0; }
+        if (pick == null && !Skins.history.isEmpty()) pick = Skins.history.get(0);
         drawGrid();
+        drawPick(dt);
         if (tip != null) {
             float tw = f6.w(tip) + 10;
             float tx = Math.min(mxv + 8, x0 + PW - tw - 4), ty = myv + 12;
@@ -178,6 +202,41 @@ public class SkinScreen extends GuiScreen {
             f6.midCenter(tip, tx + tw / 2f, ty, 14, Theme.TIP_TEXT);
         }
         GlStateManager.popMatrix();
+    }
+
+    /** The chosen skin in 3D, and what you can do with it. */
+    private void drawPick(float dt) {
+        int x = px(), y = y0 + 44, h = PH - 52;
+        Ui.round(x, y, PV, h, 10, Theme.CARD);
+        if (pick != null && !Skins.history.contains(pick)) { pick = null; sure = 0; }
+        if (pick == null) { f6.center("Pick a skin", x + PV / 2f, y + 70, Theme.MUTED); return; }
+        if (!spinning) { yaw += drag * dt; drag *= (float) Math.exp(-dt * 3.5f); if (Math.abs(drag) < 0.02f) drag = 0; }
+        int w = Math.round(PV * ppu), ph = Math.round(134 * ppu);
+        String key = pick.file + pick.slim + Math.round(yaw * 200);
+        if (model == null || modelW != w || modelH != ph) {
+            if (model != null) mc.getTextureManager().deleteTexture(modelLoc);
+            model = new DynamicTexture(w, ph);
+            modelLoc = mc.getTextureManager().getDynamicTextureLocation("ocskinview" + (serial++), model);
+            modelW = w; modelH = ph; modelKey = "";
+        }
+        if (!key.equals(modelKey)) {
+            java.awt.image.BufferedImage img = Skins.picture(pick);
+            if (img != null) { SkinModel.draw(img, pick.slim, yaw, w, ph, model.getTextureData()); model.updateDynamicTexture(); }
+            modelKey = key;
+        }
+        mc.getTextureManager().bindTexture(modelLoc);
+        GlStateManager.enableBlend();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        Gui.drawScaledCustomSizeModalRect(x, y + 3, 0f, 0f, 1, 1, PV, 134, 1f, 1f);
+        f8.center(f8.fit(pick.name, PV - 16), x + PV / 2f, y + 140, Theme.TITLE);
+        boolean real = Skins.isReal(pick), me = pick.file.equals(Skins.currentFile()) && Skins.wearingSomething(), ask = System.currentTimeMillis() - sure < 4000;
+        float[] a = armBtn(), b = allBtn(), c = meBtn();
+        button(pick.slim ? "Arms: slim" : "Arms: normal", a[0], a[1], a[2], a[3], hot(a[0], a[1], a[2], a[3]), false);
+        button(Skins.busy ? "..." : real ? "Everyone sees it" : ask ? "Sure? Click again" : "Wear for everyone", b[0], b[1], b[2], b[3], hot(b[0], b[1], b[2], b[3]) && !real && !Skins.busy, !real);
+        button(me ? "Only me: on" : "Only me", c[0], c[1], c[2], c[3], hot(c[0], c[1], c[2], c[3]), false);
+        if (hot(b[0], b[1], b[2], b[3]) && !real) tip = "Changes your real Minecraft skin. The old one is saved.";
+        else if (hot(c[0], c[1], c[2], c[3])) tip = "Just on your screen. Others don't see it.";
+        f6.center("Drag to spin", x + PV / 2f, y0 + 272, Theme.MUTED);
     }
 
     private void drawSidebar() {
@@ -202,12 +261,12 @@ public class SkinScreen extends GuiScreen {
         List<Skins.Entry> hist = Skins.history;
         scroll = Math.max(0, Math.min(maxScroll(hist.size()), scroll));
         int top = gridTop(), bottom = gridBottom();
-        clipV(x0 + SIDE_W, top - 1, PW - SIDE_W, bottom - top + 1);
+        clipV(x0 + SIDE_W, top - 1, PAD + gw() + 4, bottom - top + 1);
         for (int i = 0; i < hist.size(); i++) {
             float[] r = cardRect(i);
             if (r[1] + r[3] < top - 2 || r[1] > bottom + 2) continue;
             Skins.Entry e = hist.get(i);
-            boolean on = e.file.equals(Skins.currentFile()) && Skins.wearingSomething();
+            boolean on = e == pick, real = Skins.isReal(e), me = e.file.equals(Skins.currentFile()) && Skins.wearingSomething();
             boolean hov = hot(r[0], r[1], r[2], r[3]) && myv >= top && myv < bottom;
             if (on) Ui.round(r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2, 10, Ui.accentA(0xC0));
             Ui.round(r[0], r[1], r[2], r[3], 9, hov ? Theme.CARD_HOT : Theme.CARD);
@@ -222,7 +281,7 @@ public class SkinScreen extends GuiScreen {
                 Gui.drawScaledCustomSizeModalRect((int) fx, (int) fy, 40f, 8f, 8, 8, (int) fs, (int) fs, 64f, 64f);
             }
             f8.center(f8.fit(e.name, r[2] - 14), r[0] + r[2] / 2f, r[1] + 68, Theme.TITLE);
-            f6.center(on ? "wearing" : (e.slim ? "slim" : "classic"), r[0] + r[2] / 2f, r[1] + 82, on ? Ui.accentText() : Theme.MUTED);
+            f6.center(real ? "everyone sees it" : me ? "only me" : (e.slim ? "slim" : "normal"), r[0] + r[2] / 2f, r[1] + 82, real || me ? Ui.accentText() : Theme.MUTED);
             if (hov) {
                 boolean xh = hot(r[0] + r[2] - 17, r[1] + 5, 12, 12);
                 Ui.round(r[0] + r[2] - 17, r[1] + 5, 12, 12, 6, xh ? 0xFFFF4444 : 0xFFC93030);
@@ -230,12 +289,12 @@ public class SkinScreen extends GuiScreen {
             }
         }
         unclip();
-        if (hist.isEmpty()) f7.center("No skins yet. Type a name above and press Enter.", cx() + cw() / 2f, top + 30, Theme.MUTED);
+        if (hist.isEmpty()) f7.center("No skins yet. Type a name and press Enter.", cx() + gw() / 2f, top + 30, Theme.MUTED);
         int maxS = maxScroll(hist.size());
         if (maxS > 0) {
             float trackH = bottom - top, th = Math.max(20, trackH * trackH / (trackH + maxS));
             float ty = top + (trackH - th) * Math.max(0f, Math.min(maxS, sDisp)) / maxS;
-            Ui.round(cr() + 5, ty, 3, th, 1.5f, Ui.accentA(0x55));
+            Ui.round(cx() + gw() + 2, ty, 3, th, 1.5f, Ui.accentA(0x55));
         }
     }
 
@@ -278,6 +337,20 @@ public class SkinScreen extends GuiScreen {
         float[] ib = inputBox(), gb = getBtn();
         focus = in(vx, vy, ib[0], ib[1], ib[2], ib[3]);
         if (in(vx, vy, gb[0], gb[1], gb[2], gb[3])) { Skins.lookup(input.trim()); return; }
+        float[] fb = fileBtn();
+        if (in(vx, vy, fb[0], fb[1], fb[2], fb[3])) { Skins.chooseFile(); return; }
+        if (vx >= px() - 1) {
+            if (pick == null) return;
+            float[] a = armBtn(), b = allBtn(), c = meBtn();
+            if (in(vx, vy, a[0], a[1], a[2], a[3])) { if (!Skins.busy) { Skins.setSlim(pick, !pick.slim); sure = 0; } }
+            else if (in(vx, vy, b[0], b[1], b[2], b[3])) {
+                if (Skins.busy || Skins.isReal(pick)) return;
+                if (System.currentTimeMillis() - sure < 4000) { sure = 0; Skins.wearForEveryone(pick); } else sure = System.currentTimeMillis();
+            }
+            else if (in(vx, vy, c[0], c[1], c[2], c[3])) { if (pick.file.equals(Skins.currentFile())) Skins.reset(); else Skins.wear(pick); }
+            else if (in(vx, vy, px(), y0 + 44, PV, 140)) { spinning = true; spinAt = vx; drag = 0; }
+            return;
+        }
         int top = gridTop(), bottom = gridBottom();
         if (vy < top || vy >= bottom) return;
         List<Skins.Entry> hist = Skins.history;
@@ -286,10 +359,24 @@ public class SkinScreen extends GuiScreen {
             if (!in(vx, vy, r[0], r[1], r[2], r[3])) continue;
             Skins.Entry e = hist.get(i);
             if (in(vx, vy, r[0] + r[2] - 17, r[1] + 5, 12, 12)) Skins.remove(e);
-            else Skins.wear(e);
+            else { pick = e; sure = 0; }
             return;
         }
     }
+
+    private float spinAt = 0;
+
+    @Override
+    protected void mouseClickMove(int mx, int my, int btn, long since) {
+        if (!spinning) return;
+        float vx = mx / ms, d = (vx - spinAt) * 0.022f;
+        yaw += d;
+        drag = drag * 0.5f + d * 25f;
+        spinAt = vx;
+    }
+
+    @Override
+    protected void mouseReleased(int mx, int my, int state) { spinning = false; drag = Math.max(-7f, Math.min(7f, drag)); }
 
     @Override
     public void handleMouseInput() throws IOException {

@@ -24,14 +24,13 @@ import java.io.InputStreamReader;
 import java.lang.reflect.Field;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Skin changer. You type a Minecraft name, the client gets that skin from Mojang, saves it in a history
- * (.minecraft/openclient/skins) and wears it. Only you (and other OpenClient users on the title screen) see it.
+ * Skin changer. You type a Minecraft name or pick a picture; the skin is kept in a list (.minecraft/openclient/skins).
+ * "Wear for everyone" changes your real Minecraft skin, so everybody sees it and it stays. "Only me" changes it just on your screen.
  */
 public final class Skins {
     public static class Entry {
@@ -40,7 +39,7 @@ public final class Skins {
         public long time;
     }
 
-    public static final List<Entry> history = new ArrayList<Entry>();
+    public static final List<Entry> history = new java.util.concurrent.CopyOnWriteArrayList<Entry>();
     public static volatile String status = "";
     public static volatile boolean busy = false;
 
@@ -112,7 +111,7 @@ public final class Skins {
         return out.toByteArray();
     }
 
-    /** Looks up a player by name in the background, saves the skin in the history and wears it. */
+    /** Looks up a player by name in the background, saves the skin in the list and shows it. */
     public static void lookup(final String rawName) {
         final String name = rawName == null ? "" : rawName.trim();
         if (busy) return;
@@ -152,15 +151,12 @@ public final class Skins {
                         }
                     }
                     if (skinUrl == null) { status = real + " has no custom skin."; return; }
-                    byte[] png = get(skinUrl);
+                    byte[] png = get(skinUrl.replace("http://", "https://"));
                     if (png == null) { status = "Could not download the skin."; return; }
                     BufferedImage img = ImageIO.read(new ByteArrayInputStream(png));
                     if (img == null) { status = "That skin file was broken."; return; }
-                    final Entry e = addToHistory(real, slim, png);
+                    picked = addToHistory(real, slim, png);
                     status = "Got " + real + "'s skin.";
-                    Minecraft.getMinecraft().addScheduledTask(new Runnable() {
-                        public void run() { wear(e); }
-                    });
                 } catch (Throwable t) {
                     status = "Could not reach Mojang (" + t.getClass().getSimpleName() + ").";
                 } finally {
@@ -220,6 +216,184 @@ public final class Skins {
         save();
     }
 
+    // ------------------------------------------------------------------ your real skin (everyone sees it)
+    // Uses the login Minecraft is already running with, and sends it only to Mojang's own server.
+
+    /** A skin the screen should show next (found by name, or picked on your PC). */
+    public static volatile Entry picked = null;
+    private static volatile String realFile = "";
+    private static volatile boolean realAsked = false;
+
+    /** Something to tell the player, in plain words. */
+    private static final class Say extends IOException { Say(String s) { super(s); } }
+
+    /** Is this the skin everybody sees right now? */
+    public static boolean isReal(Entry e) { return e.file.equals(realFile); }
+
+    private static String token() throws Say {
+        String t = Minecraft.getMinecraft().getSession().getToken();
+        if (t == null || t.length() < 30) throw new Say("Sign in with your Microsoft account first.");
+        return t;
+    }
+
+    private static JsonObject api(String method, String path, String type, byte[] body) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL("https://api.minecraftservices.com" + path).openConnection();
+        c.setRequestMethod(method);
+        c.setInstanceFollowRedirects(false);
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(20000);
+        c.setRequestProperty("Authorization", "Bearer " + token());
+        c.setRequestProperty("User-Agent", "OpenClient");
+        if (body != null) {
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", type);
+            java.io.OutputStream os = c.getOutputStream();
+            os.write(body);
+            os.close();
+        }
+        int code = c.getResponseCode();
+        if (code == 401 || code == 403) throw new Say("Your login ran out. Restart Minecraft and try again.");
+        if (code == 429) throw new Say("Too many skin changes. Wait a minute, then try again.");
+        if (code == 400) throw new Say("Minecraft didn't accept that skin picture.");
+        if (code != 200) throw new Say("Minecraft's skin server has a problem (" + code + "). Try again later.");
+        InputStream in = c.getInputStream();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        return new JsonParser().parse(new String(out.toByteArray(), "UTF-8")).getAsJsonObject();
+    }
+
+    private static JsonObject active(JsonObject profile) {
+        if (profile.has("skins") && profile.get("skins").isJsonArray()) for (JsonElement s : profile.getAsJsonArray("skins")) {
+            JsonObject o = s.getAsJsonObject();
+            if (o.has("state") && "ACTIVE".equalsIgnoreCase(o.get("state").getAsString())) return o;
+        }
+        return null;
+    }
+
+    /** Finds your real skin and keeps it in the list, so you can always go back to it. */
+    private static void keepReal() throws IOException {
+        JsonObject p = api("GET", "/minecraft/profile", null, null), s = active(p);
+        if (s == null || !s.has("url")) { realFile = ""; return; }
+        String url = s.get("url").getAsString().replace("http://", "https://");
+        load();
+        String f = Settings.getStr("skin.realfile", "");
+        if (url.equals(Settings.getStr("skin.realurl", ""))) for (Entry e : history) if (e.file.equals(f) && new File(dir(), f).exists()) { realFile = f; return; }
+        byte[] png = get(url);
+        BufferedImage img = png == null ? null : ImageIO.read(new ByteArrayInputStream(png));
+        if (img == null) throw new Say("Couldn't save your old skin, so nothing was changed. Try again.");
+        boolean slim = s.has("variant") && "SLIM".equalsIgnoreCase(s.get("variant").getAsString());
+        Entry e = null;
+        for (Entry h : history) if (h.slim == slim && samePicture(h, img)) { e = h; break; }
+        if (e == null) e = addToHistory(p.get("name").getAsString(), slim, png);
+        realFile = e.file;
+        remember(url, e.file);
+    }
+
+    private static void remember(final String url, final String file) {
+        onGame(new Runnable() { public void run() { Settings.set("skin.realurl", url); Settings.set("skin.realfile", file); Settings.save(); } });
+    }
+
+    private static boolean samePicture(Entry e, BufferedImage b) {
+        try {
+            BufferedImage a = read(e);
+            if (a == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) return false;
+            for (int y = 0; y < a.getHeight(); y++) for (int x = 0; x < a.getWidth(); x++) {
+                int p = a.getRGB(x, y), q = b.getRGB(x, y);
+                if (p != q && (p >>> 24 != 0 || q >>> 24 != 0) && (p & 0xFFFFFF) != (q & 0xFFFFFF)) return false;
+            }
+            return true;
+        } catch (IOException ex) { return false; }
+    }
+
+    /** Called when the screen opens: marks the skin everybody sees. */
+    public static void findReal() {
+        if (realAsked) return;
+        realAsked = true;
+        new Thread(new Runnable() {
+            public void run() {
+                try { keepReal(); }
+                catch (Say s) { if (status.isEmpty()) status = s.getMessage(); realAsked = false; }
+                catch (Throwable t) { realAsked = false; }
+            }
+        }, "OpenSkinReal").start();
+    }
+
+    /** Changes your real Minecraft skin. Your old one is saved first. */
+    public static void wearForEveryone(final Entry e) {
+        if (busy) return;
+        busy = true;
+        status = "Changing your skin...";
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    byte[] png = java.nio.file.Files.readAllBytes(new File(dir(), e.file).toPath());
+                    keepReal();
+                    String b = "OpenClient" + Long.toHexString(System.nanoTime());
+                    ByteArrayOutputStream o = new ByteArrayOutputStream();
+                    o.write(("--" + b + "\r\nContent-Disposition: form-data; name=\"variant\"\r\n\r\n" + (e.slim ? "slim" : "classic") + "\r\n--" + b
+                            + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"skin.png\"\r\nContent-Type: image/png\r\n\r\n").getBytes("UTF-8"));
+                    o.write(png);
+                    o.write(("\r\n--" + b + "--\r\n").getBytes("UTF-8"));
+                    JsonObject s = active(api("POST", "/minecraft/profile/skins", "multipart/form-data; boundary=" + b, o.toByteArray()));
+                    realFile = e.file;
+                    if (s != null && s.has("url")) remember(s.get("url").getAsString().replace("http://", "https://"), e.file);
+                    onGame(new Runnable() { public void run() { put(e, false); status = "Done! Others see it after you rejoin."; } });
+                } catch (Say s) {
+                    status = s.getMessage();
+                } catch (Throwable t) {
+                    status = "Couldn't reach Minecraft's skin server. Check your internet.";
+                } finally {
+                    busy = false;
+                }
+            }
+        }, "OpenSkinReal").start();
+    }
+
+    /** Slim or classic arms. */
+    public static void setSlim(Entry e, boolean slim) {
+        e.slim = slim;
+        if (isReal(e)) realFile = "";                       // the arms are different now, so it isn't what others see yet
+        save();
+        if (e.file.equals(wearingFile)) put(e, true);
+    }
+
+    /** A skin picture from your PC. */
+    public static void chooseFile() {
+        new Thread(new Runnable() {
+            public void run() {
+                try { javax.swing.UIManager.setLookAndFeel(javax.swing.UIManager.getSystemLookAndFeelClassName()); } catch (Exception ignored) {}
+                javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
+                fc.setDialogTitle("Choose a skin (64x64 PNG)");
+                fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Minecraft skins", "png"));
+                if (fc.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) addFile(fc.getSelectedFile());
+            }
+        }, "OpenClient file picker").start();
+    }
+
+    static void addFile(File f) {
+        try {
+            if (f.length() > 200000) { status = "That file is too big for a skin."; return; }
+            byte[] png = java.nio.file.Files.readAllBytes(f.toPath());
+            BufferedImage img = png.length > 8 && (png[0] & 255) == 0x89 && png[1] == 'P' ? ImageIO.read(new ByteArrayInputStream(png)) : null;
+            if (img == null) { status = "That isn't a PNG picture."; return; }
+            if (img.getWidth() != 64 || img.getHeight() != 64 && img.getHeight() != 32) { status = "Skins are 64x64. Yours is " + img.getWidth() + "x" + img.getHeight() + "."; return; }
+            boolean slim = img.getHeight() == 64 && img.getColorModel().hasAlpha();
+            for (int y = 20; slim && y < 32; y++) if (img.getRGB(54, y) >>> 24 != 0 || img.getRGB(55, y) >>> 24 != 0) slim = false;
+            String n = f.getName().replaceAll("(?i)\\.png$", "").replaceAll("[^A-Za-z0-9_ -]", "").trim();
+            if (n.isEmpty()) n = "My skin";
+            picked = addToHistory(n.length() > 24 ? n.substring(0, 24) : n, slim, png);
+            status = "Added " + picked.name + ".";
+        } catch (Throwable t) {
+            status = "Couldn't open that file.";
+        }
+    }
+
+    /** The picture of a skin, for the 3D preview. */
+    public static BufferedImage picture(Entry e) { try { return read(e); } catch (IOException ex) { return null; } }
+
     // ------------------------------------------------------------------ wearing
 
     private static BufferedImage read(Entry e) throws IOException {
@@ -227,7 +401,14 @@ public final class Skins {
     }
 
     /** Puts a skin from the history on your character. Call on the game thread. */
-    public static void wear(Entry e) {
+    public static void wear(Entry e) { put(e, true); }
+
+    private static void onGame(Runnable r) { Minecraft.getMinecraft().addScheduledTask(r); }
+
+    /** keep: remember it as your "Only me" skin. */
+    private static void put(Entry e, boolean keep) {
+        restored = true;
+        if (Registry.skinMod != null && !Registry.skinMod.isOn()) Registry.skinMod.setOn(true);
         Minecraft mc = Minecraft.getMinecraft();
         try {
             BufferedImage img = read(e);
@@ -235,10 +416,10 @@ public final class Skins {
             wearing = mc.getTextureManager().getDynamicTextureLocation("ocskin" + (serial++),
                     new DynamicTexture(new ImageBufferDownload().parseUserSkin(img)));
             wearingSlim = e.slim;
-            wearingFile = e.file;
-            Settings.set("skin.file", e.file);
+            wearingFile = keep ? e.file : "";
+            Settings.set("skin.file", wearingFile);
             Settings.save();
-            status = "Wearing " + e.name + "'s skin.";
+            if (keep) status = "Wearing " + e.name + ". Only you see it.";
             apply(mc);
         } catch (Throwable t) {
             status = "Could not use that skin.";

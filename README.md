@@ -5,7 +5,9 @@ Custom swords, wings, pets, kill effects, spawn effects, painted skies and a cle
 
 > **Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.**
 
-**Coming soon:** OpenClient Launcher, a free launcher that installs and starts OpenClient for you. You sign in on Microsoft's own page, and you need to own Minecraft: Java Edition.
+**Easiest way to play:** get the **OpenClient Launcher** (`OpenClient-Launcher-1.0.0.exe` on the [Releases](https://github.com/baconboy21/openclient/releases) page). It is one small file. Pick a version, press Play, and it sets up and updates everything for you. It works with the Minecraft Launcher, MultiMC and Prism, and you need to own Minecraft: Java Edition. The code is in the [`launcher`](launcher) folder.
+
+![OpenClient Launcher](launcher/pictures/1.8.9.png)
 
 **Playing on 1.21.11?** There is a Fabric version too, with the same cosmetics and effects plus its own DonutSMP tab: see the [`1.21.11`](1.21.11) folder.
 
@@ -15,10 +17,10 @@ Custom swords, wings, pets, kill effects, spawn effects, painted skies and a cle
 
 Join the OpenClient Discord for help, updates and to share your setups: **[discord.gg/uQzRFDnJmD](https://discord.gg/uQzRFDnJmD)**
 
-## Install
+## Install by hand
 
 1. Install Minecraft Forge for 1.8.9.
-2. Download `openclient-3.0.jar` from the [Releases](https://github.com/baconboy21/openclient/releases) page.
+2. Download `openclient-3.1.jar` from the [Releases](https://github.com/baconboy21/openclient/releases) page.
 3. Put it in your `.minecraft/mods` folder and start the game with the Forge 1.8.9 profile.
 4. Open the menu with **Right Shift** (or type `/oc`).
 
@@ -27,9 +29,9 @@ Join the OpenClient Discord for help, updates and to share your setups: **[disco
 Many launchers only give Minecraft 1 GB. OpenClient has a lot of pictures and models, so set the maximum memory to about **3 GB** (3072 MB) in your launcher's Java settings.
 Too little memory can make the game stutter, mostly in busy lobbies.
 
-### Updating from 2.0?
+### Updating from an older version?
 
-Take the old `openclient-2.0.jar` out of your `mods` folder and put the new one in. Your settings stay.
+Take the old OpenClient file (`openclient-2.0.jar` or `openclient-3.0.jar`) out of your `mods` folder and put the new one in. Two at once can crash the game. Your settings stay.
 
 ### Want more FPS? Add OptiFine (optional)
 
@@ -49,6 +51,7 @@ and put it in the same `mods` folder. OpenClient sees it and sets OptiFine up fo
 - **Pause Menu UI:** a clean side bar or card pause menu, with its size and every part adjustable.
 - **Performance:** Performance Boost, Memory Saver, background FPS limit, raw input mouse, FPS settings, FPS Benchmark and Borderless Window.
 - **Looks:** Light, Dark or Polyglass menu (with smooth fonts), Glass Everywhere, any accent color, title screens (Space, Ocean sunset, Midnight, Cherry Valley, Neon City and 8 painted skies) or your own picture or GIF, a custom game sky, Simple F3, Colorblind Mode and Reduce Motion.
+- **Real Skin Changer:** wear any player's skin or one from your PC. It changes your real Minecraft skin, so everyone sees it and it stays.
 - **Cosmetics (only you see them):** a Dressing Room with 8 matching sets, saved outfits and a random outfit, 11 wings, 17 hats, 7 masks, 15 pets, 7 auras, 6 trails, 6 custom swords with skins, 45 Minecraft capes plus 12 OpenClient capes (moving or still) and your own pictures, skin changer, emotes and custom 3D models.
 - **Loading screens:** your own character flies around while you join a server or open a world.
 - **Effects:** 17 kill effects, 6 spawn effects, hit, bed break and win effects, kill streaks, and trails for your blocks, arrows and pearls.
@@ -63,7 +66,8 @@ you, and it never sends your computer ID or the server you play on anywhere.
 
 A few features go online, straight to the site they need and nowhere else:
 
-- **Mojang**: skins, and the capes your account really owns.
+- **Mojang**: skins, and the capes your account really owns. Changing your real skin uses the login Minecraft is already running with, and it is only ever sent to Mojang.
+- **GitHub**: the Update Checker reads the public release list when the game starts, to tell you when a new version is out. It sends nothing about you, and you can turn it off.
 - **Hypixel**: Stats Overlay and Bedwars stars, only with *your own* API key. The 26.4.1 version also downloads Hypixel's public price list for Item Prices, only while you are in Skyblock with it on.
 - **Discord**: the voice overlay, only if you set it up with your own Discord app.
 
@@ -73,7 +77,7 @@ Cape pictures come inside OpenClient, so nothing is downloaded for them.
 
 ## Build it
 
-On Windows, double-click **`build.bat`**. The first build downloads Java 17 and Gradle and takes 10 to 20 minutes. You get `openclient-3.0.jar` in this folder: put it in your instance's
+On Windows, double-click **`build.bat`**. The first build downloads Java 17 and Gradle and takes 10 to 20 minutes. You get `openclient-3.1.jar` in this folder: put it in your instance's
 `mods` folder.
 
 Open the menu in game with **Right Shift** or `/openclient` (`/oc`).

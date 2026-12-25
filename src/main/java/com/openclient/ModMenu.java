@@ -46,7 +46,7 @@ public class ModMenu extends GuiScreen {
     static {
         String[][] g = {
                 {"2", "statsoverlay", "hypixelutils", "bedwarsextras", "traphud", "resourcehud", "nametags", "heightlimit", "heightleft", "scoreboard", "cooldowns", "autogg", "killsound", "autowho", "sessionstats", "questreminder", "chatmacros", "duelsstats", "skywarsoverlay", "bridgegoals", "g_hypixel", "respawnbeep", "bedsounds"},
-                {"-1", "perfboost", "fpsboost", "menufps", "memsaver", "unfocusedfps", "rawinput", "serverbtn", "benchmark", "borderless", "colorblind", "reducemotion", "g_access", "crashreports"},
+                {"-1", "perfboost", "fpsboost", "menufps", "memsaver", "unfocusedfps", "rawinput", "serverbtn", "benchmark", "borderless", "colorblind", "reducemotion", "g_access", "updatecheck", "crashreports"},
                 {"3", "fullbright", "timechanger", "fog", "crosshair", "outline", "menusky", "loadscreen", "gamesky", "motionblur", "colorsat",
                         "itemphysics", "oldanim", "celestialweather", "hidearmor", "hitcolor", "hitboxes", "hurtcam", "hotbarnums", "lowfire", "itempos", "pvplooks", "f5crosshair", "g_hand", "g_sky", "g_hits", "hitparticles", "killfx", "hitfx", "bedfx", "winfx"},
                 {"4", "textui", "hudborders", "hudthemes", "glasshud"},
@@ -2200,6 +2200,11 @@ public class ModMenu extends GuiScreen {
     // ---------------------------------------------------------------- Changelog + Credits
     private static final String[][] CHANGELOG = {
             {"h", "OpenClient " + OpenClient.VERSION},
+            {"h", "New in 3.1"},
+            {"b", "Real Skin Changer: type any Minecraft name or pick a skin from your PC, see it in 3D (drag to spin), and wear it for everyone. It changes your real Minecraft skin, so it stays after you close the game and everybody sees it."},
+            {"b", "Your old skin is saved in the list first, so you can always go back. Only me still changes it just on your screen."},
+            {"b", "Update Checker: a small note on the title screen when a new OpenClient is out, with a button to the download page. It sends nothing about you, installs nothing by itself, and you can turn it off."},
+            {"h", "OpenClient 3.0"},
             {"p", "The big visual update: custom swords, wings, hats, pets, auras, kill effects, spawn effects, skies, loading screens and a new menu look. Free and open source, for Minecraft 1.8.9."},
             {"h", "The client"},
             {"b", "White and blue look, with a Dark theme. Pick any accent color in Themes."},
@@ -2343,7 +2348,7 @@ public class ModMenu extends GuiScreen {
             {"h", "Privacy"},
             {"p", "OpenClient has no server of its own, no accounts and no tracking. It never collects anything about you, and it never sends your computer ID or the server you play on anywhere."},
             {"p", "Discord Status shows your Discord friends that you are playing OpenClient, and whether you are in the menu, in singleplayer, in multiplayer or AFK. It never shows which server you are on."},
-            {"p", "A few features go online, straight to the site they need and nowhere else: Mojang (skins and your real capes), Hypixel (Stats Overlay and Bedwars stars, only with your own API key) and Discord (the voice overlay, only if you set it up). Like any website, those sites can see your IP. Discord Status only talks to the Discord app on your own PC. Cape pictures come inside OpenClient, nothing is downloaded for them."},
+            {"p", "A few features go online, straight to the site they need and nowhere else: Mojang (skins and your real capes), Hypixel (Stats Overlay and Bedwars stars, only with your own API key), Discord (the voice overlay, only if you set it up) and GitHub (Update Checker reads the public release list when the game starts, and you can turn it off). Like any website, those sites can see your IP. Discord Status only talks to the Discord app on your own PC. Cape pictures come inside OpenClient, nothing is downloaded for them."},
             {"h", "Built with"},
             {"b", "Minecraft Forge 1.8.9 and LWJGL"},
             {"b", "Emote animations and the Tung Tung Sahur model by their creators"},

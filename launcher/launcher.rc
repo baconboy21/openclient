@@ -1,0 +1,19 @@
+1 ICON "icon.ico"
+1 24 "app.manifest"
+SAKURA RCDATA "art/sakura.jpg"
+NEON RCDATA "art/neon.jpg"
+SKY RCDATA "art/sky.jpg"
+SAKURA_S RCDATA "art/sakura_s.jpg"
+NEON_S RCDATA "art/neon_s.jpg"
+SKY_S RCDATA "art/sky_s.jpg"
+FONT5 RCDATA "art/poppins_500.ttf"
+FONT6 RCDATA "art/poppins_600.ttf"
+SKIN RCDATA "art/skin.png"
+ICONPNG RCDATA "art/icon.png"
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+{
+  BLOCK "StringFileInfo" { BLOCK "040904b0" { VALUE "FileDescription", "OpenClient Launcher" VALUE "ProductName", "OpenClient Launcher" VALUE "CompanyName", "OpenClient" VALUE "FileVersion", "1.0.0" VALUE "ProductVersion", "1.0.0" VALUE "LegalCopyright", "MIT license" VALUE "OriginalFilename", "OpenClient-Launcher-1.0.0.exe" } }
+  BLOCK "VarFileInfo" { VALUE "Translation", 0x409, 1200 }
+}

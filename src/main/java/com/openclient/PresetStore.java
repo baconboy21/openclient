@@ -93,7 +93,7 @@ public final class PresetStore {
         Map<String, String> v = new java.util.TreeMap<String, String>();
         for (Module m : Registry.ALL) {
             // these stay on: Discord Status, Auto Save, the FPS boost, Main Menu FPS, and what is always on anyway (the title screen's Server Button)
-            if (m != Registry.discordRpc && m != Registry.autoSave && m != Registry.perfBoost && m != Registry.menuFps && m != Registry.menuSky && !m.lockedOn) v.put(m.id + ".on", "false");
+            if (m != Registry.discordRpc && m != Registry.autoSave && m != Registry.perfBoost && m != Registry.menuFps && m != Registry.updateCheck && m != Registry.menuSky && !m.lockedOn) v.put(m.id + ".on", "false");
             if (m instanceof HudElement) v.put(m.id + ".scale", String.valueOf(HudElement.SMALLEST));
         }
         v.put("chat.small", "true");                                  // QolMods makes Minecraft's own chat text small, once

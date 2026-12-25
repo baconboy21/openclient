@@ -15,7 +15,7 @@ import net.minecraft.resources.Identifier;
 
 /** OpenClient for Minecraft 26.4.1 (Fabric). Starts everything up and runs the things that happen every tick. */
 public class OpenClient implements ClientModInitializer {
-    public static final String VERSION = "3.0";
+    public static final String VERSION = "3.1";
     /** The Minecraft version this OpenClient is made for. */
     public static final String MC = "26.4.1";
     /** Your Discord invite link. Leave it empty and every Discord button stays hidden. */

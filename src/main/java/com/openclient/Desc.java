@@ -139,6 +139,7 @@ public final class Desc {
         d.put("reducemotion", "Stills the moving backgrounds and animations.");
         d.put("mousetrail", "A box with a line that moves with your mouse (for videos).");
         d.put("hitparticles", "Hit sparks in white, or none at all.");
+        d.put("updatecheck", "Tells you when a new OpenClient is out.");
         d.put("crashreports", "Copy a crash report to ask for help. Nothing is sent.");
         d.put("respawnbeep", "Beeps 3, 2, 1 before you respawn in Bed Wars.");
         d.put("bedsounds", "Hear the bed break sounds in Bed Wars, even with hostile mob sounds off.");

@@ -1,5 +1,13 @@
 # Changelog
 
+## New in 3.1
+
+- **Real Skin Changer:** type any Minecraft name or pick a skin from your PC, see it in 3D (drag to spin), and wear it for everyone. It changes your real Minecraft skin, so it stays after you close the game and everybody sees it.
+
+- **Your old skin is saved first,** so you can always go back. *Only me* still changes it just on your screen.
+
+- **Update Checker:** a small note on the title screen when a new OpenClient is out, with a button to the download page. It sends nothing about you, installs nothing by itself, and you can turn it off.
+
 ## OpenClient 3.0 for Minecraft 26.4.1
 
 The first version for the newest Minecraft (Fabric).
