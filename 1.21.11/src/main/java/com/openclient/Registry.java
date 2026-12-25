@@ -99,7 +99,10 @@ public class Registry {
         sec(stars, "HYPIXEL STARS");
         gName = group("g_name", "Name and Rank", "Cosmetics", "", nickMod, ranks, stars);
         sec(perfBoost, "PERFORMANCE BOOST"); sec(menuFps, "MAIN MENU FPS"); sec(unfocusedFps, "BACKGROUND FPS LIMIT"); sec(memSaver, "MEMORY SAVER"); sec(benchmark, "FPS BENCHMARK");
-        gFps = group("g_fps", "FPS Boost", "Misc", "Everything that gives you more FPS, in one place. Each part has its own switch.", perfBoost, menuFps, unfocusedFps, memSaver, benchmark);
+        gFps = group("g_fps", "FPS Boost", "Misc", "Everything that gives you more FPS, in one place. Performance Boost and Main Menu FPS are always on, the others have their own switch.", perfBoost, menuFps, unfocusedFps, memSaver, benchmark);
+        gFps.lockedOn = gFps.noSwitch = true;                          // a clean setup must not turn off everything inside it
+        menuFps.lockedOn = perfBoost.lockedOn = true;                  // these two are always on
+        serverBtn.lockedOn = true;
         ALL.remove(fpsBoost);                                          // its page is part of FPS Boost now
         gAccess = group("g_access", "Accessibility", "Misc", "", colorblind, reduceMotion);
     }
@@ -656,6 +659,9 @@ public class Registry {
                 })
                 .action("undo", "Put my old Minecraft settings back", "Undo", new Runnable() {
                     public void run() { FpsBoost.undoSettings(); }
+                })
+                .action("fpsscreen", "All the settings that raise FPS, one by one", "Open", new Runnable() {
+                    public void run() { com.openclient.compat.Minecraft mc = com.openclient.compat.Minecraft.getMinecraft(); mc.displayGuiScreen(new FpsScreen(mc.currentScreen)); }
                 }));
         perfBoost.opt("sodium").hidden = FpsBoost.sodium();              // only shown when Sodium is missing
         perfBoost.note = "More FPS without changing how close-up things look: the game stops drawing things that are too far away to matter, and big piles of particles (explosions, bed breaks) are trimmed. Everything you can hit is much closer than these limits, so fights are not affected. Turn a slider to 128 and that thing is never hidden. Boost turns off clouds, entity shadows, biome blend and VSync and unlocks your FPS; Undo puts your old settings back."
@@ -689,7 +695,7 @@ public class Registry {
         serverBtn = mod(new Module("serverbtn", "Server Button", "Misc", true)
                 .textLen("name", "Button text (any name you want)", "Play Hypixel", 24)
                 .textLen("ip", "Server address", "mc.hypixel.net", 60));
-        serverBtn.note = "The quick-join button on the title screen, next to Mods. Change what it says and which server it joins. Turn this off to hide it (Mods then fills the whole row).";
+        serverBtn.note = "The quick-join button on the title screen, next to Mods. Change what it says and which server it joins. It is always there.";
         // older versions kept these in Menu Background: carry them over once
         if (Settings.getStr("serverbtn.name", "").isEmpty() && !Settings.getStr("menusky.srvname", "").isEmpty())
             Settings.set("serverbtn.name", Settings.getStr("menusky.srvname", ""));

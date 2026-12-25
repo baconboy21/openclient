@@ -14,8 +14,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SkyRendererMixin {
     @Inject(method = "renderSkyDisc(I)V", at = @At("HEAD"), cancellable = true)
     private void oc$sky(int color, CallbackInfo ci) {
-        if (com.openclient.GameSky.draw()) ci.cancel();
+        if (!com.openclient.FpsMore.sky || com.openclient.GameSky.draw()) ci.cancel();
     }
+
+    @Inject(method = {"renderSun", "renderMoon"}, at = @At("HEAD"), cancellable = true, require = 0)
+    private void oc$sunMoon(CallbackInfo ci) { if (!com.openclient.FpsMore.sunMoon) ci.cancel(); }
+
+    @Inject(method = "renderStars", at = @At("HEAD"), cancellable = true, require = 0)
+    private void oc$stars(CallbackInfo ci) { if (!com.openclient.FpsMore.stars) ci.cancel(); }
 
     @Inject(method = "extractRenderState(Lnet/minecraft/client/multiplayer/ClientLevel;FLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/state/SkyRenderState;)V", at = @At("TAIL"))
     private void oc$extras(ClientLevel lv, float pt, Camera cam, SkyRenderState st, CallbackInfo ci) {

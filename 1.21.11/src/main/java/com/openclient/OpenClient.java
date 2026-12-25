@@ -194,7 +194,8 @@ public class OpenClient implements ClientModInitializer {
         mc.refresh();
         net.minecraft.client.Minecraft real = Minecraft.real();
         Settings.autoSaveTick();
-        if (Settings.getBool("ui.freshboost", false) && real.options != null) { Settings.remove("ui.freshboost"); try { FpsBoost.boostSettings(); } catch (Throwable ignored) {} }
+        try { FpsMore.load(); } catch (Throwable t) { Knives.logOnce("fps settings", t); }
+        if (Settings.getBool("ui.freshboost", false) && real.options != null) { Settings.remove("ui.freshboost"); try { FpsMore.firstBoost(); } catch (Throwable ignored) {} }
 
         // open the menu: Right Shift (checked two ways so servers/other mods can't swallow it) or /openclient
         int mk = menuKeyCode();

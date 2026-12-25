@@ -523,8 +523,8 @@ public class ModMenu extends GuiScreen {
         if (!sel.isGroup()) {
             addSections(rows, sel, !sel.noSwitch, null, yy);
         } else {
-            addSections(rows, sel, true, null, yy);                  // the merged mod's own switch
-            for (Module c : sel.children) addSections(rows, c, c.opener == null, c.sectionTitle(), yy);
+            if (!sel.noSwitch) addSections(rows, sel, true, null, yy);   // the merged mod's own switch
+            for (Module c : sel.children) addSections(rows, c, c.opener == null && !c.lockedOn, c.sectionTitle(), yy);
         }
         return rows;
     }
@@ -2295,6 +2295,7 @@ public class ModMenu extends GuiScreen {
             {"b", "First-time setup: choose your main menu, and a real test that shows how many FPS cosmetics cost on your PC."},
             {"b", "Auras and trails hide while you bridge (holding blocks or sneaking), so you can see your blocks."},
             {"b", "Main Menu FPS and Performance Boost are always on."},
+            {"b", "FPS settings screen (in FPS Boost): every setting that raises FPS on three pages, with Boost everything and Undo. The switches OptiFine gives you in 1.8.9 work here without it: water, lava, fire, portal and smoke animations, sky, stars, sun and moon, fog, rain, capes, swamp colors and more."},
             {"b", "Your own Mod Menu Background now also works with the Glass look."},
             {"b", "Fixed: wings and pets were cut off on the title screen, the logo was wider than the buttons, and a cape sometimes only showed after rejoining."},
             {"b", "Pets (new): 15 little friends that float next to you: Baby Dragon, Ghost, Mini Reaper, Robot, Phoenix, Penguin, Cat, UFO, coins and more."},

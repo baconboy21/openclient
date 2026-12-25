@@ -10,6 +10,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** FPS Boost: huge piles of particles (explosions, bed breaks) are trimmed. */
 @Mixin(ParticleEngine.class)
 public abstract class ParticleEngineMixin {
+    @Inject(method = "createParticle", at = @At("HEAD"), cancellable = true, require = 0)
+    private void oc$kinds(net.minecraft.core.particles.ParticleOptions o, double x, double y, double z, double dx, double dy, double dz,
+                          org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Particle> cir) {
+        if (com.openclient.FpsMore.noParticle(o)) cir.setReturnValue(null);
+    }
+
     @Inject(method = "add(Lnet/minecraft/client/particle/Particle;)V", at = @At("HEAD"), cancellable = true, require = 0)
     private void oc$cap(Particle p, CallbackInfo ci) {
         try { if (!com.openclient.FpsBoost.allowParticle()) ci.cancel(); } catch (Throwable ignored) {}

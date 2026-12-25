@@ -25,9 +25,6 @@ public abstract class ItemEntityRendererMixin {
     }
 
     // no bobbing up and down
-    @Redirect(method = "submit", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;sin(F)F"), require = 0)
-    private float oc$bobF(float v) { return com.openclient.VisualMods.itemPhysics() ? -1f : (float) Math.sin(v); }
-
     @Redirect(method = "submit", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;sin(D)F"), require = 0)
     private float oc$bobD(double v) { return com.openclient.VisualMods.itemPhysics() ? -1f : (float) Math.sin(v); }
 

@@ -7,6 +7,8 @@ Custom swords, wings, hats, pets, auras, kill effects, spawn effects, skies, loa
 **Different from 1.8.9:** the inspect key is V (F swaps hands in 1.21.11) and the TikTok Recorder key is K (P opens a Minecraft menu). Swords can't really block in 1.21.11, so Custom Sword only shows its guard while you hold right-click: it blocks no damage.
 
 ### The client
+- **FPS settings screen (in FPS Boost):** every setting that raises FPS on three pages, with Boost everything and Undo. The switches OptiFine gives you in 1.8.9 work here without it: water, lava, fire, portal and smoke animations, sky, stars, sun and moon, fog, rain, capes, swamp colors and more.
+
 - White and blue look, with a Dark theme. Pick any accent color in Themes.
 
 - Mod menu with a sidebar, categories, search and big mod cards.
