@@ -8,7 +8,6 @@ NEON_S RCDATA "art/neon_s.jpg"
 SKY_S RCDATA "art/sky_s.jpg"
 FONT5 RCDATA "art/poppins_500.ttf"
 FONT6 RCDATA "art/poppins_600.ttf"
-SKIN RCDATA "art/skin.png"
 ICONPNG RCDATA "art/icon.png"
 1 VERSIONINFO
 FILEVERSION 1,0,0,0

@@ -11,14 +11,14 @@ struct Ver { const char *id, *mc, *look, *what; bool forge; int java; };
 static const Ver VERS[3] = {{"1.8.9", "1.8.9", "sakura", "Bedwars and PvP", true, 8}, {"1.21.11", "1.21.11", "neon", "Newer servers", false, 21}, {"26.4", "26.4.1", "sky", "Hypixel Skyblock", false, 25}};
 static const char *FORGE = "11.15.1.2318", *LOADER = "0.20.1", *REPO = "baconboy21/openclient", *APP = "1.0.0";
 
-struct Set { int version = 0, memory = 3; bool close = true; string with, exe, name, account; vector<string> names, gone; } set;   // account: who to play as (empty = whoever MultiMC or Prism uses). names: added by hand. gone: taken off the list
+struct Set { int version = 0, memory = 3; bool close = true; string with, exe, name, account; vector<string> names, gone; } set;   // account: who to play as (empty = whoever MultiMC or Prism uses). gone: taken off the list, as "name:when"
 inline bool hasName(const vector<string>& l, const string& n) { for (auto& x : l) if (low(x) == low(n)) return true; return false; }
 inline void dropName(vector<string>& l, const string& n) { l.erase(std::remove_if(l.begin(), l.end(), [&](const string& x) { return low(x) == low(n); }), l.end()); }
 inline bool goodName(const string& n) { return !n.empty() && n.size() <= 16 && n.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_") == string::npos; }
 inline int maxMem() { MEMORYSTATUSEX m{sizeof m}; GlobalMemoryStatusEx(&m); return std::max(2, std::min(16, (int)((m.ullTotalPhys + (1ull << 29)) >> 30) - 2)); }
 inline void loadSet() {
     J j = J::tryParse(slurp(HOME() / L"settings.json")); for (int i = 0; i < 3; i++) if (j.at("version").s == VERS[i].id) set.version = i;
-    set.memory = std::max(2, std::min(maxMem(), j.at("memory").num(3))); if (j.at("closeOnPlay").t == J::BOOL) set.close = j.at("closeOnPlay").b; set.with = j.at("playWith").s; set.exe = j.at("exe").s; set.name = j.at("name").s; set.account = j.at("account").s; if (!goodName(set.account)) set.account.clear(); for (auto& x : j.at("accounts").a) if (goodName(x.s)) set.names.push_back(x.s); for (auto& x : j.at("notAccounts").a) if (goodName(x.s)) set.gone.push_back(x.s);
+    set.memory = std::max(2, std::min(maxMem(), j.at("memory").num(3))); if (j.at("closeOnPlay").t == J::BOOL) set.close = j.at("closeOnPlay").b; set.with = j.at("playWith").s; set.exe = j.at("exe").s; set.name = j.at("name").s; set.account = j.at("account").s; if (!goodName(set.account)) set.account.clear(); for (auto& x : j.at("accounts").a) if (goodName(x.s)) set.names.push_back(x.s); for (auto& x : j.at("notAccounts").a) if (goodName(x.s.substr(0, x.s.find(':')))) set.gone.push_back(x.s);
 }
 inline void saveSet() { J j = J::obj(); j["version"] = VERS[set.version].id; j["memory"] = set.memory; j["closeOnPlay"] = set.close; j["playWith"] = set.with; j["exe"] = set.exe; j["name"] = set.name; j["account"] = set.account; J a = J::arr(), b = J::arr(); for (auto& x : set.names) a.a.push_back(x); for (auto& x : set.gone) b.a.push_back(x); j["accounts"] = a; j["notAccounts"] = b; try { spit(HOME() / L"settings.json", j.dump()); } catch (...) {} }
 
@@ -181,12 +181,13 @@ inline void openOfficial(const Target& t) { if (t.exe.empty()) ShellExecuteW(0, 
 // ------------------------------------------------------------------ the player's skin and cape (public info, no sign-in)
 /** The name from the newest game log ("Setting user: ..."). */
 /** The names you played as, from the game's own logs, newest first. Our own instances come first. */
-inline vector<string> namesFromLogs(const vector<Target>& ts) {
+inline vector<string> namesFromLogs(const vector<Target>& ts, const vector<string>& gone = {}) {   // a name you took off the list comes back when you play as it again
+    auto left = [&](const string& n, int64_t at) { for (auto& g : gone) { size_t c = g.find(':'); if (c != string::npos && low(g.substr(0, c)) == low(n) && at <= strtoll(g.c_str() + c + 1, 0, 10)) return true; } return false; };
     vector<std::pair<bool, fs::path>> l{{false, env(L"APPDATA") / L".minecraft/logs/latest.log"}}; for (int v = 0; v < 3; v++) l.push_back({true, HOME() / L"games" / W(VERS[v].id) / L"logs/latest.log"}); for (auto& t : ts) for (auto& i : ls(t.inst)) for (auto d : {L".minecraft/logs/latest.log", L"minecraft/logs/latest.log"}) { bool ours = false; for (int v = 0; v < 3; v++) ours |= name(i) == U(folder(v)); l.push_back({ours, i / d}); }
-    vector<std::tuple<bool, int64_t, string>> all; for (auto& [ours, f] : l) { int64_t m = timeOf(f); if (!m) continue; string s = slurp(f, 1 << 17); size_t i = s.find("Setting user: "); if (i == string::npos) continue; i += 14; size_t e = s.find_first_of("\r\n ", i); string n = s.substr(i, e - i); if (!goodName(n)) continue; all.push_back({ours, m, n}); }
+    vector<std::tuple<bool, int64_t, string>> all; for (auto& [ours, f] : l) { int64_t m = timeOf(f); if (!m) continue; string s = slurp(f, 1 << 17); size_t i = s.find("Setting user: "); if (i == string::npos) continue; i += 14; size_t e = s.find_first_of("\r\n ", i); string n = s.substr(i, e - i); if (!goodName(n) || left(n, m)) continue; all.push_back({ours, m, n}); }
     std::sort(all.rbegin(), all.rend()); vector<string> r; for (auto& a : all) if (!hasName(r, std::get<2>(a))) r.push_back(std::get<2>(a)); return r;
 }
-inline string nameFromLogs(const vector<Target>& ts) { auto l = namesFromLogs(ts); return l.empty() ? "" : l[0]; }
+inline string nameFromLogs(const vector<Target>& ts, const vector<string>& gone) { auto l = namesFromLogs(ts, gone); return l.empty() ? "" : l[0]; }
 inline string unb64(const string& s) { DWORD n = 0; CryptStringToBinaryA(s.c_str(), (DWORD)s.size(), CRYPT_STRING_BASE64, 0, &n, 0, 0); string r(n, 0); CryptStringToBinaryA(s.c_str(), (DWORD)s.size(), CRYPT_STRING_BASE64, (BYTE*)r.data(), &n, 0, 0); r.resize(n); return r; }
 struct Look { string name; bool slim = false; };
 inline Look savedLook() { J j = J::tryParse(slurp(HOME() / L"skin/look.json")); return {j.at("name").s, j.at("slim").b}; }
