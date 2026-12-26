@@ -11,13 +11,16 @@ struct Ver { const char *id, *mc, *look, *what; bool forge; int java; };
 static const Ver VERS[3] = {{"1.8.9", "1.8.9", "sakura", "Bedwars and PvP", true, 8}, {"1.21.11", "1.21.11", "neon", "Newer servers", false, 21}, {"26.4", "26.4.1", "sky", "Hypixel Skyblock", false, 25}};
 static const char *FORGE = "11.15.1.2318", *LOADER = "0.20.1", *REPO = "baconboy21/openclient", *APP = "1.0.0";
 
-struct Set { int version = 0, memory = 3; bool close = true; string with, exe, name; } set;
+struct Set { int version = 0, memory = 3; bool close = true; string with, exe, name, account; vector<string> names, gone; } set;   // account: who to play as (empty = whoever MultiMC or Prism uses). names: added by hand. gone: taken off the list
+inline bool hasName(const vector<string>& l, const string& n) { for (auto& x : l) if (low(x) == low(n)) return true; return false; }
+inline void dropName(vector<string>& l, const string& n) { l.erase(std::remove_if(l.begin(), l.end(), [&](const string& x) { return low(x) == low(n); }), l.end()); }
+inline bool goodName(const string& n) { return !n.empty() && n.size() <= 16 && n.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_") == string::npos; }
 inline int maxMem() { MEMORYSTATUSEX m{sizeof m}; GlobalMemoryStatusEx(&m); return std::max(2, std::min(16, (int)((m.ullTotalPhys + (1ull << 29)) >> 30) - 2)); }
 inline void loadSet() {
     J j = J::tryParse(slurp(HOME() / L"settings.json")); for (int i = 0; i < 3; i++) if (j.at("version").s == VERS[i].id) set.version = i;
-    set.memory = std::max(2, std::min(maxMem(), j.at("memory").num(3))); if (j.at("closeOnPlay").t == J::BOOL) set.close = j.at("closeOnPlay").b; set.with = j.at("playWith").s; set.exe = j.at("exe").s; set.name = j.at("name").s;
+    set.memory = std::max(2, std::min(maxMem(), j.at("memory").num(3))); if (j.at("closeOnPlay").t == J::BOOL) set.close = j.at("closeOnPlay").b; set.with = j.at("playWith").s; set.exe = j.at("exe").s; set.name = j.at("name").s; set.account = j.at("account").s; if (!goodName(set.account)) set.account.clear(); for (auto& x : j.at("accounts").a) if (goodName(x.s)) set.names.push_back(x.s); for (auto& x : j.at("notAccounts").a) if (goodName(x.s)) set.gone.push_back(x.s);
 }
-inline void saveSet() { J j = J::obj(); j["version"] = VERS[set.version].id; j["memory"] = set.memory; j["closeOnPlay"] = set.close; j["playWith"] = set.with; j["exe"] = set.exe; j["name"] = set.name; try { spit(HOME() / L"settings.json", j.dump()); } catch (...) {} }
+inline void saveSet() { J j = J::obj(); j["version"] = VERS[set.version].id; j["memory"] = set.memory; j["closeOnPlay"] = set.close; j["playWith"] = set.with; j["exe"] = set.exe; j["name"] = set.name; j["account"] = set.account; J a = J::arr(), b = J::arr(); for (auto& x : set.names) a.a.push_back(x); for (auto& x : set.gone) b.a.push_back(x); j["accounts"] = a; j["notAccounts"] = b; try { spit(HOME() / L"settings.json", j.dump()); } catch (...) {} }
 
 // ------------------------------------------------------------------ what we can play with
 struct Target { enum { MULTIMC, PRISM, OFFICIAL } kind; string label, key; fs::path exe, inst; bool direct() const { return kind != OFFICIAL; } };
@@ -177,10 +180,13 @@ inline void openOfficial(const Target& t) { if (t.exe.empty()) ShellExecuteW(0, 
 
 // ------------------------------------------------------------------ the player's skin and cape (public info, no sign-in)
 /** The name from the newest game log ("Setting user: ..."). */
-inline string nameFromLogs(const vector<Target>& ts) {
-    vector<fs::path> l{env(L"APPDATA") / L".minecraft/logs/latest.log"}; for (int v = 0; v < 3; v++) l.push_back(HOME() / L"games" / W(VERS[v].id) / L"logs/latest.log"); for (auto& t : ts) for (auto& i : ls(t.inst)) for (auto d : {L".minecraft/logs/latest.log", L"minecraft/logs/latest.log"}) l.push_back(i / d);
-    string best; int64_t at = 0; for (auto& f : l) { int64_t m = timeOf(f); if (m <= at) continue; string s = slurp(f, 1 << 17); size_t i = s.find("Setting user: "); if (i == string::npos) continue; i += 14; size_t e = s.find_first_of("\r\n ", i); string n = s.substr(i, e - i); if (n.empty() || n.size() > 16 || n.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_") != string::npos) continue; best = n; at = m; } return best;
+/** The names you played as, from the game's own logs, newest first. Our own instances come first. */
+inline vector<string> namesFromLogs(const vector<Target>& ts) {
+    vector<std::pair<bool, fs::path>> l{{false, env(L"APPDATA") / L".minecraft/logs/latest.log"}}; for (int v = 0; v < 3; v++) l.push_back({true, HOME() / L"games" / W(VERS[v].id) / L"logs/latest.log"}); for (auto& t : ts) for (auto& i : ls(t.inst)) for (auto d : {L".minecraft/logs/latest.log", L"minecraft/logs/latest.log"}) { bool ours = false; for (int v = 0; v < 3; v++) ours |= name(i) == U(folder(v)); l.push_back({ours, i / d}); }
+    vector<std::tuple<bool, int64_t, string>> all; for (auto& [ours, f] : l) { int64_t m = timeOf(f); if (!m) continue; string s = slurp(f, 1 << 17); size_t i = s.find("Setting user: "); if (i == string::npos) continue; i += 14; size_t e = s.find_first_of("\r\n ", i); string n = s.substr(i, e - i); if (!goodName(n)) continue; all.push_back({ours, m, n}); }
+    std::sort(all.rbegin(), all.rend()); vector<string> r; for (auto& a : all) if (!hasName(r, std::get<2>(a))) r.push_back(std::get<2>(a)); return r;
 }
+inline string nameFromLogs(const vector<Target>& ts) { auto l = namesFromLogs(ts); return l.empty() ? "" : l[0]; }
 inline string unb64(const string& s) { DWORD n = 0; CryptStringToBinaryA(s.c_str(), (DWORD)s.size(), CRYPT_STRING_BASE64, 0, &n, 0, 0); string r(n, 0); CryptStringToBinaryA(s.c_str(), (DWORD)s.size(), CRYPT_STRING_BASE64, (BYTE*)r.data(), &n, 0, 0); r.resize(n); return r; }
 struct Look { string name; bool slim = false; };
 inline Look savedLook() { J j = J::tryParse(slurp(HOME() / L"skin/look.json")); return {j.at("name").s, j.at("slim").b}; }
@@ -192,7 +198,10 @@ inline Found findSkin(const string& n) {
     auto https = [](string u) { return starts(u, "http://textures.minecraft.net/") ? "https" + u.substr(4) : starts(u, "https://textures.minecraft.net/") ? u : string(); }; skin = https(skin); cape = https(cape); if (!skin.empty()) l.skin = fetch(skin); if (!cape.empty()) l.cape = fetch(cape); return l;
 }
 /** Your own skin and cape, kept in our folder so the next start shows them right away. */
-inline Found getLook(const string& n) { Found f = findSkin(n); fs::path d = HOME() / L"skin"; std::error_code e; if (f.skin.empty()) fs::remove(d / L"skin.png", e); else spit(d / L"skin.png", f.skin); if (f.cape.empty()) fs::remove(d / L"cape.png", e); else spit(d / L"cape.png", f.cape); J j = J::obj(); j["name"] = f.look.name; j["slim"] = f.look.slim; spit(d / L"look.json", j.dump()); return f; }
+inline fs::path accFile(const string& n, const wchar_t* end) { return HOME() / L"accounts" / (W(low(n)) + end); }
+/** An account's picture for the list. */
+inline void keepFace(const Found& f) { std::error_code e; if (f.skin.empty()) return; spit(accFile(f.look.name, L".png"), f.skin); if (f.look.slim) spit(accFile(f.look.name, L".slim"), "1"); else fs::remove(accFile(f.look.name, L".slim"), e); }
+inline void keepLook(const Found& f) { fs::path d = HOME() / L"skin"; std::error_code e; if (f.skin.empty()) fs::remove(d / L"skin.png", e); else spit(d / L"skin.png", f.skin); if (f.cape.empty()) fs::remove(d / L"cape.png", e); else spit(d / L"cape.png", f.cape); J j = J::obj(); j["name"] = f.look.name; j["slim"] = f.look.slim; spit(d / L"look.json", j.dump()); keepFace(f); }
 
 // ------------------------------------------------------------------ the skin list, and changing your real skin
 struct Skin { string file, name; bool slim = false; };
@@ -209,8 +218,10 @@ inline Skin addSkin(vector<Skin>& l, const string& png, const string& n, bool sl
  * when you press Play it leaves the skin in the game's folder, and OpenClient (3.1 or newer) changes it with the login the game already has.
  */
 struct Want { string id, file, name; bool slim = false; explicit operator bool() const { return !id.empty(); } };
-inline Want loadWant() { J j = J::tryParse(slurp(HOME() / L"skin/want.json")); Want w{j.at("id").s, j.at("file").s, j.at("name").s, j.at("slim").b}; if (!has(skinDir() / W(w.file)) || w.file.empty()) w = {}; return w; }
-inline void saveWant(const Want& w) { std::error_code e; if (!w) { fs::remove(HOME() / L"skin/want.json", e); return; } J j = J::obj(); j["id"] = w.id; j["file"] = w.file; j["name"] = w.name; j["slim"] = w.slim; spit(HOME() / L"skin/want.json", j.dump()); }
+/** Every account has its own waiting skin, so it never lands on the wrong one. */
+inline fs::path wantFile() { return set.account.empty() ? HOME() / L"skin/want.json" : accFile(set.account, L".want.json"); }
+inline Want loadWant() { J j = J::tryParse(slurp(wantFile())); Want w{j.at("id").s, j.at("file").s, j.at("name").s, j.at("slim").b}; if (!has(skinDir() / W(w.file)) || w.file.empty()) w = {}; return w; }
+inline void saveWant(const Want& w) { std::error_code e; if (!w) { fs::remove(wantFile(), e); return; } J j = J::obj(); j["id"] = w.id; j["file"] = w.file; j["name"] = w.name; j["slim"] = w.slim; spit(wantFile(), j.dump()); }
 inline void leaveForGame(const Want& w, const fs::path& game) { fs::path d = game / L"openclient/skins"; std::error_code e; if (!w) { fs::remove(d / L"wear.json", e); return; } fs::remove(d / L"worn.json", e); spit(d / L"wear.png", slurp(skinDir() / W(w.file))); J j = J::obj(); j["id"] = w.id; j["name"] = w.name; j["slim"] = w.slim; spit(d / L"wear.json", j.dump()); }
 /** What the game said about it: "" = nothing yet, "ok" = done, anything else = why not. */
 inline string askGame(const Want& w, const vector<fs::path>& games) { string r; for (auto& g : games) { J j = J::tryParse(slurp(g / L"openclient/skins/worn.json")); if (w && j.at("id").s == w.id) { if (j.at("result").s == "ok") return "ok"; r = j.at("result").s; } } return r; }

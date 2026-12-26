@@ -15,6 +15,7 @@ One small program, nothing to install. It opens in about 0.06 seconds (measured 
 - Lets you add your own mods, turn them on and off, and warns you if a mod is for the wrong version.
 - **Changes your skin for everyone:** type any player's name or pick a picture from your PC, look at it in 3D, and press Play. Your old skin stays in the list.
 - **Hides while you play and comes back when you close Minecraft.** While it's hidden it uses nothing from your graphics card. You can turn this off in Settings.
+- **Account switcher:** pick who you play as at the top right (MultiMC and Prism). It only uses names: signing in stays inside MultiMC or Prism, and this launcher never opens their account files.
 - Shows your own Minecraft skin in 3D. Drag it to spin it. It wears the cape you picked in OpenClient, or your Minecraft cape.
 
 ## Your account
