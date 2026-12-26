@@ -39,7 +39,7 @@ import java.lang.reflect.Field;
 
 @Mod(modid = "openclient", name = "OpenClient", version = OpenClient.VERSION, acceptableRemoteVersions = "*")
 public class OpenClient {
-    public static final String VERSION = "3.1";
+    public static final String VERSION = "3.1.1";
     /** Your Discord invite link. Leave it empty and every Discord button stays hidden. */
     public static final String DISCORD = "https://discord.gg/uQzRFDnJmD";
     public static long sessionStart = System.currentTimeMillis();
@@ -168,6 +168,7 @@ public class OpenClient {
         MinecraftForge.EVENT_BUS.register(spawnFx);
         FMLCommonHandler.instance().bus().register(spawnFx);
         MinecraftForge.EVENT_BUS.register(new PauseHooks());
+        MinecraftForge.EVENT_BUS.register(new FolderButtons());
         MinecraftForge.EVENT_BUS.register(new Render3D());
         MinecraftForge.EVENT_BUS.register(new PostFx());
         MinecraftForge.EVENT_BUS.register(new CelestialWeather());

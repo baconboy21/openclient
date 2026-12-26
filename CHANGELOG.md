@@ -1,5 +1,9 @@
 # Changelog
 
+## New in 3.1.1
+
+- **Fixed:** *Open resource pack folder* (and OptiFine's *Shaders Folder*) works again when the game's folder has a space in its name, like the ones the OpenClient Launcher makes.
+
 ## New in 3.1
 
 - **Real Skin Changer:** type any Minecraft name or pick a skin from your PC, see it in 3D (drag to spin), and wear it for everyone. It changes your real Minecraft skin, so it stays after you close the game and everybody sees it.

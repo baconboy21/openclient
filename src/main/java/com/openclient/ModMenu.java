@@ -2200,6 +2200,8 @@ public class ModMenu extends GuiScreen {
     // ---------------------------------------------------------------- Changelog + Credits
     private static final String[][] CHANGELOG = {
             {"h", "OpenClient " + OpenClient.VERSION},
+            {"h", "New in 3.1.1"},
+            {"b", "Fixed: Open resource pack folder (and OptiFine's Shaders Folder) works again when the game's folder has a space in its name, like the ones the OpenClient Launcher makes."},
             {"h", "New in 3.1"},
             {"b", "Real Skin Changer: type any Minecraft name or pick a skin from your PC, see it in 3D (drag to spin), and wear it for everyone. It changes your real Minecraft skin, so it stays after you close the game and everybody sees it."},
             {"b", "You can also pick your skin in the OpenClient Launcher. It changes when you press Play."},

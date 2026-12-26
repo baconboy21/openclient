@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.openclient"
-version = "3.1"
+version = "3.1.1"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_1_8

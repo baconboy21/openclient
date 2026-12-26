@@ -20,7 +20,7 @@ Join the OpenClient Discord for help, updates and to share your setups: **[disco
 ## Install by hand
 
 1. Install Minecraft Forge for 1.8.9.
-2. Download `openclient-3.1.jar` from the [Releases](https://github.com/baconboy21/openclient/releases) page.
+2. Download `openclient-3.1.1.jar` from the [Releases](https://github.com/baconboy21/openclient/releases) page.
 3. Put it in your `.minecraft/mods` folder and start the game with the Forge 1.8.9 profile.
 4. Open the menu with **Right Shift** (or type `/oc`).
 
@@ -31,7 +31,7 @@ Too little memory can make the game stutter, mostly in busy lobbies.
 
 ### Updating from an older version?
 
-Take the old OpenClient file (`openclient-2.0.jar` or `openclient-3.0.jar`) out of your `mods` folder and put the new one in. Two at once can crash the game. Your settings stay.
+Take the old OpenClient file (like `openclient-3.0.jar` or `openclient-3.1.jar`) out of your `mods` folder and put the new one in. Two at once can crash the game. Your settings stay.
 
 ### Want more FPS? Add OptiFine (optional)
 
@@ -77,7 +77,7 @@ Cape pictures come inside OpenClient, so nothing is downloaded for them.
 
 ## Build it
 
-On Windows, double-click **`build.bat`**. The first build downloads Java 17 and Gradle and takes 10 to 20 minutes. You get `openclient-3.1.jar` in this folder: put it in your instance's
+On Windows, double-click **`build.bat`**. The first build downloads Java 17 and Gradle and takes 10 to 20 minutes. You get `openclient-3.1.1.jar` in this folder: put it in your instance's
 `mods` folder.
 
 Open the menu in game with **Right Shift** or `/openclient` (`/oc`).
