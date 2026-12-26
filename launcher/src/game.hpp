@@ -216,7 +216,9 @@ inline void leaveForGame(const Want& w, const fs::path& game) { fs::path d = gam
 inline string askGame(const Want& w, const vector<fs::path>& games) { string r; for (auto& g : games) { J j = J::tryParse(slurp(g / L"openclient/skins/worn.json")); if (w && j.at("id").s == w.id) { if (j.at("result").s == "ok") return "ok"; r = j.at("result").s; } } return r; }
 inline double number(const string& v) { return atof(v.c_str()); }
 /** A newer OpenClient that somebody put in by hand is left alone. */
-inline bool newerInside(const fs::path& mods, const string& than) { string v, mc; for (auto& f : ls(mods)) for (int i = 0; i < 3; i++) if (parseName(name(f), i, v, mc) && number(v) > number(than)) return true; return false; }
+inline vector<int> parts(const string& v) { vector<int> r; for (size_t i = 0; i < v.size();) { r.push_back(atoi(v.c_str() + i)); i = v.find('.', i); if (i == string::npos) break; i++; } return r; }
+/** 3.1.1 is newer than 3.1, and 3.10 is newer than 3.9. */
+inline bool newerInside(const fs::path& mods, const string& than) { string v, mc; for (auto& f : ls(mods)) for (int i = 0; i < 3; i++) if (parseName(name(f), i, v, mc) && parts(v) > parts(than)) return true; return false; }
 struct CapeFile { string bytes; enum { NONE, NORMAL, STRIP, SHEET } kind = NONE; };
 /** The cape picked in OpenClient: first the version you're looking at, then the one played last. Otherwise the normal Minecraft cape. */
 inline CapeFile findCape(const vector<Target>& ts, const fs::path& game) {
