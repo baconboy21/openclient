@@ -4,6 +4,20 @@ The version of OpenClient for the newest Minecraft (Fabric 26.4.1): a free, open
 
 It has everything from the 1.21.11 version, made to work with Minecraft's new Vulkan graphics, plus a **Skyblock tab**.
 
+## New in 3.4
+
+- **7 small wings:** one on each side and close to your back, so they don't cover your screen in F5.
+- **Fixed:** a crash if you left a game with the emote wheel still open.
+
+## New in 3.3
+
+- **Realms button:** in the top right corner of the Multiplayer screen.
+- **Rejoin button:** if you get kicked or lose the connection, click it to go back in. Works for servers and Realms. It never joins by itself.
+- **Death Spot:** after you die, it shows how far away your stuff is, with an arrow that points the way. Works on Realms, in your own worlds and in LAN worlds.
+- **Copy My Coords:** press **J** to copy where you are, then paste it to a friend.
+
+Death Spot and Copy My Coords start turned off. Turn them on in the menu (**Right Shift**).
+
 ## Skyblock tab
 
 These only turn on while you are in Hypixel Skyblock:
@@ -18,7 +32,7 @@ They only read what the server already shows you. They never click, aim or play 
 ## Everything else
 
 - **Real Skin Changer:** wear any player's skin or one from your PC. It changes your real Minecraft skin, so everyone sees it and it stays.
-- **Cosmetics (only you see them):** a Dressing Room with 8 matching sets, 11 wings, 17 hats, 7 masks, 15 pets, 7 auras, 6 trails, 6 custom swords with skins, capes (moving ones too), 15 emotes and custom 3D models.
+- **Cosmetics (only you see them):** a Dressing Room with 8 matching sets, 18 wings (11 big, 7 small), 17 hats, 7 masks, 15 pets, 7 auras, 6 trails, 6 custom swords with skins, capes (moving ones too), 15 emotes and custom 3D models.
 - **Effects:** 17 kill effects, 6 spawn effects, hit, bed break and win effects, kill streaks, and trails for your blocks, arrows and pearls.
 - **Looks:** Light, Dark or Polyglass menu, Glass Everywhere, painted skies, four pause menus, loading screens, HUD Themes and the TikTok Recorder.
 - **DonutSMP tab** and **quality of life** mods: the same ones as in the 1.21.11 version.
@@ -26,7 +40,7 @@ They only read what the server already shows you. They never click, aim or play 
 ## Install
 
 1. Install Fabric Loader for Minecraft 26.4.1 (fabricmc.net). It needs Java 25.
-2. Put **Fabric API** and **openclient-3.1-26.4.1.jar** in your `mods` folder.
+2. Put **Fabric API** and **openclient-3.4-26.4.1.jar** in your `mods` folder.
 3. Start the game and press **Right Shift** (or type `/oc`).
 
 Profiles from the other versions work here too: same files, same codes.
@@ -45,7 +59,7 @@ Item Prices downloads Hypixel's public price list from `api.hypixel.net`, only w
 
 ## Build it yourself
 
-Double-click `build.bat`. It downloads Java 25 and Gradle the first time, then makes `openclient-3.1-26.4.1.jar`.
+Double-click `build.bat`. It downloads Java 25 and Gradle the first time, then makes `openclient-3.4-26.4.1.jar`.
 
 ## Discord
 

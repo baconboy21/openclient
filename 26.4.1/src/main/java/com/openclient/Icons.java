@@ -41,7 +41,7 @@ public final class Icons {
                 {"christmas", "sparkle"}, {"colorblind", "eye"}, {"reducemotion", "pause"}, {"mousetrail", "mouse"}, {"g_chat", "chat"}, {"g_sounds", "music"}, {"g_fps", "bolt"}, {"tabping", "bars"}, {"speed", "runner"}, {"compass", "move"}, {"g_shots", "grid"}, {"g_f5", "eye"}, {"g_hand", "sword"}, {"g_hypixel", "tag"},
                 {"g_sky", "cloud"}, {"g_hits", "heart"}, {"g_popups", "eye"}, {"g_sprint", "runner"}, {"g_name", "tag"}, {"g_discord", "user"},
                 {"g_access", "bulb"}, {"updatecheck", "bolt"}, {"hitparticles", "sparkle"}, {"respawnbeep", "music"}, {"bedsounds", "music"}, {"crashreports", "doc"}, {"duelsstats", "sword"},
-                {"skywarsoverlay", "bars"}, {"bridgegoals", "tag"}, {"waypoints", "move"}, {"itempos", "move"}, {"gallery", "grid"}, {"noachieve", "eye"}, {"textui", "list"}, {"elytra", "cape"}, {"enchants", "flask"},
+                {"skywarsoverlay", "bars"}, {"bridgegoals", "tag"}, {"waypoints", "move"}, {"deathspot", "compass"}, {"copycoords", "compass"}, {"itempos", "move"}, {"gallery", "grid"}, {"noachieve", "eye"}, {"textui", "list"}, {"elytra", "cape"}, {"enchants", "flask"},
                 {"killfx", "sparkle"}, {"killstreak", "fire"}, {"spawnfx", "bolt"}, {"blockglow", "cube"}, {"shottrails", "arrows"}, {"hudthemes", "palette"}, {"hitfx", "bolt"}, {"glasshud", "layers"}, {"outfits", "shirt"}, {"setup", "sparkle"}, {"polyglass", "layers"}, {"bedfx", "fire"}, {"winfx", "heart"}, {"bedsounds", "music"}};
 
         for (String[] p : m) BY_MODULE.put(p[0], BY_NAME.get(p[1]));

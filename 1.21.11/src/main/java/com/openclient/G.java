@@ -302,6 +302,11 @@ public final class G {
         mc().setScreen(new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(back));
     }
 
+    /** Minecraft's own Realms list. It uses your Minecraft login, and tells you when a Realm needs another version. */
+    public static void openRealms(net.minecraft.client.gui.screens.Screen back) {
+        mc().setScreen(new com.mojang.realmsclient.RealmsMainScreen(back));
+    }
+
     /** Joins a server straight away (the title screen's Server Button). */
     public static void joinServer(net.minecraft.client.gui.screens.Screen back, String name, String ip) {
         net.minecraft.client.multiplayer.ServerData sd = new net.minecraft.client.multiplayer.ServerData(name, ip, net.minecraft.client.multiplayer.ServerData.Type.OTHER);

@@ -9,27 +9,30 @@ using Say = std::function<void(const string&, double)>;
 
 struct Ver { const char *id, *mc, *look, *what; bool forge; int java; };
 static const Ver VERS[3] = {{"1.8.9", "1.8.9", "sakura", "Bedwars and PvP", true, 8}, {"1.21.11", "1.21.11", "neon", "Newer servers", false, 21}, {"26.4", "26.4.1", "sky", "Hypixel Skyblock", false, 25}};
-static const char *FORGE = "11.15.1.2318", *LOADER = "0.20.1", *REPO = "baconboy21/openclient", *APP = "1.0.0";
+static const char *FORGE = "11.15.1.2318", *LOADER = "0.20.1", *REPO = "baconboy21/openclient", *APP = "1.4.0";
 
-struct Set { int version = 0, memory = 3; bool close = true; string with, exe, name, account; vector<string> names, gone; } set;   // account: who to play as (empty = whoever MultiMC or Prism uses). gone: taken off the list, as "name:when"
+struct Set { int version = 0, memory = 3; bool close = true; string with, exe, name, account, mine; vector<string> names, gone; string okay[3]; } set;   // mine: the signed-in account you picked. account: who to play as (empty = whoever MultiMC or Prism uses). gone: taken off the list, as "name:when"
+/** Who to play as. Signed-in accounts and the ones inside MultiMC or Prism are kept apart. */
+inline bool ownNow = true; inline string& acct() { return ownNow ? set.mine : set.account; }
 inline bool hasName(const vector<string>& l, const string& n) { for (auto& x : l) if (low(x) == low(n)) return true; return false; }
 inline void dropName(vector<string>& l, const string& n) { l.erase(std::remove_if(l.begin(), l.end(), [&](const string& x) { return low(x) == low(n); }), l.end()); }
 inline bool goodName(const string& n) { return !n.empty() && n.size() <= 16 && n.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_") == string::npos; }
 inline int maxMem() { MEMORYSTATUSEX m{sizeof m}; GlobalMemoryStatusEx(&m); return std::max(2, std::min(16, (int)((m.ullTotalPhys + (1ull << 29)) >> 30) - 2)); }
 inline void loadSet() {
     J j = J::tryParse(slurp(HOME() / L"settings.json")); for (int i = 0; i < 3; i++) if (j.at("version").s == VERS[i].id) set.version = i;
-    set.memory = std::max(2, std::min(maxMem(), j.at("memory").num(3))); if (j.at("closeOnPlay").t == J::BOOL) set.close = j.at("closeOnPlay").b; set.with = j.at("playWith").s; set.exe = j.at("exe").s; set.name = j.at("name").s; set.account = j.at("account").s; if (!goodName(set.account)) set.account.clear(); for (auto& x : j.at("accounts").a) if (goodName(x.s)) set.names.push_back(x.s); for (auto& x : j.at("notAccounts").a) if (goodName(x.s.substr(0, x.s.find(':')))) set.gone.push_back(x.s);
+    set.memory = std::max(2, std::min(maxMem(), j.at("memory").num(3))); if (j.at("closeOnPlay").t == J::BOOL) set.close = j.at("closeOnPlay").b; set.with = j.at("playWith").s; set.exe = j.at("exe").s; set.name = j.at("name").s; set.account = j.at("account").s; if (!goodName(set.account)) set.account.clear(); for (int i = 0; i < 3; i++) set.okay[i] = j.at("updateTo").at(VERS[i].id).s; set.mine = j.at("signedInAs").s; if (!goodName(set.mine)) set.mine.clear(); for (auto& x : j.at("accounts").a) if (goodName(x.s)) set.names.push_back(x.s); for (auto& x : j.at("notAccounts").a) if (goodName(x.s.substr(0, x.s.find(':')))) set.gone.push_back(x.s);
 }
-inline void saveSet() { J j = J::obj(); j["version"] = VERS[set.version].id; j["memory"] = set.memory; j["closeOnPlay"] = set.close; j["playWith"] = set.with; j["exe"] = set.exe; j["name"] = set.name; j["account"] = set.account; J a = J::arr(), b = J::arr(); for (auto& x : set.names) a.a.push_back(x); for (auto& x : set.gone) b.a.push_back(x); j["accounts"] = a; j["notAccounts"] = b; try { spit(HOME() / L"settings.json", j.dump()); } catch (...) {} }
+inline void saveSet() { J j = J::obj(); j["version"] = VERS[set.version].id; j["memory"] = set.memory; j["closeOnPlay"] = set.close; j["playWith"] = set.with; j["exe"] = set.exe; j["name"] = set.name; j["account"] = set.account; j["signedInAs"] = set.mine; { J u = J::obj(); for (int i = 0; i < 3; i++) if (!set.okay[i].empty()) u[VERS[i].id] = set.okay[i]; j["updateTo"] = u; } J a = J::arr(), b = J::arr(); for (auto& x : set.names) a.a.push_back(x); for (auto& x : set.gone) b.a.push_back(x); j["accounts"] = a; j["notAccounts"] = b; try { spit(HOME() / L"settings.json", j.dump()); } catch (...) {} }
 
 // ------------------------------------------------------------------ what we can play with
-struct Target { enum { MULTIMC, PRISM, OFFICIAL } kind; string label, key; fs::path exe, inst; bool direct() const { return kind != OFFICIAL; } };
+struct Target { enum { MULTIMC, PRISM, OFFICIAL, OWN } kind; string label, key; fs::path exe, inst; bool direct() const { return kind != OFFICIAL; } bool own() const { return kind == OWN; } };
 static const wchar_t *STORE = L"Microsoft.4297127D64EC6_8wekyb3d8bbwe";
 inline std::map<string, string> ini(const fs::path& f) { std::map<string, string> r; string t = slurp(f) + "\n"; for (size_t i = 0, e; (e = t.find('\n', i)) != string::npos; i = e + 1) { string l = t.substr(i, e - i); if (!l.empty() && l.back() == '\r') l.pop_back(); size_t c = l.find('='); if (c != string::npos) r[l.substr(0, c)] = l.substr(c + 1); } return r; }
 inline Target asTarget(const fs::path& exe) {
     bool prism = low(name(exe)).find("prism") != string::npos; fs::path dir = exe.parent_path(), data = prism && !has(dir / L"portable.txt") ? env(L"APPDATA") / L"PrismLauncher" : dir; auto c = ini(data / (prism ? L"prismlauncher.cfg" : L"multimc.cfg"));
     fs::path in = W(c.count("InstanceDir") ? c["InstanceDir"] : "instances"); if (in.is_relative()) in = data / in; return {prism ? Target::PRISM : Target::MULTIMC, prism ? "Prism Launcher" : "MultiMC", U(exe.wstring()), exe, in};
 }
+inline Target ownTarget() { return {Target::OWN, "OpenClient", "own", {}, {}}; }
 inline vector<Target> findTargets(bool deep) {
     vector<fs::path> hit; if (!set.exe.empty()) hit.push_back(W(set.exe)); if (!set.with.empty()) hit.push_back(W(set.with));
     for (auto& p : running({"multimc.exe", "prismlauncher.exe"})) hit.push_back(p);
@@ -38,16 +41,18 @@ inline vector<Target> findTargets(bool deep) {
         std::function<void(const fs::path&, int)> walk = [&](const fs::path& d, int n) { std::error_code e; for (fs::directory_iterator i(d, fs::directory_options::skip_permission_denied, e), z; !e && i != z; i.increment(e)) { std::error_code x; string m = low(name(i->path())); if (i->is_directory(x)) { if (n && m[0] != '.' && m != "node_modules" && m != "windows" && m != "appdata") walk(i->path(), n - 1); } else if (m == "multimc.exe" || m == "prismlauncher.exe") hit.push_back(i->path()); } };
         for (auto d : {L"Desktop", L"Downloads", L"Documents"}) walk(env(L"USERPROFILE") / d, 2); walk(env(L"ProgramFiles"), 1); walk(env(L"ProgramFiles(x86)"), 1); walk(L"C:\\", 1);
     }
-    vector<Target> r; for (auto& p : hit) { string m = low(name(p)); if ((m != "multimc.exe" && m != "prismlauncher.exe") || !has(p)) continue; fs::path q = p; q.make_preferred(); Target t = asTarget(q); if (std::none_of(r.begin(), r.end(), [&](const Target& o) { return low(o.key) == low(t.key); })) r.push_back(t); }
+    vector<Target> r{ownTarget()}; for (auto& p : hit) { string m = low(name(p)); if ((m != "multimc.exe" && m != "prismlauncher.exe") || !has(p)) continue; fs::path q = p; q.make_preferred(); Target t = asTarget(q); if (std::none_of(r.begin(), r.end(), [&](const Target& o) { return low(o.key) == low(t.key); })) r.push_back(t); }
     for (auto e : {L"ProgramFiles(x86)", L"ProgramFiles"}) { fs::path p = env(e) / L"Minecraft Launcher/MinecraftLauncher.exe"; if (has(p)) { r.push_back({Target::OFFICIAL, "Minecraft Launcher", "official", p, {}}); return r; } }
     UINT32 n = 0, len = 0; if (GetPackagesByPackageFamily(STORE, &n, 0, &len, 0) == ERROR_INSUFFICIENT_BUFFER && n) r.push_back({Target::OFFICIAL, "Minecraft Launcher", "official", {}, {}});
     return r;
 }
 inline wstring folder(int v) { return W(string("OpenClient ") + VERS[v].id); }
-inline fs::path gameDir(const Target* t, int v) { if (!t || !t->direct()) return HOME() / L"games" / W(VERS[v].id); fs::path d = t->inst / folder(v); return isDir(d / L"minecraft") ? d / L"minecraft" : d / L".minecraft"; }
+inline fs::path gameDir(const Target* t, int v) { if (!t || !t->direct() || t->own()) return HOME() / L"games" / W(VERS[v].id); fs::path d = t->inst / folder(v); return isDir(d / L"minecraft") ? d / L"minecraft" : d / L".minecraft"; }
 
 /** Running games that were started by this launcher (MultiMC, Prism or the Minecraft Launcher). */
+inline vector<DWORD> ownRunning();
 inline vector<DWORD> gamesOf(const Target& t) {
+    if (t.own()) return ownRunning();
     std::map<DWORD, string> all; vector<std::pair<DWORD, DWORD>> java; HANDLE h = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0); PROCESSENTRY32W e{sizeof e}; if (Process32FirstW(h, &e)) do { string n = low(U(e.szExeFile)); all[e.th32ProcessID] = n; if (n == "javaw.exe" || n == "java.exe") java.push_back({e.th32ProcessID, e.th32ParentProcessID}); } while (Process32NextW(h, &e)); CloseHandle(h);
     vector<DWORD> r; for (auto& j : java) { string p = all.count(j.second) ? all[j.second] : ""; if (t.direct() ? p == low(name(t.exe)) : p == "minecraftlauncher.exe" || p == "minecraft.exe") r.push_back(j.first); } return r;
 }
@@ -76,7 +81,12 @@ inline Asset fabricApi(const string& mc) {
     for (size_t i = 0; (i = x.find("<version>", i)) != string::npos;) { i += 9; string v = x.substr(i, x.find('<', i) - i); if (ends(v, "+" + mc)) { auto n = nums(v); if (best.empty() || n > top) best = v, top = n; } }
     if (best.empty()) throw Oops("Couldn't find Fabric API for " + mc + "."); Asset a; a.name = "fabric-api-" + best + ".jar"; a.url = M + best + "/" + a.name; a.version = best; a.mc = mc; a.sum.sha1 = fetch(a.url + ".sha1").substr(0, 40); return a;
 }
-inline J release() { return J::parse(fetch(string("https://api.github.com/repos/") + REPO + "/releases/latest")); }
+inline J release() {
+#ifdef OC_DEV
+    if (string f = slurp(HOME() / L"fakerel.json"); !f.empty()) return J::parse(f);
+#endif
+    return J::parse(fetch(string("https://api.github.com/repos/") + REPO + "/releases/latest"));
+}
 inline Need newest(const J& rel, int v) {
     Need n, old; if (!pick(rel, v, n.mod)) throw Oops(string("The newest OpenClient release has no file for ") + VERS[v].id + "."); if (!VERS[v].forge) n.api = fabricApi(n.mod.mc);
     static std::mutex m; std::lock_guard<std::mutex> g(m); J j = J::tryParse(slurp(HOME() / L"needs.json")), e = J::obj(); e["mod"] = toJ(n.mod); e["api"] = toJ(n.api); j[VERS[v].id] = e; spit(HOME() / L"needs.json", j.dump()); return n;
@@ -91,6 +101,11 @@ inline void place(const Need& n, const fs::path& mods, bool forge) {
     std::error_code e; fs::create_directories(mods, e); auto one = [&](const Asset& a) { fs::path to = mods / W(a.name); if (good(to, a.sum)) return; if (!CopyFileW(cacheOf(a).c_str(), to.c_str(), FALSE)) throw Oops("Couldn't put " + a.name + " in the mods folder. Is the game still open?"); hashOf(to, a.sum.sha256.empty()); fs::remove(cacheOf(a), e); };
     one(n.mod); if (!forge) one(n.api);
     for (auto& f : ls(mods)) { string m = name(f); if ((isOurs(m) && m != n.mod.name) || (!forge && isApi(m) && m != n.api.name)) fs::remove(f, e); }
+}
+/** OpenClient was put in by hand: Fabric API still has to be there, or the game doesn't start. */
+inline void needApi(const Need& n, const fs::path& mods, const Say& say) {
+    if (n.api.name.empty()) return; for (auto& f : ls(mods)) if (isApi(name(f))) return; double last = -1; std::error_code e; fs::create_directories(mods, e);
+    try { download(n.api.url, mods / W(n.api.name), n.api.sum, [&](uint64_t d, uint64_t all) { double p = all ? (double)d / all : 0; if (p - last > .004) say("Downloading Fabric API", last = p); }); } catch (const NetFail& x) { throw Oops(string("Couldn't download Fabric API: ") + x.what() + "."); }
 }
 
 // ------------------------------------------------------------------ the player's own mods
@@ -144,7 +159,7 @@ struct Made { bool fresh = false, changed = false; };
 inline Made makeInstance(const Target& t, int v, const string& mc) {
     fs::path real = t.inst / folder(v), d = real; bool fresh = !has(real / L"instance.cfg"); std::error_code e;
     if (fresh) { d = t.inst.parent_path() / L"openclient-new"; fs::remove_all(d, e); fs::create_directories(d / L".minecraft/mods", e); }
-    string now; for (auto& c : J::tryParse(slurp(d / L"mmc-pack.json")).at("components").a) if (c.at("uid").s == "net.minecraft") now = c.at("version").s; if (now != mc) spit(d / L"mmc-pack.json", pack(v, mc).dump());
+    string now; J pk = J::tryParse(slurp(d / L"mmc-pack.json")); for (auto& c : pk.at("components").a) if (c.at("uid").s == "net.minecraft") now = c.at("version").s; if (now != mc) spit(d / L"mmc-pack.json", pack(v, mc).dump());
     string was = fresh ? "" : slurp(d / L"instance.cfg"), s = was, java = U(javaPath(VERS[v].java).wstring()); std::replace(java.begin(), java.end(), '\\', '/');
     if (fresh) s = string(t.kind == Target::PRISM ? "[General]\nConfigVersion=1.2\n" : "") + "name=" + U(folder(v)) + "\niconKey=default\nnotes=Made by OpenClient Launcher\n";
     setLine(s, "InstanceType", "OneSix"); setLine(s, "OverrideMemory", "true"); setLine(s, "MaxMemAlloc", std::to_string(set.memory * 1024)); setLine(s, "MinMemAlloc", "512"); setLine(s, "OverrideJavaLocation", "true"); setLine(s, "JavaPath", java); setLine(s, "OverrideJavaArgs", "true"); setLine(s, "JvmArgs", javaArgs(v, set.memory));
@@ -220,7 +235,7 @@ inline Skin addSkin(vector<Skin>& l, const string& png, const string& n, bool sl
  */
 struct Want { string id, file, name; bool slim = false; explicit operator bool() const { return !id.empty(); } };
 /** Every account has its own waiting skin, so it never lands on the wrong one. */
-inline fs::path wantFile() { return set.account.empty() ? HOME() / L"skin/want.json" : accFile(set.account, L".want.json"); }
+inline fs::path wantFile() { return acct().empty() ? HOME() / L"skin/want.json" : accFile(acct(), L".want.json"); }
 inline Want loadWant() { J j = J::tryParse(slurp(wantFile())); Want w{j.at("id").s, j.at("file").s, j.at("name").s, j.at("slim").b}; if (!has(skinDir() / W(w.file)) || w.file.empty()) w = {}; return w; }
 inline void saveWant(const Want& w) { std::error_code e; if (!w) { fs::remove(wantFile(), e); return; } J j = J::obj(); j["id"] = w.id; j["file"] = w.file; j["name"] = w.name; j["slim"] = w.slim; spit(wantFile(), j.dump()); }
 inline void leaveForGame(const Want& w, const fs::path& game) { fs::path d = game / L"openclient/skins"; std::error_code e; if (!w) { fs::remove(d / L"wear.json", e); return; } fs::remove(d / L"worn.json", e); spit(d / L"wear.png", slurp(skinDir() / W(w.file))); J j = J::obj(); j["id"] = w.id; j["name"] = w.name; j["slim"] = w.slim; spit(d / L"wear.json", j.dump()); }
@@ -231,11 +246,18 @@ inline double number(const string& v) { return atof(v.c_str()); }
 inline vector<int> parts(const string& v) { vector<int> r; for (size_t i = 0; i < v.size();) { r.push_back(atoi(v.c_str() + i)); i = v.find('.', i); if (i == string::npos) break; i++; } return r; }
 /** 3.1.1 is newer than 3.1, and 3.10 is newer than 3.9. */
 inline bool newerInside(const fs::path& mods, const string& than) { string v, mc; for (auto& f : ls(mods)) for (int i = 0; i < 3; i++) if (parseName(name(f), i, v, mc) && parts(v) > parts(than)) return true; return false; }
+/** The OpenClient that's in a mods folder now, or nothing. */
+inline string ourVersion(const fs::path& mods, int v) { string best, x, mc; for (auto& f : ls(mods)) if (parseName(name(f), v, x, mc) && (best.empty() || parts(x) > parts(best))) best = x; return best; }
+/** You decide about updates: a newer one only goes in after Auto update was pressed for it. The very first one goes in by itself. */
+inline bool askFirst(const string& in, const string& newest, const string& okay) { return !in.empty() && parts(in) < parts(newest) && (okay.empty() || parts(okay) < parts(newest)); }
 struct CapeFile { string bytes; enum { NONE, NORMAL, STRIP, SHEET } kind = NONE; };
+/** "No cape" was picked in the launcher, and this game has none. */
+inline bool noCape(const fs::path& game) { J j = J::tryParse(slurp(HOME() / L"capes/wearing.json")); if (!j || !j.at("key").s.empty()) return false; for (auto f : {L"cape_own.txt", L"cape_anim.gif", L"cape_anim.png", L"cape.png"}) if (has(game / L"openclient" / f)) return false; return true; }
 /** The cape picked in OpenClient: first the version you're looking at, then the one played last. Otherwise the normal Minecraft cape. */
 inline CapeFile findCape(const vector<Target>& ts, const fs::path& game) {
     vector<fs::path> g; for (auto& t : ts) for (auto& i : ls(t.inst)) for (auto d : {L".minecraft", L"minecraft"}) if (isDir(i / d / L"openclient")) g.push_back(i / d); if (isDir(env(L"APPDATA") / L".minecraft/openclient")) g.push_back(env(L"APPDATA") / L".minecraft"); for (int v = 0; v < 3; v++) g.push_back(HOME() / L"games" / W(VERS[v].id));
     std::sort(g.begin(), g.end(), [](const fs::path& a, const fs::path& b) { return timeOf(a / L"logs/latest.log") > timeOf(b / L"logs/latest.log"); }); g.insert(g.begin(), game);
+    if (noCape(game)) g.clear();   // you took it off here: only your normal Minecraft cape is left
     for (auto& d : g) {
         fs::path o = d / L"openclient"; if (slurp(d / L"config/openclient.properties").find("cape.on=false") != string::npos) continue; string own = slurp(o / L"cape_own.txt", 200); while (!own.empty() && (unsigned char)own.back() <= 32) own.pop_back();
         if (!own.empty()) { string n = "assets/openclient/capes/" + own.substr(0, own.find('.')) + ".jpg"; for (auto& f : ls(d / L"mods")) if (isOurs(name(f))) try { string b = Zip(f).read(n); if (!b.empty()) return {b, CapeFile::SHEET}; } catch (...) {} }

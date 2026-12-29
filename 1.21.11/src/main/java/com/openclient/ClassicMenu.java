@@ -60,7 +60,8 @@ public class ClassicMenu extends OpenMainMenu {
         int y = topY();
         int half = (w - gap) / 2;
         buttonList.add(new OldButton(0, x, y, w, h, "Singleplayer", false, "btn_single"));
-        buttonList.add(new OldButton(1, x, y + (h + gap), w, h, "Multiplayer", false, "btn_multi"));
+        buttonList.add(new OldButton(1, x, y + (h + gap), half, h, "Multiplayer", false, "btn_multi"));
+        buttonList.add(new OldButton(5, x + half + gap, y + (h + gap), half, h, "Realms", false, "btn_multi"));
         if (srvShown()) {
             buttonList.add(new OldButton(2, x, y + 2 * (h + gap), half, h, srvName(), false, "btn_hyp"));
             buttonList.add(new OldButton(3, x + half + gap, y + 2 * (h + gap), half, h, "Mods", true, "btn_mods"));

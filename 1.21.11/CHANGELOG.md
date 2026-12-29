@@ -1,5 +1,31 @@
 # Changelog
 
+## New in 3.4
+
+- **Small wings (new):** 7 of them, one wing on each side and close to your back, so they do not cover your screen in F5: Small Angel, Small Raven, Little Dragon, Small Crystal, Small Cyber, Small Sakura and White Bat. The big ones are still there.
+
+- **Fixed:** a crash if you left a game with the emote wheel still open.
+
+## New in 3.3
+
+- **Realms:** a Realms button in the top right corner of the Multiplayer screen too. Going back takes you to Multiplayer again.
+
+- **Rejoin:** when you get kicked or lose the connection, one click puts you back in. Works for servers and Realms.
+
+- **Death Spot (new):** shows how far away your stuff is after you die, with an arrow that points the way. For Realms and your own worlds.
+
+- **Copy My Coords (new):** one key copies where you are, ready to paste to a friend.
+
+- **Waypoints:** your death point no longer shows up in a different world.
+
+## New in 3.2
+
+- **Capes in the launcher:** pick a cape in the OpenClient Launcher, your own pictures too. The capes your Minecraft account owns are there as well, and everyone sees those. They change when you press Play.
+
+- **Realms:** a Realms button next to Multiplayer on the title screen.
+
+- **Real pictures of the styles:** the first-time setup and the Themes page show what Classic, Dark and Polyglass really look like.
+
 ## New in 3.1
 
 - **Real Skin Changer:** type any Minecraft name or pick a skin from your PC, see it in 3D (drag to spin), and wear it for everyone. It changes your real Minecraft skin, so it stays after you close the game and everybody sees it.

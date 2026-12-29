@@ -104,6 +104,14 @@ public final class SkyPic {
         if (t >= 0) part(t, x, y, w, h, 0, 0, 1, 1, 1f, false); else Ui.round(x, y, w, h, 2, 0xFF1D3FAE);
     }
 
+    private static final Slot[] STYLES = {new Slot(), new Slot(), new Slot()};
+
+    /** A real picture of the mod menu in a style (0 = light, 1 = dark, 2 = Polyglass) for the pages where you pick one. */
+    static void stylePicture(int i, float x, float y, float w, float h) {
+        int t = STYLES[i].get("theme" + i);
+        if (t >= 0) part(t, x, y, w, h, 0, 0, Math.min(1.0, w / h * 0.605), 1, 1f, false); else Ui.round(x, y, w, h, 2, i == 0 ? 0xFFDDE6FA : i == 1 ? 0xFF161D33 : 0xFFB5679F);
+    }
+
     /** A picture of an animated background, for PCs that cannot draw it small (OptiFine's Fast Render for example). */
     static boolean still(int theme, float[] d) {
         if (theme == 2) return false;

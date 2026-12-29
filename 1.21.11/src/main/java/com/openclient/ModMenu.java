@@ -44,7 +44,7 @@ public class ModMenu extends GuiScreen {
     static {
         String[][] g = {
                 {"2", "statsoverlay", "hypixelutils", "bedwarsextras", "traphud", "resourcehud", "nametags", "heightlimit", "heightleft", "scoreboard", "cooldowns", "autogg", "killsound", "bedsounds", "autowho", "sessionstats", "questreminder", "chatmacros", "duelsstats", "skywarsoverlay", "bridgegoals", "g_hypixel", "respawnbeep"},
-                {"-1", "g_fps", "perfboost", "fpsboost", "menufps", "memsaver", "unfocusedfps", "rawinput", "serverbtn", "benchmark", "borderless", "colorblind", "reducemotion", "g_access", "crashreports"},
+                {"-1", "g_fps", "perfboost", "fpsboost", "menufps", "memsaver", "unfocusedfps", "rawinput", "serverbtn", "benchmark", "borderless", "colorblind", "reducemotion", "g_access", "updatecheck", "crashreports"},
                 {"3", "fullbright", "timechanger", "fog", "crosshair", "outline", "menusky", "loadscreen", "gamesky", "motionblur", "colorsat",
                         "itemphysics", "oldanim", "celestialweather", "hidearmor", "hitcolor", "hitboxes", "hurtcam", "hotbarnums", "lowfire", "itempos", "pvplooks", "f5crosshair", "killfx", "hitfx", "bedfx", "winfx", "christmas", "g_hand", "g_sky", "g_hits", "hitparticles"},
                 {"4", "textui", "hudborders", "hudthemes", "glasshud"},
@@ -1835,24 +1835,8 @@ public class ModMenu extends GuiScreen {
                 Ui.round(c[0] - 1.5f, c[1] - 1.5f, c[2] + 3, c[3] + 3, 10, act ? Ui.ACCENT : (hv ? Theme.alpha(Ui.ACCENT, 0x60) : Theme.LINE));
                 Ui.round(c[0], c[1], c[2], c[3], 9, Theme.CARD);
             }
-            // a tiny drawing of the menu in that look
-            int bg = i == 0 ? 0xFFEEF2FB : 0xFF121621, side = i == 0 ? 0xFFFFFFFF : 0xFF0D1018, card = i == 0 ? 0xFFFFFFFF : 0xFF1F2536,
-                    band = i == 0 ? 0xFFCBD4E6 : 0xFF323A52;
             float px = c[0] + 8, py = c[1] + 8, pw = 74, ph = c[3] - 16;
-            if (i == 2) {                                             // Polyglass: soft colors behind see-through panels
-                Ui.round(px, py, pw, ph, 5, 0xFF6A8CFF);
-                Ui.round(px + 30, py, pw - 30, ph, 5, 0xFFB07CF0);
-                Ui.round(px + 14, py + ph / 2f, 46, ph / 2f, 5, 0x90FF9AC8);
-                bg = 0x30FFFFFF; side = 0x50FFFFFF; card = 0x60FFFFFF; band = 0x80FFFFFF;
-            }
-            Ui.round(px, py, pw, ph, 5, bg);
-            Ui.round(px, py, 20, ph, 5, side);
-            Ui.round(px + 3, py + 8, 14, 4, 2, Ui.ACCENT);
-            for (int r = 0; r < 2; r++) for (int q = 0; q < 3; q++) {
-                float kx = px + 24 + q * 16, ky = py + 6 + r * 26;
-                Ui.round(kx, ky, 14, 22, 3, card);
-                Ui.round(kx, ky + 15, 14, 7, 2, (r + q) % 2 == 0 ? Ui.ACCENT : band);
-            }
+            SkyPic.stylePicture(i, px, py, pw, ph);
             f10.draw(i == 0 ? "Light" : i == 1 ? "Dark" : "Glass", px + pw + 12, c[1] + 14, Theme.TITLE, false);
             f6.draw(i == 0 ? "White and blue" : i == 1 ? "Navy and blue" : "Polyglass", px + pw + 12, c[1] + 34, Theme.MUTED, false);
             if (act) {
@@ -2188,10 +2172,24 @@ public class ModMenu extends GuiScreen {
     // ---------------------------------------------------------------- Changelog + Credits
     private static final String[][] CHANGELOG = {
             {"h", "OpenClient " + OpenClient.VERSION + " for Minecraft 1.21.11"},
+            {"h", "New in 3.4"},
+            {"b", "Small wings (new): 7 of them, one wing on each side and close to your back, so they do not cover your screen in F5: Small Angel, Small Raven, Little Dragon, Small Crystal, Small Cyber, Small Sakura and White Bat. The big ones are still there."},
+            {"b", "Fixed: a crash if you left a game with the emote wheel still open."},
+            {"h", "New in 3.3"},
+            {"b", "Realms button in the top right corner of the Multiplayer screen too. Going back takes you to Multiplayer again."},
+            {"b", "Rejoin: when you get kicked or lose the connection, one click puts you back in. Works for servers and Realms."},
+            {"b", "Death Spot (new): shows how far away your stuff is after you die, with an arrow that points the way. For Realms and your own worlds."},
+            {"b", "Copy My Coords (new): one key copies where you are, ready to paste to a friend."},
+            {"b", "Waypoints: your death point no longer shows up in a different world."},
+            {"h", "New in 3.2"},
+            {"b", "Capes in the launcher: pick a cape in the OpenClient Launcher, your own pictures too. The capes your Minecraft account owns are there as well, and everyone sees those. They change when you press Play."},
+            {"b", "Realms: a Realms button next to Multiplayer on the title screen."},
+            {"b", "Real pictures of the styles: the first-time setup and the Themes page show what Classic, Dark and Polyglass really look like."},
             {"h", "New in 3.1"},
             {"b", "Real Skin Changer: type any Minecraft name or pick a skin from your PC, see it in 3D (drag to spin), and wear it for everyone. It changes your real Minecraft skin, so it stays after you close the game and everybody sees it."},
             {"b", "You can also pick your skin in the OpenClient Launcher. It changes when you press Play."},
             {"b", "Your old skin is saved in the list first, so you can always go back. Only me still changes it just on your screen."},
+            {"b", "Update Checker: a small note on the title screen when a new OpenClient is out, with a button to the download page. It sends nothing about you, installs nothing by itself, and you can turn it off."},
             {"h", "OpenClient 3.0 for Minecraft 1.21.11"},
             {"p", "The big visual update: custom swords, wings, hats, pets, auras, kill effects, spawn effects, skies, loading screens and a new menu look. Everything from the 1.8.9 version is here too, plus the DonutSMP tab. Free and open source."},
             {"h", "The client"},
@@ -2418,7 +2416,7 @@ public class ModMenu extends GuiScreen {
             {"h", "Privacy"},
             {"p", "OpenClient has no server of its own, no accounts and no tracking. It never collects anything about you, and it never sends your computer ID or the server you play on anywhere."},
             {"p", "Discord Status shows your Discord friends that you are playing OpenClient, and whether you are in the menu, in singleplayer, in multiplayer or AFK. It never shows which server you are on."},
-            {"p", "A few features go online, straight to the site they need and nowhere else: Mojang (skins and your real capes), Hypixel (Stats Overlay and Bedwars stars, only with your own API key) and Discord (the voice overlay, only if you set it up). Like any website, those sites can see your IP. Discord Status only talks to the Discord app on your own PC. Cape pictures come inside OpenClient, nothing is downloaded for them."},
+            {"p", "A few features go online, straight to the site they need and nowhere else: Mojang (skins and your real capes), Hypixel (Stats Overlay and Bedwars stars, only with your own API key), Discord (the voice overlay, only if you set it up) and GitHub (Update Checker reads the public release list when the game starts, and you can turn it off). Like any website, those sites can see your IP. Discord Status only talks to the Discord app on your own PC. Cape pictures come inside OpenClient, nothing is downloaded for them."},
             {"h", "Built with"},
             {"b", "Fabric for Minecraft 1.21.11 and LWJGL"},
             {"b", "Emote animations and the Tung Tung Sahur model by their creators"},

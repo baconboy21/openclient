@@ -72,7 +72,7 @@ public class SetupScreen extends CanvasScreen {
     private void intro(float dt) {
         clock += dt;
         warmUp();
-        boolean ready = warm > 10 && (OpenMainMenu.skinCame || clock > 4.6f);
+        boolean ready = warm > 13 && (OpenMainMenu.skinCame || clock > 4.6f);
         float done = Math.min(ready ? 1f : 0.94f, clock / 3f);
         shown += (done - shown) * Math.min(1f, dt * 9f);
         if (ready && clock > 3.3f && ending < 0f) ending = 0f;
@@ -86,12 +86,12 @@ public class SetupScreen extends CanvasScreen {
 
     /** Draws one picture of the next pages behind the sky, so nothing pops in later. */
     private void warmUp() {
-        if (clock < 0.9f || warm > 10) return;
+        if (clock < 0.9f || warm > 13) return;
         int i = warm++;
         try {
-            if (i < 2) { GlStateManager.enableTexture2D(); SkyPic.layoutPicture(i, 0, 0, 64, 36); }
+            if (i < 5) { GlStateManager.enableTexture2D(); if (i < 2) SkyPic.layoutPicture(i, 0, 0, 64, 36); else SkyPic.stylePicture(i - 2, 0, 0, 64, 39); }
             else {
-                Outfits.pretend(i == 2 ? new Outfits.Outfit() : Outfits.SETS.get(i - 3));
+                Outfits.pretend(i == 5 ? new Outfits.Outfit() : Outfits.SETS.get(i - 6));
                 try { you(width / 2f, height / 2f, 20f, 14f); } finally { Outfits.pretend(null); }
             }
         } catch (Throwable t) { Knives.logOnce("setup pictures", t); }
@@ -204,8 +204,8 @@ public class SetupScreen extends CanvasScreen {
     private float[] next() { return new float[]{x() + W - 26 - 96, y() + H - 44, 96, 24}; }
     private float[] skip() { return new float[]{x() + 26, y() + H - 44, 70, 24}; }
     private float[] backBtn() { return new float[]{x() + W - 26 - 96 - 66, y() + H - 44, 58, 24}; }
-    private float[] style(int i) { float w = (iw() - 24) / 3f; return new float[]{in() + i * (w + 12), y() + 78, w, 146}; }
-    private float[] glassRow() { return new float[]{in(), y() + 242, iw(), 40}; }
+    private float[] style(int i) { float w = (iw() - 24) / 3f; return new float[]{in() + i * (w + 12), y() + 78, w, 154}; }
+    private float[] glassRow() { return new float[]{in(), y() + 246, iw(), 40}; }
     private float[] menuBox(int i) { float w = (iw() - 14) / 2f; return new float[]{in() + i * (w + 14), y() + 78, w, (w - 16) * 9f / 16f + 52}; }
     private float[] fit(int i) { float w = (iw() - 32) / 5f; return new float[]{in() + (i % 5) * (w + 8), y() + 74 + (i / 5) * 132, w, 124}; }
     private float[] qual(int i) { float w = (iw() - 12) / 2f; return new float[]{in() + (i % 2) * (w + 12), y() + 78 + (i / 2) * 74, w, 64}; }
@@ -232,16 +232,9 @@ public class SetupScreen extends CanvasScreen {
             for (int i = 0; i < 3; i++) {
                 float[] b = style(i);
                 card(b, Theme.mode() == i);
-                float px = b[0] + 8, py = b[1] + 8, pw = b[2] - 16, ph = 86;
-                int bg = i == 0 ? 0xFF6E95FF : i == 1 ? 0xFF0A1230 : 0xFFE79BC8, body = i == 0 ? 0xFFFFFFFF : i == 1 ? 0xFF161D33 : 0x66FFFFFF, cell = i == 0 ? 0xFFDDE6FA : i == 1 ? 0xFF27304E : 0x66FFFFFF;
-                Ui.round(px, py, pw, ph, 6, bg);
-                if (i == 2) { Ui.roundBottom(px, py + ph * 0.6f, pw, ph * 0.4f, 6, 0xFF8FC777); Ui.round(px + 12, py + 10, 50, 12, 6, 0x80FFFFFF); }
-                float mx0 = px + pw / 2f - 48, my0 = py + 10;
-                Ui.round(mx0, my0, 96, ph - 20, 5, body);
-                Ui.round(mx0 + 5, my0 + 5, 18, ph - 30, 3, cell);
-                for (int k = 0; k < 4; k++) Ui.round(mx0 + 28 + (k % 2) * 33, my0 + 5 + (k / 2) * 29, 29, 25, 3, k == 1 ? Ui.ACCENT : cell);
-                f.draw(n[i], b[0] + 10, b[1] + 104, Theme.TEXT, false);
-                f.draw(d[i], b[0] + 10, b[1] + 122, Theme.MUTED, false);
+                SkyPic.stylePicture(i, b[0] + 8, b[1] + 8, b[2] - 16, (b[2] - 16) * 0.605f);
+                f.draw(n[i], b[0] + 10, b[1] + 114, Theme.TEXT, false);
+                f.draw(d[i], b[0] + 10, b[1] + 131, Theme.MUTED, false);
             }
             float[] g = glassRow();
             card(g, false);

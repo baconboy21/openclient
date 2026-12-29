@@ -27,7 +27,8 @@ public class Registry {
     public static Module skyBars, skyPrices, skySlayer, skyDungeon;                                             // Hypixel Skyblock only
     public static Module chatSearch, blockCounter, dropProtect, pickupFeed, lastStack;                           // Donut SMP only
     public static Module statsOverlay, tiktok, discordOverlay, targetHud, hypixelUtils, bedwarsExtras, trapHud, resourceHud, hurtCam;   // only shown in the Misc tab
-    public static HudElement breakProgress, mediaHud;
+    public static HudElement breakProgress, mediaHud, deathSpot;
+    public static Module copyCoords;
     public static Elements.ScoreboardHud scoreboard, donutBoard;
 
     public static final String[] TIME_NAMES = {"Sunrise", "Day", "Noon", "Sunset", "Night", "Midnight"};
@@ -178,6 +179,8 @@ public class Registry {
         hud(new Extras.SkyWars());
         hud(new Extras.Bridge());
         hud(new Waypoints());
+        deathSpot = new Waypoints(true);
+        hud(deathSpot);
         hud(new ExtraHuds.Speed());
         hud(new ExtraHuds.Compass());
 
@@ -467,7 +470,7 @@ public class Registry {
                 .section("FIRST PERSON")
                 .bool("fp", "Show in first person", false)
                 .num("fpreach", "How far the tips come into view (%)", 0f, 100f, 5f, 50f));
-        wings.note = "Wings on your back, 10 styles made in Blender. Turn off \"their own colors\" to use your own two, or turn on Rainbow. Only you see them.";
+        wings.note = "Wings on your back, 18 styles made in Blender: 11 big ones, and 7 small ones that don't cover your screen in F5. Turn off \"their own colors\" to use your own two, or turn on Rainbow. Only you see them.";
         customSword = mod(new Module("customsword", "Custom Sword", "Cosmetics", false)
                 .cycle("knife", "Knife", new String[]{"Butterfly", "Bayonet", "Katana", "Karambit", "Scythe", "Saber"}, 0)
                 .cycle("katanaskin", "Katana skin (click to change)", KnifeSkins.KATANA, 0)
@@ -907,6 +910,9 @@ public class Registry {
         afkStatus = mod(new Module("afkstatus", "AFK Status", "Misc", false)
                 .num("minutes", "Show AFK after this many minutes without moving", 1f, 15f, 1f, 3f));
         afkStatus.note = "When you don't move, look around or click for a while, your Discord status changes to AFK. It goes back the moment you move. It only talks to the Discord app on your own PC.";
+        copyCoords = mod(new Module("copycoords", "Copy My Coords", "Utility", false)
+                .key("key", "Copy where I am", com.openclient.compat.Keyboard.KEY_J));
+        copyCoords.note = "Press the key and your coordinates are copied, ready to paste to a friend (Ctrl + V). Only you see it. /oc coords does the same.";
         tabPing = mod(new Module("tabping", "Tab Ping Numbers", "Misc", false));
         tabPing.note = "In the tab list (player list) each player's ping shows as a number in ms instead of the little bars. Green is good, red is laggy.";
 

@@ -184,7 +184,8 @@ public class OpenMainMenu extends GuiScreen {
         int w = u(280), h = u(38), gap = u(7), x = leftX(), y = topY(), big = Math.round((w - gap) * 0.575f);
         float un = unit();
         buttonList.add(new FlatButton(0, x, y, w, h, "Singleplayer", false, "btn_single", "user", un));
-        buttonList.add(new FlatButton(1, x, y + (h + gap), w, h, "Multiplayer", false, "btn_multi", "users", un));
+        buttonList.add(new FlatButton(1, x, y + (h + gap), big, h, "Multiplayer", false, "btn_multi", "users", un));
+        buttonList.add(new FlatButton(5, x + big + gap, y + (h + gap), w - big - gap, h, "Realms", false, "btn_multi", "cloud", un));
         if (srvShown()) {
             buttonList.add(new FlatButton(2, x, y + 2 * (h + gap), big, h, srvName(), true, "btn_hyp", "play", un));
             buttonList.add(new FlatButton(3, x + big + gap, y + 2 * (h + gap), w - big - gap, h, "Mods", false, "btn_mods", "sliders", un));
@@ -231,6 +232,7 @@ public class OpenMainMenu extends GuiScreen {
         switch (b.id) {
             case 0: G.openSingleplayer(this); break;
             case 1: G.openMultiplayer(this); break;
+            case 5: G.openRealms(this); break;
             case 2: G.joinServer(this, srvName(), srvIp()); break;
             case 3: mc.displayGuiScreen(new ModMenu()); break;
             case 4: G.openMcScreen(99, this); break;

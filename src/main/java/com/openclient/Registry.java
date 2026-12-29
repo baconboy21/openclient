@@ -444,7 +444,7 @@ public class Registry {
                 .section("FIRST PERSON")
                 .bool("fp", "Show in first person", false)
                 .num("fpreach", "How far the tips come into view (%)", 0f, 100f, 5f, 50f));
-        wings.note = "Wings on your back, 10 styles made in Blender. Turn off \"their own colors\" to use your own two, or turn on Rainbow. Only you see them.";
+        wings.note = "Wings on your back, 18 styles made in Blender: 11 big ones, and 7 small ones that don't cover your screen in F5. Turn off \"their own colors\" to use your own two, or turn on Rainbow. Only you see them.";
         customSword = mod(new Module("customsword", "Custom Sword", "Cosmetics", false)
                 .cycle("knife", "Knife", new String[]{"Butterfly", "Bayonet", "Katana", "Karambit", "Scythe", "Saber"}, 0)
                 .cycle("katanaskin", "Katana skin (click to change)", KnifeSkins.KATANA, 0)

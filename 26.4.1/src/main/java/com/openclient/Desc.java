@@ -183,6 +183,8 @@ public final class Desc {
         d.put("duelsstats", "Your Duels opponent's wins and winstreak.");
         d.put("skywarsoverlay", "Everyone's SkyWars level, kills and wins.");
         d.put("bridgegoals", "Goals for each team in Bridge.");
+        d.put("deathspot", "Shows the way back to where you died, on Realms and in your own worlds.");
+        d.put("copycoords", "One key copies where you are, ready to send to a friend.");
         d.put("waypoints", "Coordinates you type in, with how far away they are and an arrow.");
         d.put("chatcopy", "Right-click a chat message to copy it.");
         d.put("gallery", "Look at your screenshots without leaving the game.");

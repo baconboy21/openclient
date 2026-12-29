@@ -86,9 +86,12 @@ public class Wings {
 
     private static final float FP_MORE = 34f;
 
-    static final String[] STYLES = {"Seraph", "Void Dragon", "Inferno", "Sakura Tree", "Ice Crystal", "Saber Blades", "Sakura Butterfly", "Thunder", "Skeleton", "Cyber Mech", "Blood Moon"};
+    static final String[] STYLES = {"Seraph", "Void Dragon", "Inferno", "Sakura Tree", "Ice Crystal", "Saber Blades", "Sakura Butterfly", "Thunder", "Skeleton", "Cyber Mech", "Blood Moon",
+            "Small Angel", "Small Raven", "Little Dragon", "Small Crystal", "Small Cyber", "Small Sakura", "White Bat"};      // from here on: one small wing on each side, close to your back
     /** How the Blender wings move: how fast, how far (degrees), the up and down roll, and how far forward they open in first person. */
-    private static final float[][] MOVES = {{0.8f, 13f, 5f, 64f}, {0.7f, 17f, 7f, 62f}, {1f, 12f, 4f, 62f}, {0.55f, 6f, 2f, 62f}, {0.6f, 7f, 2f, 60f}, {0.6f, 9f, 3f, 60f}, {1.5f, 26f, 3f, 47f}, {1f, 10f, 4f, 66f}, {0.8f, 15f, 6f, 60f}, {0.5f, 6f, 2f, 76f}, {0.75f, 14f, 6f, 64f}};
+    private static final float[][] MOVES = {{0.8f, 13f, 5f, 64f}, {0.7f, 17f, 7f, 62f}, {1f, 12f, 4f, 62f}, {0.55f, 6f, 2f, 62f}, {0.6f, 7f, 2f, 60f}, {0.6f, 9f, 3f, 60f}, {1.5f, 26f, 3f, 47f}, {1f, 10f, 4f, 66f}, {0.8f, 15f, 6f, 60f}, {0.5f, 6f, 2f, 76f}, {0.75f, 14f, 6f, 64f},
+            {0.8f, 6f, 2f, 48f}, {0.75f, 6f, 2f, 48f}, {0.8f, 6f, 2f, 62f}, {0.6f, 4f, 1f, 68f}, {0.6f, 4f, 1f, 68f}, {0.7f, 5f, 2f, 57f}, {1f, 6f, 2f, 52f}};
+    private static final int SMALL = 11;                              // the first small one
 
     /** The wings, made in Blender. */
     private static void model(final Look l, boolean sneak, boolean moving, float age, float unit) {
@@ -101,7 +104,7 @@ public class Wings {
         float dy = -l.up, dz = l.back;
         if (l.front) swing = mv[3] + FP_MORE * l.reach + l.open * 0.3f - amp * 0.35f * w;
         else {
-            swing = -6f + l.open - amp * w - (sneak ? (l.fold ? 22f : 8f) : 0f);
+            swing = (l.style >= SMALL ? -12f : -6f) + l.open - amp * w - (sneak ? (l.style >= SMALL ? (l.fold ? 12f : 5f) : l.fold ? 22f : 8f) : 0f);
             if (sneak) { dy += 3.2f; dz += 0.6f; }
         }
         CosModel.Paint p = new CosModel.Paint();

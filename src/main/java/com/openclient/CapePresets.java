@@ -300,7 +300,7 @@ public final class CapePresets {
         return false;
     }
 
-    private static byte[] httpGet(String url) throws IOException {
+    static byte[] httpGet(String url) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(8000);
         c.setReadTimeout(15000);
@@ -371,8 +371,10 @@ public final class CapePresets {
     public static volatile String realMsg = "";
     private static volatile boolean realBusy = false, realDone = false;
 
-    private static byte[] api(String method, String path, String body, String token) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL("https://api.minecraftservices.com" + path).openConnection();
+    static String MOJANG = "https://api.minecraftservices.com";
+
+    static byte[] api(String method, String path, String body, String token) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(MOJANG + path).openConnection();
         c.setRequestMethod(method);
         c.setConnectTimeout(8000);
         c.setReadTimeout(15000);
@@ -443,6 +445,7 @@ public final class CapePresets {
                     realActive = active;
                     realStatus = found.isEmpty() ? "your account has no capes yet" : "";
                     realDone = true;
+                    try { LauncherCapes.save(json.getBytes("UTF-8")); } catch (IOException ignored) {}      // the launcher shows them too
                     realLog("found " + found.size() + " capes, active=" + active + ", answer: " + json.replaceAll("\\s+", " ").substring(0, Math.min(400, json.length())));
                 } catch (Throwable t) {
                     realLog("lookup failed: " + t);
@@ -463,7 +466,8 @@ public final class CapePresets {
                 try {
                     String token = Minecraft.getMinecraft().getSession().getToken();
                     realLog("equipping " + p.realId);
-                    api("PUT", "/minecraft/profile/capes/active", "{\"capeId\":\"" + p.realId + "\"}", token);
+                    byte[] now = api("PUT", "/minecraft/profile/capes/active", "{\"capeId\":\"" + p.realId + "\"}", token);
+                    try { LauncherCapes.save(now); } catch (Throwable ignored) {}
                     realActive = p.realId;
                     realLog("equipped ok, texture ready: " + (p.tex != null));
                     if (p.tex != null) OpenClient.showRealCape(p.tex);

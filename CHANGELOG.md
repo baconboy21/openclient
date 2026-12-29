@@ -1,5 +1,19 @@
 # Changelog
 
+## New in 3.4
+
+- **Small wings (new):** 7 of them, one wing on each side and close to your back, so they do not cover your screen in F5: Small Angel, Small Raven, Little Dragon, Small Crystal, Small Cyber, Small Sakura and White Bat. The big ones are still there.
+
+- **Fixed:** a crash of Minecraft itself with acacia and dark oak trees ("Cannot set property variant to oak").
+
+- **Fixed:** a crash if you left a game with the emote wheel still open.
+
+## New in 3.2
+
+- **Capes in the launcher:** pick a cape in the OpenClient Launcher, your own pictures too. The capes your Minecraft account owns are there as well, and everyone sees those. They change when you press Play.
+
+- **Real pictures of the styles:** the first-time setup and the Themes page show what Classic, Dark and Polyglass really look like.
+
 ## New in 3.1.1
 
 - **Fixed:** *Open resource pack folder* (and OptiFine's *Shaders Folder*) works again when the game's folder has a space in its name, like the ones the OpenClient Launcher makes.

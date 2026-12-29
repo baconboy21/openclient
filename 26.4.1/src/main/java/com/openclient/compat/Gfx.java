@@ -78,7 +78,9 @@ public final class Gfx {
         p.identity();
         g.enableScissor(x0, y0, x1, y1);
         p.popMatrix();
-        clips.push(new ScreenRectangle(x0, y0, x1 - x0, y1 - y0));
+        // the box after Minecraft cut it to the window: 26.4 crashes when anything is clipped outside of it
+        ScreenRectangle cut = g.scissorStack.peek();
+        clips.push(cut != null ? cut : ScreenRectangle.empty());
     }
 
     public static void unclip() {

@@ -10,8 +10,32 @@ import com.openclient.compat.Minecraft;
 public class Waypoints extends HudElement {
     public static final int COUNT = 5;
 
+    /** Only the death spot, as its own HUD piece ("Death Spot"). */
+    private final boolean deathOnly;
+
+    public Waypoints(boolean only) {
+        super("deathspot", "Death Spot", false, 0.01f, 0.14f);
+        deathOnly = true;
+        cat("Utility");
+        col("deathcol", "Color", 0xFF5555);
+        bool("gone", "Goes away when you get there", true);
+        bool("say", "Say where it is in chat when you come back", true);
+        action("deathclear", "Forget where I died", "Clear", new Runnable() {
+            public void run() { Settings.remove("waypoints.dpos"); Settings.save(); }
+        });
+        section("LOOK");
+        bool("arrow", "Arrow that points the way", true);
+        bool("coords", "Show the coordinates", false);
+        bool("height", "Show how far up or down it is", true);
+        textOptions();
+        bgOptions();
+        note = "When you die, this shows how far away your stuff is, with an arrow that points the way. It goes away when you get there. "
+                + "Works on Realms, in your own worlds and in LAN worlds. Only you see it.";
+    }
+
     public Waypoints() {
         super("waypoints", "Waypoints", false, 0.01f, 0.20f);
+        deathOnly = false;
         cat("Utility");
         for (int i = 1; i <= COUNT; i++) {
             final int n = i;
@@ -63,14 +87,48 @@ public class Waypoints extends HudElement {
         boolean dead = mc.player.isDeadOrDying();
         if (dead && !wasDead) {
             Settings.set("waypoints.dpos", (int) Math.floor(mc.player.getX()) + "," + (int) Math.floor(mc.player.getY()) + ","
-                    + (int) Math.floor(mc.player.getZ()) + "," + dim(mc));
+                    + (int) Math.floor(mc.player.getZ()) + "," + dim(mc) + "," + world(mc));
             Settings.save();
+        }
+        HudElement ds = Registry.deathSpot;
+        if (!dead && ds != null && ds.isOn() && friendly(mc)) {
+            String[] d = spot(mc);
+            if (d != null) {
+                if (wasDead && ds.getB("say")) Minecraft.getMinecraft().addChat(QolExtra.hideCoords() ? "\u00a7b[OpenClient] \u00a7fThe arrow shows where you died."
+                        : "\u00a7b[OpenClient] \u00a7fYou died at \u00a7e" + d[0] + " " + d[1] + " " + d[2] + "\u00a7f. The arrow shows the way.");
+                if (ds.getB("gone") && !wasDead && d[3].equals(dim(mc))) try {
+                    double x = Integer.parseInt(d[0]) + 0.5 - mc.player.getX(), y = Integer.parseInt(d[1]) - mc.player.getY(), z = Integer.parseInt(d[2]) + 0.5 - mc.player.getZ();
+                    if (x * x + y * y + z * z < 9) { Settings.remove("waypoints.dpos"); Settings.save(); }
+                } catch (NumberFormatException ignored) {}
+            }
         }
         wasDead = dead;
     }
 
     private static String dim(net.minecraft.client.Minecraft mc) {
         try { return mc.level.dimension().identifier().getPath(); } catch (Throwable t) { return "?"; }
+    }
+
+    /** A short code for the world you are in, so a death spot never shows up in another world. */
+    private static String world(net.minecraft.client.Minecraft mc) {
+        try {
+            net.minecraft.client.multiplayer.ServerData sd = mc.getCurrentServer();
+            String s = mc.isLocalServer() ? "w:" + mc.getSingleplayerServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize()
+                    : sd == null ? "?" : sd.isRealm() ? "r:" + sd.name : "s:" + sd.ip.toLowerCase(java.util.Locale.ROOT);
+            return Integer.toHexString(s.hashCode());
+        } catch (Throwable t) { return "?"; }
+    }
+
+    /** Your own worlds, LAN worlds and Realms. */
+    private static boolean friendly(net.minecraft.client.Minecraft mc) {
+        net.minecraft.client.multiplayer.ServerData sd = mc.getCurrentServer();
+        return mc.isLocalServer() || sd != null && (sd.isRealm() || sd.isLan());
+    }
+
+    /** x, y, z, dimension and world of your last death, if that was in this world. */
+    private static String[] spot(net.minecraft.client.Minecraft mc) {
+        String[] d = Settings.getStr("waypoints.dpos", "").split(",");
+        return d.length == 5 && d[4].equals(world(mc)) ? d : null;
     }
 
     /** /oc coords: puts "X Y Z" on your clipboard and says it in chat (only you see it). */
@@ -97,7 +155,7 @@ public class Waypoints extends HudElement {
     public void draw(Minecraft mc, boolean preview) {
         java.util.List<Row> rows = new java.util.ArrayList<Row>();
         net.minecraft.client.player.LocalPlayer p = Minecraft.real().player;
-        for (int i = 1; i <= COUNT; i++) {
+        for (int i = 1; i <= COUNT && !deathOnly; i++) {
             if (!getB("w" + i)) continue;
             Row r = new Row();
             r.name = getS("w" + i + "name").trim();
@@ -121,15 +179,16 @@ public class Waypoints extends HudElement {
             r.info = b.toString();
             rows.add(r);
         }
-        if (getB("death")) {                            // where you last died (same world only)
-            String[] d = Settings.getStr("waypoints.dpos", "").split(",");
-            boolean ok = d.length == 4;
+        if (deathOnly ? preview || p == null || friendly(Minecraft.real())
+                : getB("death") && (Registry.deathSpot == null || !Registry.deathSpot.isOn())) {        // where you last died (same world only)
+            String[] d = p == null ? null : spot(Minecraft.real());
+            boolean ok = d != null;
             if (preview && !ok) { d = new String[]{"0", "64", "0", "?"}; ok = true; }
             if (ok && (preview || p == null || d[3].equals(dim(Minecraft.real())))) {
                 try {
                     int x = Integer.parseInt(d[0]), y = Integer.parseInt(d[1]), z = Integer.parseInt(d[2]);
                     Row r = new Row();
-                    r.name = "Death";
+                    r.name = deathOnly ? "You died here" : "Death";
                     r.col = 0xFF000000 | color("deathcol");
                     double dist, dy;
                     if (preview || p == null) { dist = 64; dy = -4; r.angle = 150f; }

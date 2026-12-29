@@ -15,7 +15,7 @@ import net.minecraft.resources.Identifier;
 
 /** OpenClient for Minecraft 26.4.1 (Fabric). Starts everything up and runs the things that happen every tick. */
 public class OpenClient implements ClientModInitializer {
-    public static final String VERSION = "3.1";
+    public static final String VERSION = "3.4";
     /** The Minecraft version this OpenClient is made for. */
     public static final String MC = "26.4.1";
     /** Your Discord invite link. Leave it empty and every Discord button stays hidden. */
@@ -62,6 +62,7 @@ public class OpenClient implements ClientModInitializer {
         if (Settings.fresh) PresetStore.firstStart();              // the very first start: everything off, small HUD, FPS boost (needs the list of mods, so after it)
         Wings.updateSettings();
         Skins.fromLauncher();        // a skin you picked in the OpenClient Launcher
+        LauncherCapes.start();       // the capes you own, and one you picked there
         DiscordRpc.start();          // Discord Status (always on; never shows the server)
 
         KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("openclient", "openclient"));
@@ -109,9 +110,10 @@ public class OpenClient implements ClientModInitializer {
         });
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             try { QolExtra.afterInit(screen); } catch (Throwable ignored) {}
+            try { Rejoin.afterInit(screen); } catch (Throwable ignored) {}
             try { QolHold.chatInit(screen); } catch (Throwable ignored) {}
             net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.beforeExtract(screen).register((sc, g) -> {
-                try { QolExtra.beforeRender(sc); } catch (Throwable ignored) {}
+                try { QolExtra.beforeRender(sc); Rejoin.place(sc); } catch (Throwable ignored) {}
             });
             net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((sc, g) -> {
                 try { QolExtra.afterRender(sc, g); } catch (Throwable ignored) {}
@@ -202,6 +204,7 @@ public class OpenClient implements ClientModInitializer {
         mc.refresh();
         net.minecraft.client.Minecraft real = Minecraft.real();
         Settings.autoSaveTick();
+        Rejoin.tick(real);
         try { FpsMore.load(); } catch (Throwable t) { Knives.logOnce("fps settings", t); }
         if (Settings.getBool("ui.freshboost", false) && real.options != null) { Settings.remove("ui.freshboost"); try { FpsMore.firstBoost(); } catch (Throwable ignored) {} }
 
@@ -282,6 +285,7 @@ public class OpenClient implements ClientModInitializer {
         LooksMods.tick();
         Weather.tick();
         Waypoints.tick();
+        if (Registry.copyCoords.isOn() && real.gui.screen() == null && Keys.pressed("copycoords", Registry.copyCoords.getI("key"))) Waypoints.copyCoords();
         GameEvents.tick();
         Extras.tick();
         MiscMods.tick();

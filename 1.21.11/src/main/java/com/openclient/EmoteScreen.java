@@ -92,6 +92,7 @@ public class EmoteScreen extends GuiScreen {
 
     @Override
     public void drawScreen(int mx, int my, float pt) {
+        if (mc.thePlayer == null || mc.theWorld == null) { mc.displayGuiScreen(null); return; }      // you left the game with the wheel open
         Gui.drawRect(0, 0, width, height, 0x70000000);
         float cx = width / 2f, cy = height / 2f, r1 = outer(), r0 = inner();
         UIFont f = UIFont.get(8);

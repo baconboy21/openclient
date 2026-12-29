@@ -3,6 +3,8 @@
 	"package": "com.openclient.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"ConnectMixin",
+		"RealmPlayMixin",
 		"BossBarMixin",
 		"SpriteContentsMixin",
 		"AnimationStateMixin",

@@ -39,7 +39,7 @@ import java.lang.reflect.Field;
 
 @Mod(modid = "openclient", name = "OpenClient", version = OpenClient.VERSION, acceptableRemoteVersions = "*")
 public class OpenClient {
-    public static final String VERSION = "3.1.1";
+    public static final String VERSION = "3.4";
     /** Your Discord invite link. Leave it empty and every Discord button stays hidden. */
     public static final String DISCORD = "https://discord.gg/uQzRFDnJmD";
     public static long sessionStart = System.currentTimeMillis();
@@ -118,6 +118,7 @@ public class OpenClient {
             }
         });
         Skins.fromLauncher();        // a skin you picked in the OpenClient Launcher
+        LauncherCapes.start();       // the capes you own, and one you picked there
         MinecraftForge.EVENT_BUS.register(new InvBinds());
         MinecraftForge.EVENT_BUS.register(new CpsEvents());
         MinecraftForge.EVENT_BUS.register(new InvCenter());
