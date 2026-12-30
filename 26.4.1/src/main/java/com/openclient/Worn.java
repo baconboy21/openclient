@@ -21,6 +21,14 @@ public final class Worn extends RenderLayer<AvatarRenderState, PlayerModel> {
 
     private static boolean on(Module m) { return m != null && m.isOn(); }
 
+    /** While you wear wings, your cape stays calm and close to your back, so the wings are on top of it. */
+    public static void calmCape(Object who, AvatarRenderState st) {
+        LocalPlayer me = com.openclient.compat.Minecraft.real().player;
+        if (me == null || who != me || !on(Registry.wings) || Wings.covered(me)) return;
+        st.capeFlap = Wings.hang(6f + st.capeLean / 2f + st.capeFlap, st.walkAnimationSpeed) - 6f;
+        st.capeLean = st.capeLean2 = 0f;
+    }
+
     @Override
     public void submit(PoseStack ps, SubmitNodeCollector c, int light, AvatarRenderState st, float yRot, float xRot) {
         Emotes.inPicture(st, () -> worn(ps, c, light, st, yRot, xRot));
@@ -36,8 +44,10 @@ public final class Worn extends RenderLayer<AvatarRenderState, PlayerModel> {
         final boolean sneak = st.isCrouching;
         if (on(Registry.wings) && !Wings.covered(me)) {
             ps.pushPose();
-            if (emote) getParentModel().body.translateAndRotate(ps);                 // they lean with your upper body
-            at(ps, c, light, "wings", () -> Wings.body(sneak, limb > 0.1f || !me.onGround(), age, CosModel.lightAt(me)));
+            final boolean cape = FpsMore.capes && st.showCape && st.skin.cape() != null && !st.chestEquipment.has(net.minecraft.core.component.DataComponents.GLIDER);
+            final float lean = 6f + st.capeLean / 2f + st.capeFlap, out = st.chestEquipment.isEmpty() ? 2f : 3.1f, up = st.chestEquipment.isEmpty() ? 0f : -0.85f;      // Minecraft moves a cape out for a chestplate
+            if (emote || cape) getParentModel().body.translateAndRotate(ps);         // they lean with your upper body
+            at(ps, c, light, "wings", () -> { if (cape) Wings.overCape(lean, up, out); Wings.body(sneak, limb > 0.1f || !me.onGround(), age, CosModel.lightAt(me)); });
             ps.popPose();
         }
         if ((on(Registry.hats) || on(Registry.masks)) && !VisualMods.headless(st)) {

@@ -35,7 +35,7 @@ Join the OpenClient Discord for help, updates and to share your setups: **[disco
 ## Install by hand
 
 1. Install Minecraft Forge for 1.8.9.
-2. Download `openclient-3.4.jar` from the [Releases](https://github.com/baconboy21/openclient/releases) page.
+2. Download `openclient-3.6.jar` from the [Releases](https://github.com/baconboy21/openclient/releases) page.
 3. Put it in your `.minecraft/mods` folder and start the game with the Forge 1.8.9 profile.
 4. Open the menu with **Right Shift** (or type `/oc`).
 
@@ -67,9 +67,9 @@ and put it in the same `mods` folder. OpenClient sees it and sets OptiFine up fo
 - **Performance:** Performance Boost, Memory Saver, background FPS limit, raw input mouse, FPS settings, FPS Benchmark and Borderless Window.
 - **Looks:** Light, Dark or Polyglass menu (with smooth fonts), Glass Everywhere, any accent color, title screens (Space, Ocean sunset, Midnight, Cherry Valley, Neon City and 8 painted skies) or your own picture or GIF, a custom game sky, Simple F3, Colorblind Mode and Reduce Motion.
 - **Real Skin Changer:** wear any player's skin or one from your PC. It changes your real Minecraft skin, so everyone sees it and it stays.
-- **Cosmetics (only you see them):** a Dressing Room with 8 matching sets, saved outfits and a random outfit, 18 wings (11 big, 7 small), 17 hats, 7 masks, 15 pets, 7 auras, 6 trails, 6 custom swords with skins, 45 Minecraft capes plus 12 OpenClient capes (moving or still) and your own pictures, skin changer, emotes and custom 3D models.
+- **Cosmetics (only you see them):** a Dressing Room with 8 matching sets, saved outfits and a random outfit, 30 wings (11 big, 19 small), 17 hats, 7 masks, 15 pets, 10 auras, 10 trails, 6 custom swords with skins, 45 Minecraft capes plus 12 OpenClient capes (moving or still) and your own pictures, skin changer, emotes and custom 3D models.
 - **Loading screens:** your own character flies around while you join a server or open a world.
-- **Effects:** 17 kill effects, 6 spawn effects, hit, bed break and win effects, kill streaks, and trails for your blocks, arrows and pearls.
+- **Effects:** 23 kill effects, 9 spawn effects, 12 hit and 8 win effects, kill streaks, and trails for your blocks, arrows and pearls.
 - **HUD Themes:** one click for a matching HUD.
 - **TikTok Recorder:** smooth camera moves for your videos with one key.
 - **Also:** Keybinds page that shows which keys are free, profiles you can share as a code or file, Discord status and voice overlay, and crash reports you can copy to ask for help.
@@ -94,7 +94,7 @@ Cape pictures come inside OpenClient, so nothing is downloaded for them.
 
 ## Build it
 
-On Windows, double-click **`build.bat`**. The first build downloads Java 17 and Gradle and takes 10 to 20 minutes. You get `openclient-3.4.jar` in this folder: put it in your instance's
+On Windows, double-click **`build.bat`**. The first build downloads Java 17 and Gradle and takes 10 to 20 minutes. You get `openclient-3.6.jar` in this folder: put it in your instance's
 `mods` folder.
 
 Open the menu in game with **Right Shift** or `/openclient` (`/oc`).

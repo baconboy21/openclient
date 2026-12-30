@@ -1,5 +1,6 @@
 package com.openclient;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.input.Keyboard;
@@ -97,6 +98,29 @@ public class KnifePreview extends GuiScreen {
         button(px + 10, py + ph - 28, pw - 20, "Done", true, mx, my);
     }
 
+    // ---- the small preview on the Custom Sword page
+    private static KnifePreview box;
+    private int[] at = null;                                 // where the small one is, null = this whole screen
+
+    /** The sword in a box of the menu: an inspect, then a combo, and again. */
+    static void inBox(int x, int y, int w, int h) {
+        if (w < 8 || h < 8) return;
+        if (box == null) box = new KnifePreview(null);
+        box.at = new int[]{x, y, w, h};
+        int now = System.currentTimeMillis() / 7000L % 2L == 0L ? 1 : 2;
+        if (now != box.mode) { box.mode = now; box.idleSince = 0L; box.clicksLeft = 0; box.nextClick = 0L; }
+        box.play();
+    }
+
+    private void play() {
+        Knives.Knife k = Knives.knife(Knives.current());
+        if (Knives.isSaber()) { if (Saber.data() != null) { saberAutoPlay(); drawKnife(null, null); } }
+        else if (Knives.isScythe()) { if (Scythe.data() != null) { scytheAutoPlay(); drawKnife(null, null); } }
+        else if (Knives.isKarambit()) { if (Karambit.data() != null) { karambitAutoPlay(); drawKnife(null, null); } }
+        else if (Knives.isKatana()) { if (Katana.data() != null) { katanaAutoPlay(); drawKnife(null, null); } }
+        else if (k != null) { autoPlay(k); drawKnife(k, player.frame(k, false)); }
+    }
+
     /** Plays the chosen button over and over, with a short pause in between. */
     private void autoPlay(Knives.Knife k) {
         long now = System.currentTimeMillis();
@@ -188,17 +212,19 @@ public class KnifePreview extends GuiScreen {
     }
 
     private void drawKnife(Knives.Knife k, KnifeAnim.Pose pose) {
+        Minecraft mc = Minecraft.getMinecraft();
         int mv = GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH), pr = GL11.glGetInteger(GL11.GL_PROJECTION_STACK_DEPTH);
         try {
+            if (at != null) GL11.glViewport(at[0], at[1], at[2], at[3]);
             GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
             GlStateManager.matrixMode(GL11.GL_PROJECTION);
             GlStateManager.pushMatrix();
             GlStateManager.loadIdentity();
-            Project.gluPerspective(70f, mc.displayWidth / (float) Math.max(1, mc.displayHeight), 0.02f, 10f);
+            Project.gluPerspective(at != null ? 58f : 70f, at != null ? at[2] / (float) at[3] : mc.displayWidth / (float) Math.max(1, mc.displayHeight), 0.02f, 10f);
             GlStateManager.matrixMode(GL11.GL_MODELVIEW);
             GlStateManager.pushMatrix();
             GlStateManager.loadIdentity();
-            GlStateManager.translate(-0.25f, 0f, 0f);              // a bit to the left, away from the settings box
+            if (at == null) GlStateManager.translate(-0.25f, 0f, 0f);              // a bit to the left, away from the settings box
             GlStateManager.enableTexture2D();
             if (Knives.isSaber()) Saber.drawScene(Saber.data(), mc.thePlayer);
             else if (Knives.isScythe()) Scythe.drawScene(Scythe.data(), mc.thePlayer);
@@ -215,6 +241,7 @@ public class KnifePreview extends GuiScreen {
         } catch (Throwable t) {
             Knives.logOnce("knife preview", t);
         } finally {
+            if (at != null) GL11.glViewport(0, 0, mc.displayWidth, mc.displayHeight);
             // put both saved-position stacks back to how they were, even if something failed
             GlStateManager.matrixMode(GL11.GL_PROJECTION);
             for (int i = GL11.glGetInteger(GL11.GL_PROJECTION_STACK_DEPTH); i > pr && i > 1; i--) GlStateManager.popMatrix();

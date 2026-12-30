@@ -18,10 +18,10 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * sent to the server and nobody else sees it.
  */
 public class SpawnFx {
-    static final String[] NAMES = {"Superhero Landing", "Lightning Strike", "Portal Step", "UFO Drop-Off", "Hologram Build", "Sakura Swirl", "Random"};
+    static final String[] NAMES = {"Superhero Landing", "Lightning Strike", "Portal Step", "UFO Drop-Off", "Hologram Build", "Sakura Swirl", "Random", "Elevator", "Summoning Circle", "Paper Plane"};
     static final String[] WHEN = {"Every time I spawn in", "Game start and respawn", "Only game start", "Only respawn"};
     /** At this picture you have arrived: back to your own view, and the lights fade away. */
-    static final int[] REAL = {34, 23, 45, 65, 43, 72};
+    static final int[] REAL = {34, 23, 45, 65, 43, 72, 49, 46, 52};
 
     private static KillFx.Show show;                  // the one that is playing
     private static boolean hidden = false;            // the effect shows you right now, so the real you is not drawn

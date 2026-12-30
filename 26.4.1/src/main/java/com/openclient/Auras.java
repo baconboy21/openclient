@@ -15,8 +15,8 @@ import java.util.ArrayDeque;
 
 /** Auras (a ring of flames, petals, light ... around your feet) and trails (what you leave behind while you run). */
 public class Auras {
-    static final String[] AURAS = {"Inferno", "Lightning", "Sakura", "Emerald Runes", "Void", "Frost", "Holy"};
-    static final String[] TRAILS = {"Sakura", "Fire", "Lightning", "Galaxy", "Rainbow", "Shadow"};
+    static final String[] AURAS = {"Inferno", "Lightning", "Sakura", "Emerald Runes", "Void", "Frost", "Holy", "Galaxy", "Water Dragon", "Money"};
+    static final String[] TRAILS = {"Sakura", "Fire", "Lightning", "Galaxy", "Rainbow", "Shadow", "Money", "Water", "Pixel", "Footprints"};
     private static final float TAU = (float) (Math.PI * 2);
 
     /** A steady random number (0 to 1) for thing number i. */
@@ -52,7 +52,8 @@ public class Auras {
             case 3: emerald(t, size, tall, many); break;
             case 4: dark(t, size, tall, many); break;
             case 5: frost(t, size, tall, many); break;
-            default: holy(t, size, tall, many); break;
+            case 6: holy(t, size, tall, many); break;
+            default: NewStyles.aura(m.getI("aura"), t, size, tall, many); break;
         }
         if (g > 0f) KillStreak.shine(m.getI("aura"), t, size, low ? g * 0.3f : g);
         Glow.draw();
@@ -287,6 +288,7 @@ public class Auras {
         if (kind == 5) shadows(skin, slim, st, ox, oy, oz, now, life, c, m.getF("width"), first, ex, ez);
         else if (Glow.start(c, m.getF("strength") / 100f * fade, 9999f)) {
             float w = m.getF("width"), t = (now % 3600000L) / 1000f, amt = Cosmetics.amount();
+            if (kind >= 6) { fresh(kind, st, ox, oy, oz, now, life, first, ex, ez, t, w, amt); return; }
             if (kind == 3) {
                 band(st, ox, oy, oz, now, life, 0.62f, 0f, 1.05f * w, Glow.GALAXY, 0xFFFFFF, 0.95f, t, first, ex, ez);
                 ribbon(st, ox, oy, oz, now, life, 0.95f, 0.85f * w, Glow.GALAXY, 0xFFFFFF, 0.75f, false, t, first, ex, ez);
@@ -329,6 +331,23 @@ public class Auras {
             }
             Glow.draw();
         }
+    }
+
+    /** The newer trails (see NewStyles). */
+    private static void fresh(int kind, Step[] st, double ox, double oy, double oz, long now, long life, boolean first, float ex, float ez, float t, float w, float amt) {
+        NewStyles.P[] p = new NewStyles.P[st.length];
+        for (int i = 0; i < st.length; i++) {
+            Step s = st[i];
+            NewStyles.P o = p[i] = new NewStyles.P();
+            o.x = (float) (s.x - ox); o.y = (float) (s.y - oy); o.z = (float) (s.z - oz);
+            o.yaw = (float) Math.toRadians(s.yaw); o.along = s.along;
+            o.sec = (now - s.at) / 1000f; o.age = Math.min(1f, (now - s.at) / (float) life);
+            o.see = first ? near(o.x, o.z, ex, ez) : 1f;
+            o.id = (int) (s.at / 7L) ^ Math.round((float) (s.x * 31.0));
+            o.cut = i > 0 && s.along <= st[i - 1].along;
+        }
+        NewStyles.trail(kind, p, t, w, amt);
+        Glow.draw();
     }
 
     private static float j(int i, int k, int beat) { return 0.26f * (h(i * 3 + k, beat) - 0.5f); }

@@ -1,5 +1,35 @@
 # Changelog
 
+## New in 3.6
+
+- **7 new Kill Effects:** Dust Snap, Ghost Train, Shadow Clones, Giant Hand, Arcade K.O., Time Stop and Dragon Bite. That makes 23.
+
+- **9 more effects:** Hit (Comic, Slash, Hearts, Pixels), Win (Spotlight, Meteor Shower) and Spawn (Elevator, Summoning Circle, Paper Plane).
+
+- **3 new auras and 4 new trails:** Galaxy, Water Dragon and Money auras. Money, Water, Pixel and Footprints trails.
+
+- **New Bow and Pearl Trails:** Shadow, Money and Dragon. New Block Trails: Ripple, Neon and Petals.
+
+- **Better name previews:** Name Tags and Name and Rank show you with your own skin and your real name over your head, just like in the game.
+
+- **Removed:** all Bed Break Effects and the old Glitch kill effect.
+
+## New in 3.5
+
+- **12 new small wings:** made like real ones, with bones and stretched skin: White Bat (3D), Crystal Bat, Cyber Bat, Sakura Bat, Galaxy, Lightning, Emerald, Gold King, Phoenix, Shadow, Ocean and Aurora. The old ones are still there.
+
+- **More previews:** Kill, Hit and Win Effects, Custom Sword, Ghost Module, Headless and Name and Rank now show how they look right in their settings.
+
+- Kill, Hit and Win Effects moved to the Cosmetics page, next to Spawn Effects and Kill Streaks.
+
+- **Wings never show in first person anymore,** so nothing is in your way. You see them in F5 and in your inventory.
+
+- **Fixed:** soft glows were missing in the previews and on the title screen character.
+
+## New in 3.4.1
+
+- **Fixed:** your cape covered your wings when you walked. The wings are on top of the cape now, and the cape stays calm under them.
+
 ## New in 3.4
 
 - **Small wings (new):** 7 of them, one wing on each side and close to your back, so they do not cover your screen in F5: Small Angel, Small Raven, Little Dragon, Small Crystal, Small Cyber, Small Sakura and White Bat. The big ones are still there.

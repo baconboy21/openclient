@@ -11,7 +11,7 @@ final class KillStreak {
     private static Object world = null;
     /** The preview in the menu shows this level (0 = not a preview). */
     static int shown = 0;
-    private static final int[] AURA = {0xFF8A20, 0x58C4FF, 0xFF80BC, 0x40FFB0, 0xA050FF, 0xBFEAFF, 0xFFD060}, PLAIN = {0x5B8CFF, 0xB060FF, 0xFFC83A};
+    private static final int[] AURA = {0xFF8A20, 0x58C4FF, 0xFF80BC, 0x40FFB0, 0xA050FF, 0xBFEAFF, 0xFFD060, 0x9A6AFF, 0x3AB0FF, 0x50E070}, PLAIN = {0x5B8CFF, 0xB060FF, 0xFFC83A};
 
     private static boolean on() { return Registry.killStreak != null && Registry.killStreak.isOn(); }
 

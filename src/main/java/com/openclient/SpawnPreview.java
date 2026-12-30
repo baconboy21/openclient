@@ -11,7 +11,7 @@ import java.io.IOException;
 
 /** Spawn Effects preview: the effect plays over and over with your own skin, big, with a button for each one. Works on the title screen too. */
 public class SpawnPreview extends GuiScreen {
-    private static final int PW = 240, PH = 180;
+    private static final int PW = 240, PH = 202;
     private final GuiScreen parent;
     private int px, py;
 
@@ -32,7 +32,7 @@ public class SpawnPreview extends GuiScreen {
 
     private int[] box(int i) {
         int w = (PW - 24) / 2;
-        return i == 6 ? new int[]{px + 10, py + 54 + 66, PW - 20} : new int[]{px + 10 + i % 2 * (w + 4), py + 54 + i / 2 * 22, w};
+        return new int[]{px + 10 + i % 2 * (w + 4), py + 54 + i / 2 * 22, w};
     }
 
     @Override
@@ -47,7 +47,7 @@ public class SpawnPreview extends GuiScreen {
         fontRendererObj.drawString("\u00a7lSpawn Effects preview", px + 10, py + 9, Theme.TITLE);
         fontRendererObj.drawString(now == null ? "Loading..." : "Now: " + FxPreview.spawnLabel(), px + 10, py + 22, Theme.MUTED);
         fontRendererObj.drawString("Pick your effect", px + 10, py + 41, Theme.TEXT);
-        for (int i = 0; i < SpawnFx.NAMES.length; i++) { int[] b = box(i); button(b[0], b[1], b[2], SpawnFx.NAMES[i], m.getI("effect") == i, mx, my); }
+        for (int i = 0; i < SpawnFx.NAMES.length; i++) { int[] b = box(i); int k = m.opt("effect").order[i]; button(b[0], b[1], b[2], SpawnFx.NAMES[k], m.getI("effect") == k, mx, my); }
         button(px + 10, py + PH - 28, PW - 20, "Done", true, mx, my);
     }
 
@@ -90,7 +90,7 @@ public class SpawnPreview extends GuiScreen {
         Module m = Registry.spawnFx;
         for (int i = 0; i < SpawnFx.NAMES.length; i++) {
             int[] b = box(i);
-            if (Ui.in(mx, my, b[0], b[1], b[2], 18)) { m.setOpt(m.opt("effect"), i); FxPreview.spawnAgain(); return; }
+            if (Ui.in(mx, my, b[0], b[1], b[2], 18)) { m.setOpt(m.opt("effect"), m.opt("effect").order[i]); FxPreview.spawnAgain(); return; }
         }
         if (Ui.in(mx, my, px + 10, py + PH - 28, PW - 20, 18)) mc.displayGuiScreen(parent);
     }

@@ -23,6 +23,25 @@ public class NameTags {
     private static final float[] VIEW = new float[16];
     private static int viewFrame = -1;
 
+    /** Your own tag for the previews: your real name (or nickname) with your star and rank. tags: with what Name Tags adds. A star or ping that isn't known yet gets an example number. */
+    static String previewText(boolean tags) {
+        Minecraft mc = Minecraft.getMinecraft();
+        Module m = Registry.nametags, g = Registry.nickMod.parent;
+        boolean all = !tags || g == null || g.isOnSelf();                // in Name and Rank you also see it while it is off
+        String real = mc.getSession().getUsername(), full = mc.thePlayer == null ? real : net.minecraft.scoreboard.ScorePlayerTeam.formatPlayerName(mc.thePlayer.getTeam(), real), nick = all && Registry.nickMod.isOnSelf() ? Registry.nickMod.getS("name").trim().replace('&', '\u00a7') : "";
+        String mine = all && Registry.stars.isOnSelf() ? Stars.look() : "", rank = all && Registry.ranks.isOnSelf() ? Ranks.look() : "";
+        int at = full.lastIndexOf(real);
+        String pre = rank.length() > 0 ? rank + " " + Ranks.nameColor() : at > 0 && (nick.length() == 0 || m.getB("keeprank")) ? full.substring(0, at) : "";
+        NetworkPlayerInfo info = mc.thePlayer == null || mc.getNetHandler() == null ? null : mc.getNetHandler().getPlayerInfo(mc.thePlayer.getUniqueID());
+        int star = info == null ? -1 : Bedwars.star(mc.thePlayer.getUniqueID(), info, StatsOverlay.apiKey()), ping = info == null ? 0 : info.getResponseTime();
+        StringBuilder sb = new StringBuilder();
+        if (mine.length() > 0) sb.append(mine).append(' ');
+        else if (tags && m.getB("star")) sb.append(Bedwars.format(star >= 0 ? star : 120)).append(' ');
+        sb.append(pre).append(nick.length() == 0 ? real : rank.length() > 0 ? nick.replaceAll("\u00a7[0-9a-fr]", "") : nick);
+        if (tags && m.getB("ping")) sb.append(' ').append(pingText(ping > 0 ? ping : 45));
+        return sb.toString();
+    }
+
     private static String pingText(int ms) {
         String c = ms < 80 ? "§a" : (ms < 160 ? "§e" : "§c");
         return c + ms + "ms§r";

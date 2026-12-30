@@ -20,6 +20,9 @@ final class Glow {
     // the pictures in fx2.png (4 in a row, 8 rows)
     static final int DOT = 0, STAR = 1, RING = 2, SHOCK = 3, FLAME = 4, SMOKE = 7, CIRCLE = 8, PETAL = 9, FLAKE = 10, FEATHER = 11, BOLT = 12, BEAM = 14, COIN = 15,
             GALAXY = 16, ICE = 17, VOID = 18, STAR5 = 19, WHITE = 20, STREAK = 21, RUNES = 26, FLOOR = 27, SPIKE = 29, DARK = 31;
+    // ... and in glow3.png (2 more rows, put under fx2.png when it is read)
+    static final int CASH = 32, FOOT = 33, WATER = 34, SCALES = 35, BALL = 36, SPIRAL = 37, HEAD = 38, MONEY = 39;
+    private static final float ROWS = 10f;
 
     private static float[] solid = new float[9 * 4 * 512], light = new float[9 * 4 * 512];
     private static int ns = 0, nl = 0;
@@ -39,7 +42,14 @@ final class Glow {
         asked = true;
         Thread t = new Thread(new Runnable() {
             public void run() {
-                try { pic = ImageIO.read(Glow.class.getResourceAsStream("/assets/openclient/textures/killfx/fx2.png")); }
+                try {
+                    BufferedImage a = ImageIO.read(Glow.class.getResourceAsStream("/assets/openclient/textures/killfx/fx2.png")), b = ImageIO.read(Glow.class.getResourceAsStream("/assets/openclient/textures/killfx/glow3.png"));
+                    int w = a.getWidth(), h = a.getHeight(), h2 = b.getHeight();
+                    BufferedImage both = new BufferedImage(w, h + h2, BufferedImage.TYPE_INT_ARGB);
+                    both.setRGB(0, 0, w, h, a.getRGB(0, 0, w, h, null, 0, w), 0, w);
+                    both.setRGB(0, h, w, h2, b.getRGB(0, 0, w, h2, null, 0, w), 0, w);
+                    pic = both;
+                }
                 catch (Throwable e) { System.out.println("[OpenClient] fx2.png could not be read: " + e); }
             }
         }, "OpenClient effect pictures");
@@ -99,7 +109,7 @@ final class Glow {
         int n = add ? nl : ns;
         if (n + 9 > q.length) { q = java.util.Arrays.copyOf(q, q.length * 2); if (add) light = q; else solid = q; }
         q[n] = x; q[n + 1] = y; q[n + 2] = z;
-        q[n + 3] = (cell % 4 + 0.006f + 0.988f * u) / 4f; q[n + 4] = (cell / 4 + 0.006f + 0.988f * v) / 8f;
+        q[n + 3] = (cell % 4 + 0.006f + 0.988f * u) / 4f; q[n + 4] = (cell / 4 + 0.006f + 0.988f * v) / ROWS;
         q[n + 5] = r; q[n + 6] = g; q[n + 7] = b; q[n + 8] = a;
         if (add) nl = n + 9; else ns = n + 9;
     }
@@ -207,6 +217,27 @@ final class Glow {
         corner(add, x0 + sx, y0 + sy, z0 + sz, cell, 1, 1, C[0], C[1], C[2], a);
         corner(add, x1 + sx, y1 + sy, z1 + sz, cell, 1, 0, C[0], C[1], C[2], a);
         corner(add, x1 - sx, y1 - sy, z1 - sz, cell, 0, 0, C[0], C[1], C[2], a);
+    }
+
+    /** A dragon's head seen from the side, looking along (dx, dy, dz), its horns always up. x, y, z: its neck. */
+    static void head(float x, float y, float z, float dx, float dy, float dz, float size, int rgb, float a) {
+        float l = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        a *= strength;
+        if (l < 1e-6f || a < 0.004f || y > top) return;
+        dx /= l; dy /= l; dz /= l;
+        float right = dx * rx + dy * ry + dz * rz, up = dx * ux + dy * uy + dz * uz, m = (float) Math.sqrt(right * right + up * up);
+        if (eye || m < 0.35f) { float k = Math.max(m, 1e-4f); if (m < 0.6f) { right *= 0.6f / k; up *= 0.6f / k; if (m < 1e-3f) right = 0.6f; } }      // it looks right at you: still a bit from the side
+        float side = right < 0f ? 1f : -1f, h = size * 0.5f;                       // which way its horns go, so they are up
+        m = (float) Math.sqrt(right * right + up * up);
+        float px = -up / m * -side, py = right / m * -side, len = size * Math.min(1f, 0.35f + 0.65f * m);
+        px *= h; py *= h;
+        float nx = right / m * len, ny = up / m * len;
+        color(rgb, 0.5f);
+        float[] q = {-px, -py, 0, 1, px, py, 1, 1, px + nx, py + ny, 1, 0, -px + nx, -py + ny, 0, 0};
+        for (int i = 0; i < 16; i += 4) {
+            float sx = q[i] - nx * 0.12f, sy = q[i + 1] - ny * 0.12f;
+            corner(false, x + rx * sx + ux * sy, y + ry * sx + uy * sy, z + rz * sx + uz * sy, HEAD, q[i + 2], q[i + 3], C[0], C[1], C[2], a);
+        }
     }
 
     /** Draws everything that was collected. */

@@ -17,7 +17,7 @@ public class Registry {
     public static Module loadScreen, handSwitch, menuPic, bossBar, autoSave, smoothSneak, menuFps, fpsBoost, rawInput, hotbarLock, memSaver;
     public static Module killFx, perfBoost, discordRpc, chatTime, chat, unfocusedFps, autoGg, noAchieve, serverBtn, hudBorders, chatCopy, gallery, killSound, autoWho, hotbarNums, photoMode, lowFire, itemPos, comboSound, pauseMenu, wtap, simpleF3,
             skipFront, f5Cross, questReminder, chatMacros, autoCopy, benchmark, soundMixer, pvpLooks, afkStatus, borderless,
-            cosmetics, colorblind, reduceMotion, mouseTrail, hitParticles, respawnBeep, bedSounds, crashReports, updateCheck, customSword, hats, masks, pets, auras, trails, hitFx, bedFx, winFx, polyglass, glassHud, outfits;
+            cosmetics, colorblind, reduceMotion, mouseTrail, hitParticles, respawnBeep, bedSounds, crashReports, updateCheck, customSword, hats, masks, pets, auras, trails, hitFx, winFx, polyglass, glassHud, outfits;
     /** The merged mods (each holds a few old mods as sections). */
     public static Module gChat, gSounds, gShots, gF5, gHand, gHypixel, gSky, gHits, gPopups, gSprint, gName, gDiscord, gAccess, gCapes;
     public static Module statsOverlay, tiktok, discordOverlay, targetHud, hypixelUtils, bedwarsExtras, trapHud, resourceHud, hurtCam;   // only shown in the Misc tab
@@ -440,11 +440,8 @@ public class Registry {
                 .section("PLACE")
                 .num("up", "Up or down", -6f, 6f, 0.5f, 0f)
                 .num("back", "Closer or further from your back", -2f, 5f, 0.5f, 0f)
-                .num("open", "How far they open", -25f, 30f, 1f, 0f)
-                .section("FIRST PERSON")
-                .bool("fp", "Show in first person", false)
-                .num("fpreach", "How far the tips come into view (%)", 0f, 100f, 5f, 50f));
-        wings.note = "Wings on your back, 18 styles made in Blender: 11 big ones, and 7 small ones that don't cover your screen in F5. Turn off \"their own colors\" to use your own two, or turn on Rainbow. Only you see them.";
+                .num("open", "How far they open", -25f, 30f, 1f, 0f));
+        wings.note = "Wings on your back, 30 styles made in Blender: 11 big ones, and 19 small ones that don't cover your screen in F5. Turn off \"their own colors\" to use your own two, or turn on Rainbow. Only you see them.";
         customSword = mod(new Module("customsword", "Custom Sword", "Cosmetics", false)
                 .cycle("knife", "Knife", new String[]{"Butterfly", "Bayonet", "Katana", "Karambit", "Scythe", "Saber"}, 0)
                 .cycle("katanaskin", "Katana skin (click to change)", KnifeSkins.KATANA, 0)
@@ -533,7 +530,7 @@ public class Registry {
                 .bool("fp", "Show in first person (when you look down)", true)
                 .bool("fpbridge", "Hide it while you bridge (holding blocks or sneaking)", true)
                 .num("fpstrength", "Strength in first person (%)", 10f, 100f, 5f, 60f));
-        auras.note = "A ring of fire, lightning, petals, runes, darkness, ice or light around your feet. In first person you see it when you look down, but it hides while you bridge. Only you see it.";
+        auras.note = "A ring around your feet: fire, lightning, petals, runes, darkness, ice, light, a galaxy, a water dragon or money. In first person you see it when you look down, but it hides while you bridge. Only you see it.";
         trails = mod(CosModel.options(new Module("trails", "Trails", "Cosmetics", false)
                 .cycle("trail", "Trail", Auras.TRAILS, 0)
                 .num("len", "Length (seconds)", 0.3f, 4f, 0.1f, 1.2f)
@@ -543,7 +540,7 @@ public class Registry {
                 .section("FIRST PERSON")
                 .bool("fp", "Show in first person", true)
                 .bool("fpbridge", "Hide it while you bridge (holding blocks or sneaking)", true));
-        trails.note = "What you leave behind while you run: petals, fire, lightning, a galaxy, a rainbow or shadows of yourself. In first person you see it when you turn around, and nothing shows close to your eyes. Only you see it.";
+        trails.note = "What you leave behind while you run: petals, fire, lightning, a galaxy, a rainbow, shadows of yourself, money, water, pixels or glowing footprints. In first person you see it when you turn around, and nothing shows close to your eyes. Only you see it.";
         hats.note = "A hat on your head (you see it in F5, in your inventory and on the title screen, never in first person). Pick one of 17: horns with fire between them, helmets, crowns, a halo and more. Only you see it.";
         ghost = mod(new Module("ghost", "Ghost Module", "Cosmetics", false)
                 .num("vis", "How solid you look (low = more see-through)", 0.05f, 1f, 0.05f, 0.35f)
@@ -714,7 +711,7 @@ public class Registry {
                 }));
         gallery.note = "See your screenshots (F2) right in the game. Click one to see it big, use the arrow keys to flip through, copy it to paste in Discord, or delete it. Nothing is ever uploaded.";
         KillAudio.migrate();
-        killFx = mod(new Module("killfx", "Kill Effects", "Visual", false)
+        killFx = mod(new Module("killfx", "Kill Effects", "Cosmetics", false)
                 .cycle("effect", "Effect (click to change)", KillFx.NAMES, 0)
                 .cycle("which", "Play it for", KillFx.WHICH, 0)
                 .bool("bigfinal", "Bigger effect on final kills", true)
@@ -728,7 +725,7 @@ public class Registry {
                     public void run() { KillFx.test(true); }
                 }));
         killFx.note = "Plays an effect where the player you killed was, with their own skin. It reads the kill messages in chat on Hypixel. If you play nicked, it can't tell it was you. Only you see it, and it never changes how you hit.";
-        hitFx = mod(MoreFx.options(new Module("hitfx", "Hit Effects", "Visual", false)
+        hitFx = mod(MoreFx.options(new Module("hitfx", "Hit Effects", "Cosmetics", false)
                 .cycle("effect", "Effect (click to change)", MoreFx.HITS, 0), 1f)
                 .bool("combo", "Only while you have a combo", false)
                 .bool("players", "Only on players", false)
@@ -736,19 +733,12 @@ public class Registry {
                     public void run() { MoreFx.test(hitFx); }
                 }));
         hitFx.note = "A small burst where you hit someone. It fades in half a second, so you can still see who you are fighting. Only you see it, and it never changes how you hit.";
-        bedFx = mod(MoreFx.options(new Module("bedfx", "Bed Break Effects", "Visual", false)
-                .cycle("effect", "Effect (click to change)", MoreFx.BEDS, 0)
-                .cycle("which", "Play it for", new String[]{"Every bed near you", "Only beds you broke"}, 0), 1f)
-                .action("test", "See it now (closes this menu)", "Test", new Runnable() {
-                    public void run() { MoreFx.test(bedFx); }
-                }));
-        bedFx.note = "When a bed near you breaks, it goes out with a show: blown up, struck by lightning, pulled into a black hole, turned into petals, swept up by a fire tornado or split by a giant emerald sword. Only you see it.";
-        winFx = mod(MoreFx.options(new Module("winfx", "Win Effects", "Visual", false)
+        winFx = mod(MoreFx.options(new Module("winfx", "Win Effects", "Cosmetics", false)
                 .cycle("effect", "Effect (click to change)", MoreFx.WINS, 0), 1f)
                 .action("test", "See it now (closes this menu)", "Test", new Runnable() {
                     public void run() { MoreFx.test(winFx); }
                 }));
-        winFx.note = "Plays around you when the VICTORY title shows up at the end of a game: fireworks, a golden dragon, gold rain, a sakura storm, a ring of swords or a galaxy. Only you see it.";
+        winFx.note = "Plays around you when the VICTORY title shows up at the end of a game: fireworks, a golden dragon, gold rain, a sakura storm, a ring of swords, a galaxy, a stage with a crowd or a meteor shower. Only you see it.";
         killStreak = mod(CosModel.options(new Module("killstreak", "Kill Streaks", "Cosmetics", false)
                 .num("k1", "Kills for level 1", 1f, 20f, 1f, 3f)
                 .num("k2", "Kills for level 2", 2f, 30f, 1f, 5f)
@@ -963,7 +953,7 @@ public class Registry {
                 }));
         itemPos.note = "Move, turn and resize the item you hold in first person (swords, blocks, bows, food). A smaller sword lets you see more. Only you see this, it does not change anything for other players.";
         merge();
-        for (Module c : new Module[]{wings, hats, masks, pets, auras, trails, customSword, killFx, hitFx, bedFx, winFx, killStreak, blockGlow, shotTrails, spawnFx, ghost, weather}) c.cosmetic = true;   // the hide key takes these away
+        for (Module c : new Module[]{wings, hats, masks, pets, auras, trails, customSword, killFx, hitFx, winFx, killStreak, blockGlow, shotTrails, spawnFx, ghost, weather}) c.cosmetic = true;   // the hide key takes these away
         Desc.apply();
 
     }

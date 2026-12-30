@@ -287,6 +287,17 @@ public class OpenMainMenu extends GuiScreen {
         body(Minecraft.getMinecraft(), x, y, s, yaw, run ? (System.currentTimeMillis() % 600000L) / 1000f * 11f : 0f, run ? 0.8f : 0f, -1f, 0f, 0f, 0f, forced);
     }
 
+    /** The Ghost Module's preview: as see-through (and rainbow) as you picked. */
+    private static void seeThrough(Module forced) {
+        if (forced == null || forced != Registry.ghost) return;
+        float a = Math.max(0.05f, Math.min(1f, forced.getF("vis")));
+        int c = forced.getB("rainbow") ? java.awt.Color.HSBtoRGB((System.currentTimeMillis() % 100000L) / 1000f * forced.getF("rspeed") * 0.25f % 1f, 0.6f, 1f) : 0xFFFFFF;
+        GlStateManager.enableBlend();
+        GlStateManager.blendFunc(770, 771);
+        GlStateManager.alphaFunc(516, 0.004f);
+        GlStateManager.color((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f, a);
+    }
+
     /** You, running, with everything you wear (the loading screen). */
     static void running(float x, float y, float s, float yaw, float swing) {
         if (mySkin() == null) return;
@@ -355,7 +366,7 @@ public class OpenMainMenu extends GuiScreen {
         ResourceLocation worn = Skins.current();
         ResourceLocation skin = worn != null ? worn : OpenMainMenu.skin;
         boolean slim = worn != null ? Skins.currentSlim() : OpenMainMenu.slim;
-        boolean headless = false;     // the title screen always shows your whole character, head included
+        boolean headless = forced != null && forced == Registry.headless;     // the title screen always shows your whole character, head included
         if (skin == null) return;
         ModelPlayer m;
         if (slim) {
@@ -435,6 +446,7 @@ public class OpenMainMenu extends GuiScreen {
         cp(m.bipedHead, m.bipedHeadwear); cp(m.bipedBody, m.bipedBodyWear);
         cp(m.bipedRightArm, m.bipedRightArmwear); cp(m.bipedLeftArm, m.bipedLeftArmwear);
         cp(m.bipedRightLeg, m.bipedRightLegwear); cp(m.bipedLeftLeg, m.bipedLeftLegwear);
+        seeThrough(forced);
         m.bipedBody.render(f);
         if (!headless) m.bipedHead.render(f);
         m.bipedRightArm.render(f);
@@ -447,8 +459,16 @@ public class OpenMainMenu extends GuiScreen {
         m.bipedLeftArmwear.render(f);
         m.bipedRightLegwear.render(f);
         m.bipedLeftLegwear.render(f);
+        GlStateManager.color(1f, 1f, 1f, 1f);
         float age = (System.currentTimeMillis() % 3600000L) / 50f;
-        if (Registry.wings != null && (forced == Registry.wings || ((forced == null || forced == ALL) && (fly != null && !plain || fly == null && Registry.wings.isOn())))) {      // your wings and hat too
+        boolean under = Registry.wings != null && (forced == Registry.wings || ((forced == null || forced == ALL) && (fly != null && !plain || fly == null && Registry.wings.isOn())));
+        ResourceLocation cape = fly != null && plain ? null : OpenClient.menuCape(mc);
+        float[] sw = null;
+        if (cape != null) {
+            sw = capeMove(yawDeg, swing, swingAmt);           // the same three turns Minecraft uses for a cape in a game
+            if (under) { sw[0] = Wings.hang(6f + sw[0], swingAmt) - 6f; sw[1] = 0f; Wings.overCape(6f + sw[0], 0f, 2f); }
+        }
+        if (under) {      // your wings and hat too
             GlStateManager.pushMatrix();
             Wings.body(false, fly != null || swingAmt > 0.1f, age, 1f);
             GlStateManager.popMatrix();
@@ -482,11 +502,9 @@ public class OpenMainMenu extends GuiScreen {
         if (Registry.auras != null && (forced == Registry.auras || ((forced == null || forced == ALL) && Registry.auras.isOn()))) Auras.onBody(1f, false);
         if (Registry.trails != null && (forced == Registry.trails || ((forced == ALL || runTrail) && Registry.trails.isOn()))) Auras.trailOnBody(skin, slim);
         if (Registry.pets != null && (forced == Registry.pets || ((forced == null || forced == ALL) && Registry.pets.isOn()))) Wear.petOnBody(age, 1f, yawDeg, 0f, false);
-        ResourceLocation cape = fly != null && plain ? null : OpenClient.menuCape(mc);
         if (cape != null) {
             GlStateManager.pushMatrix();
             GlStateManager.translate(0.0F, 0.0F, 0.125F);
-            float[] sw = capeMove(yawDeg, swing, swingAmt);           // the same three turns Minecraft uses for a cape in a game
             GlStateManager.rotate(6.0F + sw[0], 1.0F, 0.0F, 0.0F);
             GlStateManager.rotate(sw[1], 0.0F, 0.0F, 1.0F);
             GlStateManager.rotate(-sw[1], 0.0F, 1.0F, 0.0F);

@@ -4,6 +4,19 @@ The version of OpenClient for the newest Minecraft (Fabric 26.4.1): a free, open
 
 It has everything from the 1.21.11 version, made to work with Minecraft's new Vulkan graphics, plus a **Skyblock tab**.
 
+## New in 3.6
+
+- **7 new Kill Effects:** Dust Snap, Ghost Train, Shadow Clones, Giant Hand, Arcade K.O., Time Stop and Dragon Bite. That makes 23.
+- **9 more effects:** Hit (Comic, Slash, Hearts, Pixels), Win (Spotlight, Meteor Shower) and Spawn (Elevator, Summoning Circle, Paper Plane).
+- **3 new auras and 4 new trails:** Galaxy, Water Dragon and Money auras. Money, Water, Pixel and Footprints trails.
+- **New Bow and Pearl Trails:** Shadow, Money and Dragon. New Block Trails: Ripple, Neon and Petals.
+- **Better name previews:** Name Tags and Name and Rank show you with your own skin and your real name over your head, just like in the game.
+- **Removed:** all Bed Break Effects and the old Glitch kill effect.
+
+## New in 3.5
+
+- **12 new small wings:** made like real ones, with bones and stretched skin: White Bat (3D), Crystal Bat, Cyber Bat, Sakura Bat, Galaxy, Lightning, Emerald, Gold King, Phoenix, Shadow, Ocean and Aurora. The old ones are still there.
+
 ## New in 3.4
 
 - **7 small wings:** one on each side and close to your back, so they don't cover your screen in F5.
@@ -32,15 +45,15 @@ They only read what the server already shows you. They never click, aim or play 
 ## Everything else
 
 - **Real Skin Changer:** wear any player's skin or one from your PC. It changes your real Minecraft skin, so everyone sees it and it stays.
-- **Cosmetics (only you see them):** a Dressing Room with 8 matching sets, 18 wings (11 big, 7 small), 17 hats, 7 masks, 15 pets, 7 auras, 6 trails, 6 custom swords with skins, capes (moving ones too), 15 emotes and custom 3D models.
-- **Effects:** 17 kill effects, 6 spawn effects, hit, bed break and win effects, kill streaks, and trails for your blocks, arrows and pearls.
+- **Cosmetics (only you see them):** a Dressing Room with 8 matching sets, 30 wings (11 big, 19 small), 17 hats, 7 masks, 15 pets, 10 auras, 10 trails, 6 custom swords with skins, capes (moving ones too), 15 emotes and custom 3D models.
+- **Effects:** 23 kill effects, 9 spawn effects, 12 hit and 8 win effects, kill streaks, and trails for your blocks, arrows and pearls.
 - **Looks:** Light, Dark or Polyglass menu, Glass Everywhere, painted skies, four pause menus, loading screens, HUD Themes and the TikTok Recorder.
 - **DonutSMP tab** and **quality of life** mods: the same ones as in the 1.21.11 version.
 
 ## Install
 
 1. Install Fabric Loader for Minecraft 26.4.1 (fabricmc.net). It needs Java 25.
-2. Put **Fabric API** and **openclient-3.4-26.4.1.jar** in your `mods` folder.
+2. Put **Fabric API** and **openclient-3.6-26.4.1.jar** in your `mods` folder.
 3. Start the game and press **Right Shift** (or type `/oc`).
 
 Profiles from the other versions work here too: same files, same codes.
@@ -59,7 +72,7 @@ Item Prices downloads Hypixel's public price list from `api.hypixel.net`, only w
 
 ## Build it yourself
 
-Double-click `build.bat`. It downloads Java 25 and Gradle the first time, then makes `openclient-3.4-26.4.1.jar`.
+Double-click `build.bat`. It downloads Java 25 and Gradle the first time, then makes `openclient-3.6-26.4.1.jar`.
 
 ## Discord
 

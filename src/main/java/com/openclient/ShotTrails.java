@@ -22,9 +22,9 @@ import java.util.Set;
 
 /** A trail behind the arrows you shoot and the pearls you throw. Never behind somebody else's. */
 public class ShotTrails {
-    static final String[] STYLES = {"Sakura", "Fire", "Lightning", "Galaxy", "Rainbow", "Frost"};
+    static final String[] STYLES = {"Sakura", "Fire", "Lightning", "Galaxy", "Rainbow", "Frost", "Shadow", "Money", "Dragon"};
 
-    private static final int[] BASE = {0xFF5FA8, 0xF04A08, 0x1668F0, 0x4A18B8, 0, 0x3AA8F0};
+    private static final int[] BASE = {0xFF5FA8, 0xF04A08, 0x1668F0, 0x4A18B8, 0, 0x3AA8F0, 0x10061C, 0x127A38, 0x1450C0};
 
     static final class Point { double x, y, z; long at; float along; }
 
@@ -157,6 +157,7 @@ public class ShotTrails {
                     Glow.line(x0, y0, z0, x1, y1, z1, 0.34f * w * (0.3f + 0.7f * a), Glow.STREAK, c, a); Glow.line(x0, y0, z0, x1, y1, z1, 0.09f * w, Glow.STREAK, 0xFFFFFF, a * 0.7f);
                     break;
                 }
+                case 6: case 7: case 8: NewStyles.shotLine(style, x0, y0, z0, x1, y1, z1, w, a, q.along, t); break;
                 default: Glow.line(x0, y0, z0, x1, y1, z1, 0.26f * w * a, Glow.STREAK, 0x7FD4FF, a * 0.85f); Glow.line(x0, y0, z0, x1, y1, z1, 0.08f * w, Glow.STREAK, 0xFFFFFF, a * 0.8f);
             }
             for (int k = (int) Math.ceil(p.along / gap); k * gap < q.along; k++) {                      // the small things: always on the same spot of the path
@@ -169,10 +170,27 @@ public class ShotTrails {
                     case 2: if (Auras.h(k, beat) > 0.45f) Glow.bill(x, y, z, 0.2f * w * s, 0.2f * w * s, k, Glow.STAR, 0xC8ECFF, b, true); break;
                     case 3: Glow.bill(x, y, z, 0.42f * w * s, 0.42f * w * s, 0f, Glow.DOT, k % 2 == 0 ? 0x7A3AF0 : 0x2A6AFF, b * 0.55f, true); Glow.bill(x, y, z, 0.15f * w * s, 0.15f * w * s, t + k, Glow.STAR, 0xFFFFFF, b * (0.6f + 0.4f * (float) Math.sin(t * 7f + k)), true); break;
                     case 4: if (k % 2 == 0) Glow.bill(x, y, z, 0.16f * w * s, 0.16f * w * s, t * 2f + k, Glow.STAR, java.awt.Color.HSBtoRGB(k * 0.13f % 1f, 0.6f, 1f) & 0xFFFFFF, b, true); break;
+                    case 6: case 7: case 8: NewStyles.shotBit(style, k, x, y, z, w, s, b, age, t); break;
                     default: Glow.bill(x, y - 0.15f * age, z, 0.20f * w * s, 0.20f * w * s, t + k, Glow.FLAKE, 0xE8F8FF, b, true);
                 }
             }
         }
+        if (style == 8) dragon(l, ox, oy, oz, now, life, wide, t, eye);
         Glow.draw();
+    }
+
+    private static void dragon(List<Point> l, double ox, double oy, double oz, long now, long life, float wide, float t, float[] eye) {
+        NewStyles.P[] p = new NewStyles.P[l.size()];
+        for (int i = 0; i < p.length; i++) {
+            Point q = l.get(i);
+            NewStyles.P o = p[i] = new NewStyles.P();
+            o.x = (float) (q.x - ox); o.y = (float) (q.y - oy); o.z = (float) (q.z - oz); o.along = q.along;
+            o.sec = eye == null ? wide * 2f : wide;
+            if (eye == null) continue;
+            float d = (float) Math.sqrt((o.x - eye[0]) * (o.x - eye[0]) + (o.y - eye[1]) * (o.y - eye[1]) + (o.z - eye[2]) * (o.z - eye[2]));
+            o.see = Math.max(0f, Math.min(1f, (d - 1.5f) / 3f));
+            o.sec *= Math.max(1f, Math.min(3f, d / 14f));
+        }
+        NewStyles.shotDragon(p, t, Math.min(1f, 3f * Math.max(0f, 1f - (now - l.get(l.size() - 1).at) / (float) life)));
     }
 }

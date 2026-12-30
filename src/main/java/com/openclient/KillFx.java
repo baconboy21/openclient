@@ -41,12 +41,14 @@ import java.util.Random;
  * This is ONLY a picture on your screen. Nothing is sent to the server and nobody else sees it.
  */
 public class KillFx {
-    static final String[] NAMES = {"Sakura", "Lightning", "Reaper", "Fire Tornado", "Black Hole", "Heaven", "Meteor", "Glitch", "Sword Rain",
-            "Soul Rip", "Kraken", "Domain", "One Slash", "Supernova", "Orbital Laser", "Midas", "UFO", "Random"};
+    static final String[] NAMES = {"Sakura", "Lightning", "Reaper", "Fire Tornado", "Black Hole", "Heaven", "Meteor", "Dust Snap", "Sword Rain",
+            "Soul Rip", "Kraken", "Domain", "One Slash", "Supernova", "Orbital Laser", "Midas", "UFO", "Random",
+            "Ghost Train", "Shadow Clones", "Giant Hand", "Arcade K.O.", "Time Stop", "Dragon Bite"};
     static final String[] WHICH = {"All kills", "Final kills only"};
     private static final int SKIN = 0, LIT = 1, GLOW = 2, SOFT = 3, SCYTHE = 4, HOLO = 5;
     private static final ResourceLocation TEX = new ResourceLocation("openclient", "textures/killfx/fx.png");
     private static final ResourceLocation TEX2 = new ResourceLocation("openclient", "textures/killfx/fx2.png");
+    private static final ResourceLocation TEX3 = new ResourceLocation("openclient", "textures/killfx/fx3.png");      // for the files that end with 3
     private static final ResourceLocation SCY = new ResourceLocation("openclient", "textures/knives/scythe.png");
     private static final ResourceLocation SCY_GLOW = new ResourceLocation("openclient", "textures/knives/scythe_glow.png");
 
@@ -115,7 +117,41 @@ public class KillFx {
         return new String(s, "UTF-8");
     }
 
-    static Effect[] read() throws Exception { return read("killfx.kfx"); }
+    static Effect[] read() throws Exception {
+        Effect[] a = read("killfx.kfx"), b = read("kill3.kfx");              // Dust Snap is the 8th one (where Glitch used to be), the rest comes at the end
+        return join(java.util.Arrays.copyOfRange(a, 0, 7), java.util.Arrays.copyOfRange(b, 0, 1), java.util.Arrays.copyOfRange(a, 7, a.length), java.util.Arrays.copyOfRange(b, 1, b.length));
+    }
+
+    private static Effect[] join(Effect[]... parts) {
+        int n = 0;
+        for (Effect[] p : parts) n += p.length;
+        Effect[] all = new Effect[n];
+        n = 0;
+        for (Effect[] p : parts) { System.arraycopy(p, 0, all, n, p.length); n += p.length; }
+        return all;
+    }
+
+    // The names have the first effects, then "Random", then the ones that came later (so a saved number still means the same effect).
+
+    private static int randomAt(String[] names) { return java.util.Arrays.asList(names).indexOf("Random"); }
+
+    /** Which effect belongs to a choice in the menu, -1 = Random. */
+    static int slot(String[] names, int choice) {
+        int r = randomAt(names);
+        choice = Math.max(0, Math.min(names.length - 1, choice));
+        return choice == r ? -1 : choice < r ? choice : choice - 1;
+    }
+
+    /** The name of an effect. */
+    static String name(String[] names, int slot) { return names[slot < randomAt(names) ? slot : slot + 1]; }
+
+    /** The effect to play now. Random: never the same one twice in a row. */
+    static int pick(Module m, String[] names, int last) {
+        int k = slot(names, m.getI("effect")), n = names.length - 1;
+        if (k >= 0) return k;
+        do { k = RND.nextInt(n); } while (k == last);
+        return k;
+    }
 
     static Effect[] read(String file) throws Exception {
         InputStream in = KillFx.class.getResourceAsStream("/assets/openclient/killfx/" + file);
@@ -139,6 +175,7 @@ public class KillFx {
             Effect e = all[i] = new Effect();
             e.name = text(b);
             if (file.equals("more.kfx")) e.tex = TEX2;
+            if (file.endsWith("3.kfx")) e.tex = TEX3;
             e.fps = b.getFloat();
             e.n = b.getShort();
             e.pieces = new Piece[b.getShort()];
@@ -268,11 +305,7 @@ public class KillFx {
     private static void play(Module m, double x, double y, double z, ResourceLocation skin, boolean slim, boolean fin) {
         Effect[] all = effects;
         if (all == null || skin == null) return;
-        int pick = m.getI("effect");
-        if (pick >= all.length) {                                        // Random: never the same one twice in a row
-            do { pick = RND.nextInt(all.length); } while (pick == lastRandom);
-            lastRandom = pick;
-        }
+        int pick = lastRandom = pick(m, NAMES, lastRandom);
         Minecraft mc = Minecraft.getMinecraft();
         Show s = new Show();
         s.e = all[pick];
@@ -285,10 +318,10 @@ public class KillFx {
         shows.add(s);
     }
 
-    // =================================================================== hit, bed break and win effects (more.kfx)
+    // =================================================================== hit and win effects (more.kfx)
 
-    /** Where each kind starts in more.kfx. */
-    static final int HITS = 0, BEDS = 8, WINS = 14;
+    /** Where each kind starts: 12 hits, 8 wins (the older ones from more.kfx, then the newer ones from more3.kfx). */
+    static final int HITS = 0, WINS = 12;
     private static Effect[] more;
     private static boolean moreLoading = false;
 
@@ -298,7 +331,10 @@ public class KillFx {
         moreLoading = true;
         Thread t = new Thread(new Runnable() {
             public void run() {
-                try { more = read("more.kfx"); }
+                try {
+                    Effect[] a = read("more.kfx"), b = read("more3.kfx");
+                    more = join(java.util.Arrays.copyOfRange(a, 0, 8), java.util.Arrays.copyOfRange(b, 0, 4), java.util.Arrays.copyOfRange(a, 8, 14), java.util.Arrays.copyOfRange(b, 4, 6));
+                }
                 catch (Throwable e) { System.out.println("[OpenClient] effects could not be read: " + e); }
             }
         }, "OpenClient effects");
@@ -338,7 +374,7 @@ public class KillFx {
 
     static void readSpawn() {
         if (spawn != null) return;
-        try { spawn = read("spawn.kfx"); }
+        try { spawn = join(read("spawn.kfx"), read("spawn3.kfx")); }
         catch (Throwable e) { System.out.println("[OpenClient] spawn effects could not be read: " + e); }
     }
 
@@ -349,6 +385,7 @@ public class KillFx {
         if (warmed || spawn == null) return;
         warmed = true;
         Minecraft.getMinecraft().getTextureManager().bindTexture(TEX);
+        Minecraft.getMinecraft().getTextureManager().bindTexture(TEX3);
     }
 
     private static int lastSpawn = -1;
@@ -357,11 +394,7 @@ public class KillFx {
     static Show playSpawn(Module m, net.minecraft.client.entity.EntityPlayerSP p) {
         Effect[] all = spawn;
         if (all == null) return null;
-        int pick = m.getI("effect");
-        if (pick >= all.length) {
-            do { pick = RND.nextInt(all.length); } while (pick == lastSpawn);
-            lastSpawn = pick;
-        }
+        int pick = lastSpawn = pick(m, SpawnFx.NAMES, lastSpawn);
         Show s = new Show();
         s.e = all[pick]; s.extra = true; s.me = true; s.real = SpawnFx.REAL[pick];
         s.x = p.posX; s.y = p.posY; s.z = p.posZ; s.yaw = (float) Math.toRadians(-p.rotationYaw);
@@ -421,6 +454,105 @@ public class KillFx {
             GlStateManager.enableCull();
             GlStateManager.color(1f, 1f, 1f, 1f);
         }
+    }
+
+    /** The effect at this place in its file, for the previews. null = still loading. kind: 0 kill, 1 hit, 3 win. */
+    static Effect forPreview(int kind, int pick) {
+        load();                                                          // the person in the previews comes from this file too
+        if (kind != 0) loadMore();
+        Effect[] all = kind == 0 ? effects : more;
+        int i = pick + (kind == 1 ? HITS : kind == 3 ? WINS : 0);
+        return all == null || effects == null || i < 0 || i >= all.length ? null : all[i];
+    }
+
+    private static final Map<Effect, float[]> REACH = new HashMap<Effect, float[]>();
+
+    /** How far an effect reaches: to the side and up, in blocks (a few stray sparks do not count). */
+    static float[] reach(Effect e) {
+        float[] r = REACH.get(e);
+        if (r != null) return r;
+        float[] xs = new float[40000], ys = new float[40000];
+        int n = 0;
+        float was = strength;
+        strength = 1f;
+        float[] cam = {1f, 0f, 0f, 0f, 1f, 0f};
+        for (int k = 1; k < 10; k++) {
+            float f = (e.n - 2) * k / 10f;
+            for (Piece p : e.pieces) {
+                if (p.mesh == null || p.layer == SCYTHE || p.fin || p.at(10, (int) f, 0f) < 0.2f) continue;
+                count = 0;
+                collect(p, f, 0f, 1f, cam, 0xFFFFFF, 1f, false);
+                int step = 9 * Math.max(1, count / 9 / 12);
+                for (int i = 0; i < count && n < xs.length; i += step) { xs[n] = Math.abs(buf[i]); ys[n++] = buf[i + 1]; }
+            }
+        }
+        count = 0;
+        strength = was;
+        if (n == 0) return new float[]{1f, 2f};
+        java.util.Arrays.sort(xs, 0, n);
+        java.util.Arrays.sort(ys, 0, n);
+        r = new float[]{Math.max(0.8f, xs[(int) (n * 0.96f)]), Math.max(1f, ys[(int) (n * 0.96f)])};
+        REACH.put(e, r);
+        return r;
+    }
+
+    /**
+     * One moment of an effect in the drawing space that is set up right now (y up, 1 = one block, you look toward z).
+     * first: what stands there before the effect. seconds below 0 = only that. cam: right and up of the viewer.
+     */
+    static void preview(Module m, Effect e, float seconds, boolean fin, float yaw, float size, ResourceLocation skin, float[] cam, float[] at, Runnable first) {
+        Show s = new Show();
+        s.e = e; s.fin = fin; s.yaw = yaw; s.skin = skin; s.slim = OpenMainMenu.mySlim();
+        GlStateManager.disableLighting();
+        GlStateManager.disableCull();
+        GlStateManager.enableTexture2D();
+        GlStateManager.enableBlend();
+        GlStateManager.enableAlpha();
+        GlStateManager.enableDepth();
+        GlStateManager.depthMask(true);
+        GlStateManager.depthFunc(GL11.GL_LEQUAL);
+        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        GlStateManager.shadeModel(GL11.GL_SMOOTH);
+        try {
+            if (first != null) first.run();
+            if (seconds >= 0f) {
+                strength = m.opt("strength") == null ? 1f : m.getF("strength") / 100f;
+                GlStateManager.translate(at[0], at[1], at[2]);
+                draw(Minecraft.getMinecraft(), s, Math.min(seconds * e.fps, e.n - 1.01f) / e.fps, size, cam, m.color("color") & 0xFFFFFF);
+            }
+        } finally {
+            strength = 1f;
+            GlStateManager.depthMask(true);
+            GlStateManager.disableDepth();
+            GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1f);
+            GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+            GlStateManager.shadeModel(GL11.GL_FLAT);
+            GlStateManager.enableCull();
+            GlStateManager.color(1f, 1f, 1f, 1f);
+        }
+    }
+
+    /** A person who just stands there, with this skin (the first picture of a kill effect). */
+    static void person(float yaw, ResourceLocation skin, float[] cam) {
+        Effect e = effects[0];
+        boolean slim = OpenMainMenu.mySlim();
+        count = 0;
+        strength = 1f;
+        for (Piece p : e.pieces) {
+            if (p.layer != SKIN || p.fin) continue;
+            collect(p, 0f, yaw, 1f, cam, 0xFFFFFF, 1f, slim);
+            outer = true;
+            try { collect(p, 0f, yaw, 1f, cam, 0xFFFFFF, 1f, slim); } finally { outer = false; }
+        }
+        Minecraft.getMinecraft().getTextureManager().bindTexture(skin);
+        GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1f);
+        Tessellator te = Tessellator.getInstance();
+        WorldRenderer w = te.getWorldRenderer();
+        w.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        for (int i = 0; i < count; i += 9) w.pos(buf[i], buf[i + 1], buf[i + 2]).tex(buf[i + 3], buf[i + 4]).color(buf[i + 5], buf[i + 6], buf[i + 7], buf[i + 8]).endVertex();
+        te.draw();
+        count = 0;
     }
 
     /** Which picture of the effect we are at. */

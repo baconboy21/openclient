@@ -19,6 +19,7 @@ public abstract class AvatarRendererMixin {
             at = @At("TAIL"), require = 0)
     private void oc$tag(net.minecraft.world.entity.Avatar e, AvatarRenderState st, float pt, CallbackInfo ci) {
         try { com.openclient.NameTags.extract(e, st); } catch (Throwable ignored) {}
+        try { com.openclient.Worn.calmCape(e, st); } catch (Throwable ignored) {}
     }
 
     @Inject(method = "submitNameTag(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",

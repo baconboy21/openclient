@@ -48,7 +48,7 @@ public class ModMenu extends GuiScreen {
                 {"2", "statsoverlay", "hypixelutils", "bedwarsextras", "traphud", "resourcehud", "nametags", "heightlimit", "heightleft", "scoreboard", "cooldowns", "autogg", "killsound", "autowho", "sessionstats", "questreminder", "chatmacros", "duelsstats", "skywarsoverlay", "bridgegoals", "g_hypixel", "respawnbeep", "bedsounds"},
                 {"-1", "perfboost", "fpsboost", "menufps", "memsaver", "unfocusedfps", "rawinput", "serverbtn", "benchmark", "borderless", "colorblind", "reducemotion", "g_access", "updatecheck", "crashreports"},
                 {"3", "fullbright", "timechanger", "fog", "crosshair", "outline", "menusky", "loadscreen", "gamesky", "motionblur", "colorsat",
-                        "itemphysics", "oldanim", "celestialweather", "hidearmor", "hitcolor", "hitboxes", "hurtcam", "hotbarnums", "lowfire", "itempos", "pvplooks", "f5crosshair", "g_hand", "g_sky", "g_hits", "hitparticles", "killfx", "hitfx", "bedfx", "winfx"},
+                        "itemphysics", "oldanim", "celestialweather", "hidearmor", "hitcolor", "hitboxes", "hurtcam", "hotbarnums", "lowfire", "itempos", "pvplooks", "f5crosshair", "g_hand", "g_sky", "g_hits", "hitparticles", "killfx", "hitfx", "winfx"},
                 {"4", "textui", "hudborders", "hudthemes", "glasshud"},
                 {"5", "g_f5", "g_sprint", "combosound", "wtap", "skipfront", "zoom", "freelook", "togglesprint", "togglesneak", "smoothsneak", "smoothf5", "fovchanger", "tiktok", "discordoverlay"},
                 {"6", "chat", "chattime", "chatcopy", "gallery", "photomode", "pausemenu", "simplef3", "autocopy", "soundmixer", "afkstatus", "noachieve", "hotbarlock", "bossbar", "g_chat", "g_sounds", "g_shots", "g_popups", "g_discord"}};
@@ -482,19 +482,19 @@ public class ModMenu extends GuiScreen {
     }
 
     /** How tall a mod's preview box is (chat needs room to show its real size). */
-    private static int prevH(Module m) { Module p = previewOf(m); return p == Registry.chat || p == Registry.menuSky || p == Registry.loadScreen || p == Registry.gameSky || p == Registry.pauseMenu || p == Registry.wings || p == Registry.hats || p == Registry.masks || p == Registry.pets || p == Registry.auras || p == Registry.trails || p == Registry.killStreak || p == Registry.spawnFx || p == Registry.shotTrails || p == Registry.blockGlow ? 190 : PREV_H; }
+    private static int prevH(Module m) { Module p = previewOf(m); return p == Registry.chat || p == Registry.menuSky || p == Registry.loadScreen || p == Registry.gameSky || p == Registry.pauseMenu || p == Registry.wings || p == Registry.hats || p == Registry.masks || p == Registry.pets || p == Registry.auras || p == Registry.trails || p == Registry.killFx || p == Registry.hitFx || p == Registry.winFx || p == Registry.customSword || p == Registry.ghost || p == Registry.headless || p == Registry.killStreak || p == Registry.spawnFx || p == Registry.shotTrails || p == Registry.blockGlow || p == Registry.nametags || p == Registry.nickMod ? 190 : PREV_H; }
 
     /** Which mod's preview to show: a merged mod shows the preview of the mod inside it that has one. */
     private static Module previewOf(Module m) {
         if (m == null || !m.isGroup()) return m;
-        for (Module c : m.children) if (c == Registry.chat || c == Registry.hitColor || c == Registry.gameSky) return c;
+        for (Module c : m.children) if (c == Registry.chat || c == Registry.hitColor || c == Registry.gameSky || c == Registry.nickMod) return c;
         return null;
     }
 
     private static boolean hasPreview(Module m) {
         if (m != null && m.isGroup()) return previewOf(m) != null;
         return m instanceof HudElement || m == Registry.crosshair || m == Registry.nametags || m == Registry.outline
-                || m == Registry.hitColor || m == Registry.fog || m == Registry.heightLimit || m == Registry.hotbarLock || m == Registry.chat || m == Registry.menuSky || m == Registry.loadScreen || m == Registry.gameSky || m == Registry.pauseMenu || m == Registry.wings || m == Registry.hats || m == Registry.masks || m == Registry.pets || m == Registry.auras || m == Registry.trails || m == Registry.killStreak || m == Registry.spawnFx || m == Registry.blockGlow || m == Registry.shotTrails;
+                || m == Registry.hitColor || m == Registry.fog || m == Registry.heightLimit || m == Registry.hotbarLock || m == Registry.chat || m == Registry.menuSky || m == Registry.loadScreen || m == Registry.gameSky || m == Registry.pauseMenu || m == Registry.wings || m == Registry.hats || m == Registry.masks || m == Registry.pets || m == Registry.auras || m == Registry.trails || m == Registry.killFx || m == Registry.hitFx || m == Registry.winFx || m == Registry.customSword || m == Registry.ghost || m == Registry.headless || m == Registry.nickMod || m == Registry.killStreak || m == Registry.spawnFx || m == Registry.blockGlow || m == Registry.shotTrails;
     }
 
     // ---------------------------------------------------------------- option rows
@@ -1105,19 +1105,8 @@ public class ModMenu extends GuiScreen {
             GlStateManager.scale(1f / ms, 1f / ms, 1f);     // same size as in the game
             Crosshair.draw(m, 0f, 0f);
             GlStateManager.popMatrix();
-        } else if (m == Registry.nametags) {
-            StringBuilder sb = new StringBuilder();
-            if (m.getB("star")) sb.append("§7[§f120✫§7] ");
-            sb.append("§fSomePlayer");
-            if (m.getB("ping")) sb.append(" §a45ms");
-            String s = sb.toString();
-            GlStateManager.pushMatrix();
-            GlStateManager.translate(cx, cy, 0f);
-            GlStateManager.scale(1f / ms, 1f / ms, 1f);
-            int sw = mc.fontRendererObj.getStringWidth(s);
-            if (m.getB("bg")) Gui.drawRect(-sw / 2 - 2, -5, sw / 2 + 2, 5, 0x55000000);
-            mc.fontRendererObj.drawString(s, -sw / 2, -4, 0xFFFFFFFF, m.getB("shadow"));
-            GlStateManager.popMatrix();
+        } else if (m == Registry.nametags || m == Registry.nickMod) {
+            drawTag(m, x, y, w, h, cx);
         } else if (m == Registry.outline) {
             int c = m.color("color"), t = (int) m.getF("thick");
             int s = 22, bx = cx - s / 2, by = cy - s / 2;
@@ -1186,11 +1175,25 @@ public class ModMenu extends GuiScreen {
             GlStateManager.disableDepth();
             GlStateManager.color(1f, 1f, 1f, 1f);
             if (!m.isOnSelf()) f6.draw("Turned off right now", x + w - 9 - f6.w("Turned off right now"), y + 6, 0xFF8A94AD, false);
-        } else if (m == Registry.killStreak || m == Registry.spawnFx || m == Registry.blockGlow || m == Registry.shotTrails) {
+        } else if (m == Registry.ghost || m == Registry.headless) {
+            float yaw = (System.currentTimeMillis() % 12000L) / 12000f * 360f;
+            try { OpenMainMenu.preview(cx, y + h - 20, 72f, yaw, m); } catch (Throwable t) { Knives.logOnce("cosmetic preview", t); }
+            GlStateManager.enableBlend();
+            GlStateManager.disableDepth();
+            GlStateManager.color(1f, 1f, 1f, 1f);
+            if (!m.isOnSelf()) f6.draw("Turned off right now", x + w - 9 - f6.w("Turned off right now"), y + 6, 0xFF8A94AD, false);
+        } else if (m == Registry.customSword) {
+            try { KnifePreview.inBox(Math.round((x + 1) * ppu), mc.displayHeight - Math.round((y + h - 1) * ppu), Math.round((w - 2) * ppu), Math.round((h - 2) * ppu)); } catch (Throwable t) { Knives.logOnce("sword preview", t); }
+            GlStateManager.enableBlend();
+            GlStateManager.disableDepth();
+            GlStateManager.color(1f, 1f, 1f, 1f);
+            if (!m.isOnSelf()) f6.draw("Turned off right now", x + w - 9 - f6.w("Turned off right now"), y + 6, 0xFF8A94AD, false);
+        } else if (FxPreview.kindOf(m) >= 0 || m == Registry.killStreak || m == Registry.spawnFx || m == Registry.blockGlow || m == Registry.shotTrails) {
             try { FxPreview.draw(m, x, y, w, h, cx); } catch (Throwable t) { Knives.logOnce("effect preview", t); }
             GlStateManager.enableBlend();
             GlStateManager.disableDepth();
             GlStateManager.color(1f, 1f, 1f, 1f);
+            if (FxPreview.kindOf(m) >= 0) f7.draw(FxPreview.fxLabel(m), x + 9, y + h - 15, 0xFFE7EBF5, false);
             if (m == Registry.spawnFx) f7.draw(FxPreview.spawnLabel(), x + 9, y + h - 15, 0xFFE7EBF5, false);
             if (m == Registry.killStreak) f7.draw(FxPreview.label(), x + 9, y + h - 15, 0xFFE7EBF5, false);
             if (m == Registry.shotTrails) { f7.draw("Arrow", x + 9, y + 24, 0xFFE7EBF5, false); f7.draw("Pearl", x + 9, y + 24 + (h - 24) / 2, 0xFFE7EBF5, false); }
@@ -1202,6 +1205,29 @@ public class ModMenu extends GuiScreen {
             f6.draw("Y " + (int) m.getF("limit"), x + w - 44, y + 6, 0xFFE7EBF5, false);
         }
         unclip();
+    }
+
+    /** You with your own skin and your name over your head, just like in the game (Name Tags, and Name and Rank). */
+    private void drawTag(Module m, int x, int y, int w, int h, int cx) {
+        boolean tags = m == Registry.nametags, on = m.parent == null ? m.isOnSelf() : m.parent.isOnSelf();
+        String s = NameTags.previewText(tags);
+        int sw = mc.fontRendererObj.getStringWidth(s);
+        boolean under = tags && m.getB("under");
+        float size = tags ? m.getF("scale") : 1f, lines = under ? 20f : 10f, body = Math.min(62f, (h - 34f) / (1.92f + lines * 0.02667f * size)), feet = y + h - 14f, yaw = 24f * (float) Math.sin((System.currentTimeMillis() % 7000L) / 7000.0 * Math.PI * 2);
+        float k = Math.min(0.02667f * body * size, (w - 24f) / Math.max(1, sw + 4)), top = Math.min(feet - 2.3f * body, feet - 1.92f * body - lines * k);      // a very big tag never covers your head
+        try { OpenMainMenu.preview(cx, feet, body, yaw, m); } catch (Throwable t) { Knives.logOnce("name preview", t); }
+        GlStateManager.enableBlend();
+        GlStateManager.disableDepth();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        GlStateManager.pushMatrix();
+        GlStateManager.translate((float) cx, top, 0f);
+        GlStateManager.scale(k, k, 1f);
+        if (!tags || m.getB("bg")) Gui.drawRect(-sw / 2 - 2, -1, sw / 2 + 2, 9, 0x4D000000);
+        mc.fontRendererObj.drawString(s, -sw / 2, 0, 0xFFFFFFFF, tags && m.getB("shadow"));
+        if (under) { String u = "20 \u00a7c\u2764"; mc.fontRendererObj.drawString(u, -mc.fontRendererObj.getStringWidth(u) / 2, 10, 0xFFFFFFFF, m.getB("shadow")); }
+        GlStateManager.popMatrix();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        if (!on) f6.draw("Turned off right now", x + w - 9 - f6.w("Turned off right now"), y + 6, 0xFF8A94AD, false);
     }
 
     private static final String[] CHAT_SAMPLE = {
@@ -2184,6 +2210,20 @@ public class ModMenu extends GuiScreen {
     // ---------------------------------------------------------------- Changelog + Credits
     private static final String[][] CHANGELOG = {
             {"h", "OpenClient " + OpenClient.VERSION},
+            {"h", "New in 3.6"},
+            {"b", "7 new Kill Effects: Dust Snap, Ghost Train, Shadow Clones, Giant Hand, Arcade K.O., Time Stop and Dragon Bite. That makes 23."},
+            {"b", "9 more effects: Hit (Comic, Slash, Hearts, Pixels), Win (Spotlight, Meteor Shower) and Spawn (Elevator, Summoning Circle, Paper Plane)."},
+            {"b", "3 new auras and 4 new trails: Galaxy, Water Dragon and Money auras. Money, Water, Pixel and Footprints trails."},
+            {"b", "New Bow and Pearl Trails: Shadow, Money and Dragon. New Block Trails: Ripple, Neon and Petals."},
+            {"b", "Better name previews: Name Tags and Name and Rank show you with your own skin and your real name over your head, just like in the game."},
+            {"b", "Removed: all Bed Break Effects and the old Glitch kill effect."},
+            {"h", "New in 3.5"},
+            {"b", "12 new small wings, made like real ones with bones and stretched skin: White Bat (3D), Crystal Bat, Cyber Bat, Sakura Bat, Galaxy, Lightning, Emerald, Gold King, Phoenix, Shadow, Ocean and Aurora. The old ones are still there."},
+            {"b", "More previews: Kill, Hit and Win Effects, Custom Sword, Ghost Module, Headless and Name and Rank now show how they look right in their settings."},
+            {"b", "Kill, Hit and Win Effects moved to the Cosmetics page, next to Spawn Effects and Kill Streaks."},
+            {"b", "Wings never show in first person anymore, so nothing is in your way. You see them in F5 and in your inventory."},
+            {"h", "New in 3.4.1"},
+            {"b", "Fixed: your cape covered your wings when you walked. The wings are on top of the cape now, and the cape stays calm under them."},
             {"h", "New in 3.4"},
             {"b", "Small wings (new): 7 of them, one wing on each side and close to your back, so they do not cover your screen in F5: Small Angel, Small Raven, Little Dragon, Small Crystal, Small Cyber, Small Sakura and White Bat. The big ones are still there."},
             {"b", "Fixed: a crash of Minecraft itself with acacia and dark oak trees (\"Cannot set property variant to oak\")."},
@@ -2280,13 +2320,13 @@ public class ModMenu extends GuiScreen {
             {"b", "Scythe (Custom Sword): a grim reaper scythe with a black pole, a glowing blue blade and a skull, for every sword, made in Blender. You swing it with one hand. One click is a big slash, and more clicks play a combo (pick 3, 4 or 5 hits) that loops back to hit 1; the 5-hit combo ends with a full spin and a slam. Blocking raises it, and block-hitting slashes with the guard still up. F inspects it: both hands spin it in a circle. Three skins on one button: Blue Reaper, Black and White, and Real Scythe (a wooden pole and worn steel). Uses your own skin's arms. Only a picture: it never changes how or when you hit."},
             {"b", "Green Saber (Custom Sword): a curved green blade with black cracks, five round holes, a silver edge and gold parts, for every sword, made in Blender. You hold it with one hand. One click is one slash, and more clicks play a combo (pick 3, 4 or 5 hits) that speeds up a little when you click faster and loops back to hit 1; the 5-hit combo ends with a full spin and a slam. Blocking raises it, and block-hitting slashes with the guard still up. F inspects it: you see both sides, then it spins in a circle. Your own blade color works on it too. Uses your own skin's arm. Only a picture: it never changes how or when you hit."},
             {"b", "Custom Sword colors: turn on \"Different color for each sword\" and give your wood, stone, iron, gold and diamond swords their own color. It works with every knife, and the Scythe's glow and the katana's trail use your color too. White = the knife's own look."},
-            {"b", "Kill Effects: a show where the player you killed was, wearing their own skin. 17 effects made in Blender: Sakura, Lightning, Reaper, Fire Tornado, Black Hole, Heaven, Meteor, Glitch, Sword Rain, Soul Rip, Kraken, Domain, One Slash, Supernova, Orbital Laser, Midas and UFO, or Random. Pick all kills or final kills only (final kills get a bigger version), and change the color, size and speed. Only you see it."},
+            {"b", "Kill Effects: a show where the player you killed was, wearing their own skin. 16 effects made in Blender: Sakura, Lightning, Reaper, Fire Tornado, Black Hole, Heaven, Meteor, Sword Rain, Soul Rip, Kraken, Domain, One Slash, Supernova, Orbital Laser, Midas and UFO, or Random. Pick all kills or final kills only (final kills get a bigger version), and change the color, size and speed. Only you see it."},
             {"b", "Hats (new, Cosmetics): huge horns growing out of the upper sides of your head and pointing up, with a glowing fireball burning between them, and both gently float and sway in place. Sliders for size, height, spread and fire size, plus a fire color. Only you see it."},
             {"b", "A fresh start: new players begin with every mod turned off, so you only turn on what you want. The Server Button, Discord Status, Auto Save, Main Menu FPS and Performance Boost stay on. If you already use OpenClient, nothing of yours changes."},
             {"b", "Automatic FPS boost: the first time you start OpenClient it puts Minecraft's own settings on their fastest values for you, with or without OptiFine. Your render distance stays the same."},
             {"b", "Smaller HUD: every HUD piece and the chat text start small for new players and in a Clean Profile. Make them bigger with the Size slider."},
             {"b", "Cosmetic Settings (new, Cosmetics): effects quality (Low, Medium, High, or Auto that follows your FPS), one key that hides every cosmetic (H), and first person settings."},
-            {"b", "First person: wings, auras, trails, pets and Custom Sword have a Show in first person switch. They show at the edges of your screen, and never in the middle where you aim. Hats and masks never show in first person."},
+            {"b", "First person: auras, trails, pets and Custom Sword have a Show in first person switch. They show at the edges of your screen, and never in the middle where you aim. Wings, hats and masks never show in first person."},
             {"b", "Wings and Hats: a live preview with your own skin, and sliders to move, tilt and open them. They also show on your title screen character."},
             {"b", "The mod menu shows your real face on the title screen too, not Steve or Alex."},
             {"b", "Dressing Room (new, Cosmetics): your own character with everything you can wear. 8 matching sets (Sakura, Inferno, Void, Frost, Cyber, Reaper, Emerald, Holy), a list to swap single pieces, a random outfit button, day and night, and a look at it in the real game in F5 or first person."},
@@ -2317,7 +2357,7 @@ public class ModMenu extends GuiScreen {
             {"b", "HUD Themes (new): One click gives your whole HUD matching colors, borders and backgrounds. 9 looks, plus one that matches your outfit, with an Undo button."},
             {"b", "Block Trails (new): Blocks you place glow for about a second, in their own color or yours. 3 styles."},
             {"b", "Bow and Pearl Trails (new): Sakura, Fire, Lightning, Galaxy, Rainbow or Frost behind your own arrows and pearls, each with its own style."},
-            {"b", "Hit, Bed and Win Effects (new): 8 effects when you hit, 6 when a bed breaks and 6 when you win a Bed Wars game."},
+            {"b", "Hit and Win Effects (new): 8 effects when you hit and 6 when you win a Bed Wars game."},
             {"b", "Weapon skins: the Katana, Karambit, Scythe and Saber now have 8 skins each."},
             {"b", "8 painted skies for Game Sky: they also work as your title screen background, together with the new Cherry Valley and Neon City scenes."},
             {"b", "Black Hole kill effect: calmer, so you can really see the black hole."},
@@ -2545,8 +2585,7 @@ public class ModMenu extends GuiScreen {
                 }
             } else if (type == Module.Opt.CYCLE) {
                 if (vx >= right - 160) {
-                    int n = o.choices.length;
-                    sel.setOpt(o, (sel.getI(o.key) + (btn == 1 ? n - 1 : 1)) % n);
+                    sel.setOpt(o, o.next(sel.getI(o.key), btn == 1 ? -1 : 1));
                 }
             } else if (type == Module.Opt.TEXT) {
                 if (vx >= right - 210) { editing = o; editBuf = sel.getS(o.key); }

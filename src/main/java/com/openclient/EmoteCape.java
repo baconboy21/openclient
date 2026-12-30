@@ -37,7 +37,9 @@ final class EmoteCape extends LayerCape {
     public void doRenderLayer(AbstractClientPlayer p, float limb, float amount, float pt, float age, float headYaw, float headPitch, float scale) {
         if (Emotes.bare(p)) return;
         Emotes.Model m = r.getMainModel() instanceof Emotes.Model ? (Emotes.Model) r.getMainModel() : null;
+        boolean under = Wings.worn(p);
         if (m == null || !m.torsoOn || !Emotes.isActive(p.getUniqueID())) {
+            if (under) { underWings(p, amount, pt, scale); return; }
             super.doRenderLayer(p, limb, amount, pt, age, headYaw, headPitch, scale);
             return;
         }
@@ -49,7 +51,7 @@ final class EmoteCape extends LayerCape {
         float[] b = Emotes.bodyNow(p.getUniqueID(), mine);
         if (b == null) b = new float[6];
         float[] body = mul(mul(rx(-b[3]), ry(-b[4])), rz(b[5])), up = mul(mul(rz(m.troll), ry(m.tyaw)), rx(m.tpitch)), w = mul(body, up);
-        move(c, w, world(body, up, m, b, 0f, 0f, 2f), Emotes.time(p.getUniqueID()));
+        move(c, w, world(body, up, m, b, 0f, 0f, 2f), Emotes.time(p.getUniqueID()), under);
 
         // how it is shown: the same, but it lies down on the floor instead of going through it
         float[][] at = new float[N + 1][3];
@@ -78,10 +80,32 @@ final class EmoteCape extends LayerCape {
         m.upperBodyTransform(scale);
         draw(at, c.shown, scale);
         GlStateManager.popMatrix();
+        if (under) Wings.overCape((c.shown[0] + c.shown[1]) / 2f, 0f, 2f);
+    }
+
+    /** The cape while you wear wings: the same as Minecraft's, but it stays close to your back, so the wings are on top of it. */
+    private void underWings(AbstractClientPlayer p, float amount, float pt, float scale) {
+        if (!p.hasPlayerInfo() || p.isInvisible() || !p.isWearing(EnumPlayerModelParts.CAPE) || p.getLocationCape() == null) return;
+        double dx = p.prevChasingPosX + (p.chasingPosX - p.prevChasingPosX) * pt - (p.prevPosX + (p.posX - p.prevPosX) * pt);
+        double dy = p.prevChasingPosY + (p.chasingPosY - p.prevChasingPosY) * pt - (p.prevPosY + (p.posY - p.prevPosY) * pt);
+        double dz = p.prevChasingPosZ + (p.chasingPosZ - p.prevChasingPosZ) * pt - (p.prevPosZ + (p.posZ - p.prevPosZ) * pt);
+        double yaw = Math.toRadians(p.prevRenderYawOffset + (p.renderYawOffset - p.prevRenderYawOffset) * pt);
+        float lift = clamp((float) dy * 10f, -6f, 32f), back = Math.max(0f, (float) (dx * Math.sin(yaw) - dz * Math.cos(yaw)) * 100f);
+        boolean sneak = p.isSneaking();
+        float a = Wings.hang(6f + back / 2f + lift, amount) + (sneak ? 25f : 0f), y = sneak ? 2.27f : 0f, z = sneak ? 1.72f : 2f;
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        r.bindTexture(p.getLocationCape());
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(0f, y * 0.0625f, z * 0.0625f);
+        GlStateManager.rotate(a, 1f, 0f, 0f);
+        GlStateManager.rotate(180f, 0f, 1f, 0f);
+        r.getMainModel().renderCape(scale);
+        GlStateManager.popMatrix();
+        Wings.overCape(a, y, z);
     }
 
     /** Swings the cape: it wants to hang down, stays behind when you move and opens up when you spin. */
-    private static void move(Cloth c, float[] w, float[] neck, float t) {
+    private static void move(Cloth c, float[] w, float[] neck, float t, boolean under) {
         float dt = t - c.t;
         boolean fresh = c.t < 0f || dt < 0f || dt > 0.5f;
         float gx = w[3], gy = w[4], gz = w[5];                                     // which way is down, seen from your back
@@ -97,6 +121,7 @@ final class EmoteCape extends LayerCape {
             side += clamp(-lx * 0.6f, -30f, 30f);
         }
         want = clamp(want + flare, 3f, 172f);
+        if (under) { want = Wings.hang(want, 0f); side = 0f; }                      // your wings hold it down
         c.m = w; c.neck = neck; c.t = t;
         if (fresh) {
             for (int i = 0; i < N; i++) { c.a[i] = c.shown[i] = want; c.va[i] = 0f; }

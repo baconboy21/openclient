@@ -136,8 +136,8 @@ public class Cosmetics {
     /** The last thing in the world, right before Minecraft draws your hand on top. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onWorldLast(RenderWorldLastEvent e) {
-        boolean wings = first(Registry.wings) && !Wings.covered(Minecraft.getMinecraft().thePlayer), pet = first(Registry.pets);
-        if (!wings && !pet) return;
+        boolean pet = first(Registry.pets);          // wings never show in first person
+        if (!pet) return;
         Minecraft mc = Minecraft.getMinecraft();
         net.minecraft.client.entity.EntityPlayerSP p = mc.thePlayer;
         if (p == null || mc.getRenderViewEntity() != p || mc.gameSettings.thirdPersonView != 0 || mc.gameSettings.hideGUI || p.isPlayerSleeping()
@@ -160,12 +160,6 @@ public class Cosmetics {
             HandRender.lens(mc, e.partialTicks);
             HandRender.camEffects(mc, e.partialTicks);
             float age = p.ticksExisted + e.partialTicks;
-            if (wings) {
-                GlStateManager.pushMatrix();
-                Wings.firstPerson(p, age, p.prevRotationPitch + (p.rotationPitch - p.prevRotationPitch) * e.partialTicks,
-                        p.prevLimbSwingAmount + (p.limbSwingAmount - p.prevLimbSwingAmount) * e.partialTicks);
-                GlStateManager.popMatrix();
-            }
             if (pet) {
                 float yaw = p.prevRotationYaw + (p.rotationYaw - p.prevRotationYaw) * e.partialTicks, lag = p.prevRenderArmYaw + (p.renderArmYaw - p.prevRenderArmYaw) * e.partialTicks - yaw;
                 GlStateManager.pushMatrix();

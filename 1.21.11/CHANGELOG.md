@@ -1,5 +1,35 @@
 # Changelog
 
+## New in 3.6
+
+- **7 new Kill Effects:** Dust Snap, Ghost Train, Shadow Clones, Giant Hand, Arcade K.O., Time Stop and Dragon Bite. That makes 23.
+
+- **9 more effects:** Hit (Comic, Slash, Hearts, Pixels), Win (Spotlight, Meteor Shower) and Spawn (Elevator, Summoning Circle, Paper Plane).
+
+- **3 new auras and 4 new trails:** Galaxy, Water Dragon and Money auras. Money, Water, Pixel and Footprints trails.
+
+- **New Bow and Pearl Trails:** Shadow, Money and Dragon. New Block Trails: Ripple, Neon and Petals.
+
+- **Better name previews:** Name Tags and Name and Rank show you with your own skin and your real name over your head, just like in the game.
+
+- **Removed:** all Bed Break Effects and the old Glitch kill effect.
+
+## New in 3.5
+
+- **12 new small wings:** made like real ones, with bones and stretched skin: White Bat (3D), Crystal Bat, Cyber Bat, Sakura Bat, Galaxy, Lightning, Emerald, Gold King, Phoenix, Shadow, Ocean and Aurora. The old ones are still there.
+
+- **More previews:** Kill, Hit and Win Effects, Custom Sword, Ghost Module, Headless and Name and Rank now show how they look right in their settings.
+
+- Kill, Hit and Win Effects moved to the Cosmetics page, next to Spawn Effects and Kill Streaks.
+
+- **Wings never show in first person anymore,** so nothing is in your way. You see them in F5 and in your inventory.
+
+- **Fixed:** soft glows were missing in the previews and on the title screen character.
+
+## New in 3.4.1
+
+- **Fixed:** your cape covered your wings when you walked. The wings are on top of the cape now, and the cape stays calm under them.
+
 ## New in 3.4
 
 - **Small wings (new):** 7 of them, one wing on each side and close to your back, so they do not cover your screen in F5: Small Angel, Small Raven, Little Dragon, Small Crystal, Small Cyber, Small Sakura and White Bat. The big ones are still there.
@@ -179,7 +209,7 @@ Custom swords, wings, hats, pets, auras, kill effects, spawn effects, skies, loa
 
 - **Custom Sword colors:** Turn on "Different color for each sword" and give your wood, stone, iron, gold and diamond swords their own color. It works with every knife, and the Scythe's glow and the katana's trail use your color too. White = the knife's own look.
 
-- **Kill Effects:** A show where the player you killed was, wearing their own skin. 17 effects made in Blender: Sakura, Lightning, Reaper, Fire Tornado, Black Hole, Heaven, Meteor, Glitch, Sword Rain, Soul Rip, Kraken, Domain, One Slash, Supernova, Orbital Laser, Midas and UFO, or Random. Pick all kills or final kills only (final kills get a bigger version), and change the color, size and speed. Only you see it.
+- **Kill Effects:** A show where the player you killed was, wearing their own skin. 16 effects made in Blender: Sakura, Lightning, Reaper, Fire Tornado, Black Hole, Heaven, Meteor, Sword Rain, Soul Rip, Kraken, Domain, One Slash, Supernova, Orbital Laser, Midas and UFO, or Random. Pick all kills or final kills only (final kills get a bigger version), and change the color, size and speed. Only you see it.
 
 - **Hats (new, Cosmetics):** Huge horns growing out of the upper sides of your head and pointing up, with a glowing fireball burning between them, and both gently float and sway in place. Sliders for size, height, spread and fire size, plus a fire color. Only you see it.
 
@@ -191,7 +221,7 @@ Custom swords, wings, hats, pets, auras, kill effects, spawn effects, skies, loa
 
 - **Cosmetic Settings (new, Cosmetics):** Effects quality (Low, Medium, High, or Auto that follows your FPS), one key that hides every cosmetic (H), and first person settings.
 
-- **First person:** Wings, auras, trails, pets and Custom Sword have a Show in first person switch. They show at the edges of your screen, and never in the middle where you aim. Hats and masks never show in first person.
+- **First person:** Auras, trails, pets and Custom Sword have a Show in first person switch. They show at the edges of your screen, and never in the middle where you aim. Wings, hats and masks never show in first person.
 
 - **Wings and Hats:** A live preview with your own skin, and sliders to move, tilt and open them. They also show on your title screen character.
 
@@ -253,7 +283,7 @@ Custom swords, wings, hats, pets, auras, kill effects, spawn effects, skies, loa
 
 - **Bow and Pearl Trails (new):** Sakura, Fire, Lightning, Galaxy, Rainbow or Frost behind your own arrows and pearls, each with its own style.
 
-- **Hit, Bed and Win Effects (new):** 8 effects when you hit, 6 when a bed breaks and 6 when you win a Bed Wars game.
+- **Hit and Win Effects (new):** 8 effects when you hit and 6 when you win a Bed Wars game.
 
 - **Weapon skins:** The Katana, Karambit, Scythe and Saber now have 8 skins each.
 

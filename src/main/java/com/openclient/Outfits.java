@@ -15,7 +15,7 @@ import java.util.TreeMap;
 /** Matching sets, your saved outfits (with favorites and a key to switch) and the random outfit. */
 public class Outfits {
     /** Everything that belongs to an outfit. Effects (kill, hit, bed, win) are saved in outfits too, but sets leave them alone. */
-    static final String[] WEAR = {"wings", "hats", "masks", "pets", "auras", "trails", "customsword"}, FX = {"killfx", "hitfx", "bedfx", "winfx", "spawnfx"};
+    static final String[] WEAR = {"wings", "hats", "masks", "pets", "auras", "trails", "customsword"}, FX = {"killfx", "hitfx", "winfx", "spawnfx"};
 
     static final class Outfit {
         String name = "Outfit";
@@ -190,7 +190,7 @@ public class Outfits {
         String k = keys[s.getI("knife")];
         return new Object[][]{{"Wings", Registry.wings, "wing"}, {"Hat", Registry.hats, "hat"}, {"Mask", Registry.masks, "mask"}, {"Pet", Registry.pets, "pet"},
                 {"Aura", Registry.auras, "aura"}, {"Trail", Registry.trails, "trail"}, {"Sword", s, "knife"}, {"Sword skin", s, k},
-                {"Kill effect", Registry.killFx, first(Registry.killFx)}, {"Hit effect", Registry.hitFx, first(Registry.hitFx)}, {"Bed effect", Registry.bedFx, first(Registry.bedFx)}, {"Win effect", Registry.winFx, first(Registry.winFx)}};
+                {"Kill effect", Registry.killFx, first(Registry.killFx)}, {"Hit effect", Registry.hitFx, first(Registry.hitFx)}, {"Win effect", Registry.winFx, first(Registry.winFx)}};
     }
 
     private static String first(Module m) {

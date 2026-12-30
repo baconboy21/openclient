@@ -22,7 +22,12 @@ public class Stars {
     /** The colored "[123✫]" text, or "" when the module is off or the number is not usable. */
     public static String text() {
         Module m = Registry.stars;
-        if (m == null || !m.isOn()) return "";
+        return m == null || !m.isOn() ? "" : look();
+    }
+
+    /** The same, also while the mod is off (for its preview). */
+    static String look() {
+        Module m = Registry.stars;
         int c = count();
         if (c < 0) return "";
         return style(Bedwars.format(c), m);

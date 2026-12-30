@@ -19,7 +19,7 @@ import java.util.List;
 
 /** Blocks you place light up for a moment. It only looks at your own clicks and only draws: nothing is sent to the server. */
 public class BlockGlow {
-    static final String[] STYLES = {"Glow", "Wave", "Sparkles"};
+    static final String[] STYLES = {"Glow", "Wave", "Sparkles", "Ripple", "Neon", "Petals"};
 
     private static final class Spot { BlockPos pos; Block block; IBlockState before; long at; int color; }
 
@@ -105,6 +105,7 @@ public class BlockGlow {
 
     /** One block with its lowest corner at x, y, z. q: 0 = just placed, 1 = over. Call between Glow.start and Glow.draw. */
     static void paint(int style, float x, float y, float z, float q, int c, int seed) {
+        if (style >= 3) { NewStyles.block(style, x, y, z, q, seed); return; }
         float a = q < 0.3f ? 1f : (1f - q) / 0.7f, g = 0.004f + (style == 1 ? 0.10f * q : 0f), s0 = -g, s1 = 1f + g;
         float[][] k = new float[8][];
         for (int i = 0; i < 8; i++) k[i] = new float[]{x + ((i & 1) == 0 ? s0 : s1), y + ((i & 2) == 0 ? s0 : s1), z + ((i & 4) == 0 ? s0 : s1)};

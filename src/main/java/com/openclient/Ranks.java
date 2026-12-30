@@ -18,7 +18,12 @@ public class Ranks {
     /** The tag, like "§b[MVP§c+§b]". Empty when no rank is chosen. */
     public static String tag() {
         Module m = Registry.ranks;
-        if (m == null || !m.isOn()) return "";
+        return m == null || !m.isOn() ? "" : look();
+    }
+
+    /** The same, also while the mod is off (for its preview). */
+    static String look() {
+        Module m = Registry.ranks;
         int r = m.getI("rank");
         char plus = PLUS_CODES[Math.max(0, Math.min(PLUS_CODES.length - 1, m.getI("plus")))];
         switch (r) {

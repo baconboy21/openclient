@@ -15,7 +15,7 @@ final class HudThemes {
             new Look("Cyber", 0xD9FBFF, 0x07131F, 0.68f, 0x00E5FF, 0xFF4BDD), new Look("Reaper", 0xF2F2F2, 0x0B0B0D, 0.70f, 0x8A8A92, 0xFF5A5F),
             new Look("Emerald", 0xDDFFEE, 0x06231A, 0.64f, 0x2EE6A0, 0x5CFFC0), new Look("Holy", 0xFFF6DC, 0x2B220C, 0.60f, 0xFFD060, 0xFFE8A8),
             new Look("Blood Moon", 0xFFE0DC, 0x2A0608, 0.66f, 0xFF3B30, 0xFF7A5C)};
-    private static final int[] BY_WINGS = {7, 2, 1, 0, 3, 6, 0, 4, 5, 4, 8}, BY_AURA = {1, 4, 0, 6, 2, 3, 7};
+    private static final int[] BY_WINGS = {7, 2, 1, 0, 3, 6, 0, 4, 5, 4, 8}, BY_AURA = {1, 4, 0, 6, 2, 3, 7, 2, 3, 6};
     private static Map<String, String> before = null;
 
     private static boolean known(String k) { return k.equals("bg") || k.equals("tcolor") || k.equals("bgcol") || k.equals("bgalpha") || k.equals("rounded") || k.equals("border") || k.equals("bordercol") || k.equals("accentbar") || k.equals("accentcol") || k.equals("rainbow"); }

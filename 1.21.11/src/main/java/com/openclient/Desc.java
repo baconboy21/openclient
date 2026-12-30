@@ -70,14 +70,13 @@ public final class Desc {
         d.put("glasshud", "Frosted glass on the HUD, hotbar, chat and inventory.");
         d.put("outfits", "Matching sets, saved outfits and a random outfit, on your own character.");
         d.put("hitfx", "A small burst where you hit someone: sparks, petals, ice and more.");
-        d.put("bedfx", "Beds near you break with a big show.");
         d.put("spawnfx", "Arrive with a superhero landing, a portal, a UFO and more.");
         d.put("killstreak", "Your aura grows at 3, 5 and 10 kills, with a burst.");
         d.put("blockglow", "Blocks you place glow for a second.");
-        d.put("shottrails", "Fire, petals, a galaxy and more behind your arrows and pearls.");
+        d.put("shottrails", "Fire, petals, a dragon and more behind your arrows and pearls.");
         d.put("hudthemes", "One click: matching colors for your whole HUD.");
         d.put("winfx", "Fireworks, a golden dragon and more when you win.");
-        d.put("auras", "Fire, lightning, petals, runes and more around your feet.");
+        d.put("auras", "Fire, petals, a water dragon, money and more around your feet.");
         d.put("trails", "What you leave behind while you run.");
         d.put("pets", "A little friend that floats next to you.");
         d.put("heightlimit", "Shows a grid near the build limit.");

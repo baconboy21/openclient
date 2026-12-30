@@ -18,6 +18,13 @@ public class Module {
         public float startNum = Float.NaN;   // what new players and the Reset button get, when that is not defNum
         public boolean defBool;
         public String[] choices;
+        int[] order;                 // in which order a click goes through the choices ("Random" always comes last)
+        /** The choice that comes after (or before) this one. */
+        public int next(int now, int by) {
+            int n = order.length, at = 0;
+            for (int i = 0; i < n; i++) if (order[i] == now) at = i;
+            return order[((at + by) % n + n) % n];
+        }
         public String defText = "";
         public int maxLen = 40;
         public String buttonText = "Go";
@@ -138,9 +145,19 @@ public class Module {
         return add(o);
     }
 
+    /** Newer choices are added after "Random", so a saved number keeps its meaning. On screen "Random" is still the last one. */
+    static int[] order(String[] choices) {
+        int[] o = new int[choices.length];
+        int n = 0, r = -1;
+        for (int i = 0; i < choices.length; i++) if (choices[i].equals("Random")) r = i; else o[n++] = i;
+        if (r >= 0) o[n] = r;
+        return o;
+    }
+
     public Module cycle(String key, String label, String[] choices, int def) {
         Opt o = new Opt(Opt.CYCLE, key, label);
         o.choices = choices; o.defNum = def;
+        o.order = order(choices);
         return add(o);
     }
 

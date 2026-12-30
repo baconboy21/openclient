@@ -136,10 +136,10 @@ public class Cosmetics {
         return 1f - bridge;
     }
 
-    /** Right before Minecraft draws your hand (called by HandItemMixin): your wings and your pet at the edges of your view. */
+    /** Right before Minecraft draws your hand (called by HandItemMixin): your pet at the edge of your view. */
     static void firstPerson(LocalPlayer p, float pt) {
-        boolean wings = first(Registry.wings) && !Wings.covered(p), pet = first(Registry.pets);
-        if (!wings && !pet || p.isInvisible() || p.isRemoved() || Emotes.bare(p)) return;
+        boolean pet = first(Registry.pets);          // wings never show in first person
+        if (!pet || p.isInvisible() || p.isRemoved() || Emotes.bare(p)) return;
         Minecraft mc = Minecraft.getMinecraft();
         try {
             com.openclient.gl.Gl.lightmap(false);
@@ -156,11 +156,6 @@ public class Cosmetics {
             GlStateManager.enableCull();
             GlStateManager.enableTexture2D();
             float age = p.tickCount + pt;
-            if (wings) {
-                GlStateManager.pushMatrix();
-                Wings.firstPerson(p, age, p.xRotO + (p.getXRot() - p.xRotO) * pt, Old.limb(p, pt));
-                GlStateManager.popMatrix();
-            }
             if (pet) {
                 float yaw = p.yRotO + (p.getYRot() - p.yRotO) * pt, lag = p.yBobO + (p.yBob - p.yBobO) * pt - yaw;
                 GlStateManager.pushMatrix();

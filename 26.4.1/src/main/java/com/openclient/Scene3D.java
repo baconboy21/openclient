@@ -41,6 +41,27 @@ public final class Scene3D {
         Gfx.g.guiRenderState.addPicturesInPictureState(new State(in, what, gui, ax, ay, bx, by, 1f, sc, bounds));
     }
 
+    /**
+     * Minecraft leaves out every spot of the little picture that is fully empty, and light alone counts as empty: glows with nothing
+     * behind them were gone. So the whole picture starts with the thinnest black there is (1 of 255), which nobody can see.
+     */
+    private static void base() {
+        Gl.begin(new org.joml.Matrix4f(), 0xF000F0, new org.joml.Matrix4f());
+        try {
+            com.openclient.gl.GlStateManager.disableTexture2D();
+            com.openclient.gl.GlStateManager.disableBlend();
+            com.openclient.gl.GlStateManager.disableAlpha();
+            com.openclient.gl.GlStateManager.disableDepth();
+            com.openclient.gl.GlStateManager.depthMask(false);
+            com.openclient.gl.GlStateManager.disableCull();
+            com.openclient.gl.Tessellator t = com.openclient.gl.Tessellator.getInstance();
+            com.openclient.gl.WorldRenderer w = t.getWorldRenderer();
+            w.begin(com.openclient.gl.GL11.GL_QUADS, com.openclient.gl.DefaultVertexFormats.POSITION_COLOR);
+            for (int i = 0; i < 4; i++) w.pos(i == 0 || i == 3 ? -1f : 1f, i < 2 ? -1f : 1f, 0.5f).color(0f, 0f, 0f, 1.2f / 255f).endVertex();
+            t.draw();
+        } finally { Gl.end(); }
+    }
+
     public static final class Renderer extends PictureInPictureRenderer<State> {
         @Override public Class<State> getRenderStateClass() { return State.class; }
         @Override protected String getTextureLabel() { return "openclient 3d"; }
@@ -52,6 +73,7 @@ public final class Scene3D {
             collector = c;
             try {
                 com.openclient.gl.GlFeature.whole(c, Gl.note(() -> {
+                    base();
                     Gl.begin(new org.joml.Matrix4f(), 0xF000F0, proj);
                     try { s.draw().run(); } catch (Throwable t) { Knives.logOnce(s.what(), t); } finally { Gl.end(); }
                 }));
