@@ -12,8 +12,12 @@ A free, open source launcher for [OpenClient](https://github.com/baconboy21/open
 
 One small program, nothing to install. It opens in about 0.06 seconds (measured on a gaming PC), because it is a real Windows program and not a web page in a box.
 
+## New in 1.7.1
+- **Vulkan or Normal?** Press Play on 1.8.9 and it asks how you want to play. Tick *Keep this option on* and it stops asking. You can change it later in Settings, next to *1.8.9 starts with*.
+- If your PC can't run Vulkan, it says so there.
+
 ## New in 1.7.0
-- **Vulkan (beta, 1.8.9):** a new way to draw the game that gives a lot more FPS. Turn it on in Settings. It is off until you do. If your PC can't use it, the game draws the normal way, and if the game crashes, one button turns it off again. It is based on [Cesium](https://github.com/BrandonHowe/cesium) by Brandon Howe (MIT license). It needs OpenClient 3.9 or newer and a graphics card with Vulkan 1.3.
+- **Vulkan (beta, 1.8.9):** a new way to draw the game that gives a lot more FPS. Pick it when you press Play on 1.8.9. If your PC can't use it, the game draws the normal way, and if the game crashes, one button starts it the normal way. It is based on [Cesium](https://github.com/BrandonHowe/cesium) by Brandon Howe (MIT license). It needs OpenClient 3.9 or newer and a graphics card with Vulkan 1.3.
 - **No-Freeze (beta, 1.8.9 and 26.4):** cleans the game's memory while you keep playing, so there are fewer freezes. 1.8.9 starts on Java 25 for it. Turn it on in Settings. It is off until you do, and only works when this launcher starts the game itself. It works together with Vulkan. The helper that makes it work in 1.8.9 is our own code, see `java25` in the 1.8.9 project.
 - **Shorter freezes for everyone:** opening a menu in 1.8.9 could stop the game for about half a second while it cleaned its memory. Now that is about 5 times shorter, also without No-Freeze.
 
@@ -92,7 +96,7 @@ The program isn't signed (that costs money every year), so Windows says "unknown
 ## Build it
 Get [Zig](https://ziglang.org/download/) (it has everything needed inside), then run `build.bat` on Windows or `sh build.sh` anywhere. The program ends up in `dist`.
 
-- `OpenClient-Launcher-1.7.0.exe --test` sets up all three versions in a temporary folder and checks them.
+- `OpenClient-Launcher-1.7.1.exe --test` sets up all three versions in a temporary folder and checks them.
 - `src/shaders.h` is `src/shaders.hlsl` compiled with `fxc /T vs_4_0 /E vs` and `fxc /T ps_4_0 /E ps`.
 
 ## The code
@@ -108,7 +112,7 @@ Get [Zig](https://ziglang.org/download/) (it has everything needed inside), then
 | `src/finder.hpp` | find the bad mod |
 | `src/share.hpp` | share my setup |
 | `src/nofreeze.hpp` | No-Freeze: the Java settings and the small helper |
-| `src/vulkan.hpp` | the Vulkan switch: gets the file, puts it in and takes it out |
+| `src/vulkan.hpp` | Vulkan: checks if your PC can run it, gets the file, puts it in and takes it out |
 | `src/cards.hpp` | the cards of those two |
 | `src/extra.hpp` | packs, mod updates, mod sets, copying your setup, older versions, servers, screenshots, the taskbar list |
 | `src/backup.hpp` | world backups, and writing and reading their zip files |

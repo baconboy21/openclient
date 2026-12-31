@@ -1,7 +1,15 @@
-// OpenClient Vulkan: a separate file for Minecraft 1.8.9 that draws the game with Vulkan. Off until you turn it on in Settings.
+// OpenClient Vulkan: a separate file for Minecraft 1.8.9 that draws the game with Vulkan. Only used when you pick it: the launcher asks when you press Play on 1.8.9.
 // It is based on Cesium (MIT license, the license is inside the file). It sits next to our release and is checked like every other download.
 #pragma once
 #include "extra.hpp"
+/** Can this PC run it? 1 = yes, 0 = no. Runs in a second, hidden copy of the launcher, so a broken graphics driver can't take the launcher down. */
+inline int vkCheck() {
+    typedef int (WINAPI *Make)(const void*, const void*, void**); typedef int (WINAPI *Devs)(void*, uint32_t*, void**); typedef void (WINAPI *Props)(void*, void*); typedef void* (WINAPI *Get)(void*, const char*);
+    HMODULE m = LoadLibraryExW(L"vulkan-1.dll", 0, LOAD_LIBRARY_SEARCH_SYSTEM32); Get get = m ? (Get)(void*)GetProcAddress(m, "vkGetInstanceProcAddr") : 0; Make make = get ? (Make)get(0, "vkCreateInstance") : 0; if (!make) return 0;
+    struct App { int type = 0; const void* next = 0; const char* name = "OpenClient"; uint32_t v = 1; const char* engine = 0; uint32_t ev = 0, api = 1u << 22 | 3u << 12; } app; struct Info { int type = 1; const void* next = 0; uint32_t flags = 0; const App* app; uint32_t nl = 0; const char* const* l = 0; uint32_t ne = 0; const char* const* e = 0; } in; in.app = &app;
+    void* i = 0; if (make(&in, 0, &i) || !i) return 0; Devs devs = (Devs)get(i, "vkEnumeratePhysicalDevices"); Props props = (Props)get(i, "vkGetPhysicalDeviceProperties"); if (!devs || !props) return 0; uint32_t n = 0; if (devs(i, &n, 0) || !n) return 0; vector<void*> d(n); if (devs(i, &n, d.data()) < 0) return 0;
+    for (uint32_t k = 0; k < n; k++) { alignas(16) uint32_t p[1024] = {}; props(d[k], p); if (p[4] != 4 && p[0] >= app.api) return 1; } return 0;   // p[0]: the Vulkan it has, p[4]: what it is (4 = not a graphics card)
+}
 inline bool isVk(const string& f) { string n = low(f); return starts(n, "openclient-vulkan-1.8.9-") && ends(n, ".jar"); }
 inline string vkVersion(const string& f) { return isVk(f) ? f.substr(24, f.size() - 28) : ""; }
 inline bool pickVk(const J& rel, Asset& a) {

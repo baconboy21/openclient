@@ -155,7 +155,7 @@ static void reCheck(int v, bool open) { fs::path d = modsDir(v); string mc = mcO
 static void warmCheck(int v) { fs::path d = modsDir(v); string mc = mcOf(v); bg([v, d, mc] { Sleep(1500); if (!busy) try { checkAll(v, mc, d); } catch (const std::exception&) {} }); }
 static void askCheck() { reCheck(set.version, true); }
 static void flip(const vector<Mod>& l) { int v = troubleV; fs::path d = modsDir(v); for (auto& m : l) try { toggleMod(d, m); } catch (const Oops& e) { toast(e.what(), 8); } reCheck(v, false); }
-static void playAnyway() { modal = 0; if (set.version != troubleV) setVersion(troubleV); if (!troubles.empty()) set.fine[troubleV] = troubleId(troubles), saveSet(); play(troubleTo); }
+static void playAnyway() { modal = 0; if (set.version != troubleV) setVersion(troubleV); if (!troubles.empty()) set.fine[troubleV] = troubleId(troubles), saveSet(); vkOkay = true; play(troubleTo); vkOkay = false; }
 
 static void newCard() {
     slide = nullptr; clip = {0, 0, 1280, 800}; menuHits = hits.size(); fill(clip, 0, {0, 0, 0, .45f}); click(clip, [] { typing = false; }); C a = lerpC(&Mood::a), d = lerpC(&Mood::d), m = lerpC(&Mood::m); const int which = modal; const float ROW = 56; auto rows = [&](size_t n, int most) { return ROW * std::min<int>(most, std::max<int>(1, (int)n)); }; bool help = which == 7 && !set.skip[pastV].empty();

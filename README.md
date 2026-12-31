@@ -31,7 +31,7 @@ Take the old `openclient-2.0.jar` out of your `mods` folder and put the new one 
 
 ### Want a lot more FPS? Try Vulkan (beta)
 
-In the OpenClient Launcher: Settings, then turn on **Vulkan**. It draws the game in a new, much faster way. You need a graphics card with Vulkan 1.3
+In the OpenClient Launcher: press Play on 1.8.9 and pick **Vulkan**. It draws the game in a new, much faster way. You need a graphics card with Vulkan 1.3
 and a new graphics driver. If it can't start, the game draws the normal way. Something looks wrong? Turn it off again.
 
 ### Want more FPS? Add OptiFine (optional)

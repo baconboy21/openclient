@@ -1,7 +1,7 @@
 # OpenClient Vulkan (Minecraft 1.8.9)
 
 This makes OpenClient 1.8.9 draw the game with Vulkan instead of OpenGL, so you get a lot more FPS.
-It is a beta and it is off until you turn it on: OpenClient Launcher, Settings, Vulkan.
+It is a beta and it is off until you pick it: press Play on 1.8.9 in the OpenClient Launcher and pick Vulkan.
 
 **What you need:** Windows, a graphics card with Vulkan 1.3 and a new graphics driver, OpenClient 3.9 or newer.
 If Vulkan can't start, the game draws the normal way.
