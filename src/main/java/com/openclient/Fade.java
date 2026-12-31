@@ -44,10 +44,10 @@ public class Fade {
         GlStateManager.bindTexture(tex);
         GlStateManager.color(1f, 1f, 1f, Math.min(1f, a));
         GL11.glBegin(GL11.GL_QUADS);
-        GL11.glTexCoord2f(0f, 0f); GL11.glVertex2f(0f, h);
-        GL11.glTexCoord2f(1f, 0f); GL11.glVertex2f(w, h);
-        GL11.glTexCoord2f(1f, 1f); GL11.glVertex2f(w, 0f);
-        GL11.glTexCoord2f(0f, 1f); GL11.glVertex2f(0f, 0f);
+        GL11.glTexCoord2f(0f, 0f); Gl.v2(0f, h);
+        GL11.glTexCoord2f(1f, 0f); Gl.v2(w, h);
+        GL11.glTexCoord2f(1f, 1f); Gl.v2(w, 0f);
+        GL11.glTexCoord2f(0f, 1f); Gl.v2(0f, 0f);
         GL11.glEnd();
         GlStateManager.color(1f, 1f, 1f, 1f);
         GlStateManager.enableAlpha();

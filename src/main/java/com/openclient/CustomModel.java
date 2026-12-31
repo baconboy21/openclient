@@ -519,7 +519,7 @@ public final class CustomModel {
             listId = GL11.glGenLists(1);
             GL11.glNewList(listId, GL11.GL_COMPILE);
             for (int mi = 0; mi < mcol.length; mi++) {
-                GL11.glColor3f(mcol[mi][0], mcol[mi][1], mcol[mi][2]);
+                Gl.c3(mcol[mi][0], mcol[mi][1], mcol[mi][2]);
                 GL11.glBegin(GL11.GL_TRIANGLES);
                 for (int t = 0; t < mfmat.length; t++) {
                     if (mfmat[t] != mi) continue;

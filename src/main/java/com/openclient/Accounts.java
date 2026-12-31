@@ -102,7 +102,15 @@ public final class Accounts {
 
     public static synchronized void refresh() { names = null; }
 
-    public static boolean canSwitch() { return prismExe() != null && prismData() != null; }
+    private static long looked = 0L;
+    private static boolean can = false;
+
+    /** The title screen asks this every frame, so the disk is only checked every few seconds. */
+    public static boolean canSwitch() {
+        long now = System.currentTimeMillis();
+        if (now - looked > 5000L || now < looked) { looked = now; can = prismExe() != null && prismData() != null; }
+        return can;
+    }
 
     /** Opens the launcher (MultiMC or Prism) so you can add an account. */
     public static boolean openPrism() {

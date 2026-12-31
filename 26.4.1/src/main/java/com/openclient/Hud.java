@@ -49,7 +49,7 @@ public class Hud {
     public static void renderAll(net.minecraft.client.gui.GuiGraphicsExtractor g) {
         try { Extras.frame(); } catch (Throwable ignored) {}
         com.openclient.compat.Gfx.begin(g);
-        try { drawAll(); TikTok.overlay(Minecraft.getMinecraft()); } finally { com.openclient.compat.Gfx.end(); }
+        try { drawAll(); TikTok.overlay(Minecraft.getMinecraft()); SmoothScore.overlay(); AutoTune.overlay(); } finally { com.openclient.compat.Gfx.end(); }
     }
 
     private static void drawAll() {

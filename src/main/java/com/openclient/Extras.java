@@ -153,8 +153,6 @@ public class Extras {
 
     private static boolean hiresActive = false, hiresHid = false;
     private static int hiOw, hiOh, hiW, hiH;
-    private static long benchStart = 0L, lastFrameNs = 0L;
-    private static final List<Float> benchFrames = new ArrayList<Float>();
 
     @SubscribeEvent
     public void onRender(TickEvent.RenderTickEvent e) {
@@ -185,13 +183,6 @@ public class Extras {
             if (msg != null) { mc.ingameGUI.getChatGUI().printChatMessage(msg); afterScreenshot(); }
             else chat("Couldn't take the big screenshot on this PC. Try 2K instead of 4K.");
         }
-        // benchmark: time every frame
-        long now = System.nanoTime();
-        if (benchStart != 0L && lastFrameNs != 0L) {
-            benchFrames.add((now - lastFrameNs) / 1e6f);
-            if (System.currentTimeMillis() - benchStart >= 30000L) finishBench();
-        }
-        lastFrameNs = now;
     }
 
     private static void restoreHires(Minecraft mc) {
@@ -205,35 +196,8 @@ public class Extras {
         hiresHid = false;
     }
 
-    public static void startBench() {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc.theWorld == null) {
-            Registry.benchmark.note = baseBenchNote + " Join a world first, then press Start.";
-            return;
-        }
-        benchFrames.clear();
-        benchStart = System.currentTimeMillis();
-        lastFrameNs = 0L;
-        mc.displayGuiScreen(null);
-        chat("FPS test started: play or look around normally for 30 seconds.");
-    }
-
-    public static String baseBenchNote = "";
-
-    private static void finishBench() {
-        benchStart = 0L;
-        if (benchFrames.size() < 10) return;
-        List<Float> f = new ArrayList<Float>(benchFrames);
-        float total = 0f;
-        for (float v : f) total += v;
-        Collections.sort(f);
-        float avg = 1000f * f.size() / Math.max(1f, total);
-        float p99 = f.get(Math.min(f.size() - 1, (int) (f.size() * 0.99f)));
-        float worst = f.get(f.size() - 1);
-        String res = String.format(java.util.Locale.US, "Average %d FPS, lowest 1%% %d FPS, worst frame %d FPS.", Math.round(avg), Math.round(1000f / p99), Math.round(1000f / worst));
-        chat("FPS test done: " + res);
-        Registry.benchmark.note = baseBenchNote + " Last test: " + res;
-    }
+    /** The FPS Benchmark is now Smooth Score (SmoothScore.java). */
+    public static void startBench() { SmoothScore.startFromMenu(); }
 
     // ====================================================== Crosshair in F5
 

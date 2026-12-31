@@ -71,18 +71,21 @@ public class ClassicMenu extends OpenMainMenu {
         buttonList.add(new OldButton(4, x, y + 3 * (h + gap), w, h + 6, "Minecraft Settings", false, "btn_mcset"));
     }
 
+    /** As wide as the buttons (200). In a small window a bit smaller, so it stays off your name in the corner. */
+    private float logoW() { return topY() - 20f - UIFont.fitHeight("OPENCLIENT", 200f) >= 34f ? 200f : Math.max(110f, Math.min(200f, width - 300f)); }
+
     @Override
     void logoBox() {
-        float th = UIFont.fitHeight("OPENCLIENT", 200f);
-        logo = LogoColor.get(mc, width / 2f - 100f, Math.max(6f, topY() - 20f - th), 200f, th, width, height);
+        float lw = logoW(), th = UIFont.fitHeight("OPENCLIENT", lw);
+        logo = LogoColor.get(mc, width / 2f - lw / 2f, Math.max(6f, topY() - 20f - th), lw, th, width, height);
     }
 
     @Override
     void title() {
         // the OPENCLIENT title above the buttons: exactly as wide as they are (200)
-        float th = UIFont.fitHeight("OPENCLIENT", 200f);
+        float lw = logoW(), th = UIFont.fitHeight("OPENCLIENT", lw);
         float ty = Math.max(6f, topY() - 20f - th);      // tiny window: stay on the screen
-        LogoColor.draw(width / 2f - 100f, ty, 200f, logo);
+        LogoColor.draw(width / 2f - lw / 2f, ty, lw, logo);
         UIFont tiny = UIFont.get(7, false);
         String ver = "OpenClient " + OpenClient.VERSION + "  |  Minecraft 1.21.11";
         tiny.draw(ver, 8, height - tiny.height() - 6, Theme.dark ? 0xAAFFFFFF : 0xCC24345C, false);

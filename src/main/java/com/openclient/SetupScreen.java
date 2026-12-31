@@ -140,7 +140,11 @@ public class SetupScreen extends CanvasScreen {
         if (gone) { gone = false; close(); }
     }
 
+    /** The FPS test can't run with OptiFine's Fast Render on, so its page is left out then. */
+    private static boolean noTest() { return !net.minecraft.client.renderer.OpenGlHelper.isFramebufferEnabled(); }
+
     private void go(int to) {
+        if (to == 4 && noTest()) to = step < 4 ? 5 : 3;
         way = to > step ? 1 : -1;
         if (!still()) { from = step; turn = 0f; }
         step = to;
@@ -303,7 +307,7 @@ public class SetupScreen extends CanvasScreen {
         inPage = false;
         unclip();
         if (step < LAST) f.mid("Skip setup", skip()[0], skip()[1], skip()[3], hot(skip()) ? Theme.TEXT : Theme.MUTED);
-        for (int i = 0; i <= LAST; i++) Ui.round(x() + W / 2f - 40 + i * 14, y() + H - 35, 6, 6, 3, i == step ? (Theme.glass ? 0xFFFFFFFF : Ui.ACCENT) : Theme.PILL_OFF);
+        for (int i = 0, n = 0; i <= LAST; i++) if (i != 4 || step == 4 || !noTest()) Ui.round(x() + W / 2f - 40 + n++ * 14, y() + H - 35, 6, 6, 3, i == step ? (Theme.glass ? 0xFFFFFFFF : Ui.ACCENT) : Theme.PILL_OFF);
         if (step > 0) button("Back", backBtn(), false);
         button(step == LAST ? "Start playing" : "Next", next(), true);
     }

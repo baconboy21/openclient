@@ -19,7 +19,7 @@ public class HandPreview extends GuiScreen {
     private boolean compare = false;           // true = show the normal look for a moment
 
     private int px, py, pw, ph;
-    private static final int ROW = 26;
+    private int ROW = 26;                      // smaller on a small screen (big GUI size), so Reset and Done always fit
 
     public HandPreview(net.minecraft.client.gui.screens.Screen parent, Module m) {
         this.parent = parent;
@@ -42,7 +42,11 @@ public class HandPreview extends GuiScreen {
     @Override
     public void initGui() {
         pw = 190;
-        ph = 64 + opts.size() * ROW + 58;
+        for (Module.Opt o : opts) pw = Math.max(pw, fontRendererObj.getStringWidth(o.label) + (o.type == Module.Opt.BOOL ? 54 : 58));
+        pw = Math.min(pw, width - 20);
+        int n = Math.max(1, opts.size());
+        ROW = Math.max(18, Math.min(26, (height - 12 - 94) / n));
+        ph = 94 + n * ROW + (ROW == 26 ? Math.min(28, Math.max(0, height - 12 - 94 - n * ROW)) : 0);
         // the panel goes on the side away from what you are looking at:
         // your hand is on the right, so the panel goes left (with Hand Switch your hand is on the left, so it goes right)
         boolean handLeft = Registry.handSwitch != null && Registry.handSwitch.isOn();

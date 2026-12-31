@@ -16,6 +16,7 @@ import java.util.List;
  */
 public class HudEditor extends GuiScreen {
     private HudElement drag;
+    private final HudUndo undo = new HudUndo();     // Ctrl + Z
     private int dx, dy;
     private final HudElement focus;      // the element being previewed (may be turned off), or null
     private int dragLine = -2;                 // scoreboard line being dragged (-1 = its title)
@@ -138,12 +139,27 @@ public class HudEditor extends GuiScreen {
         }
 
         String msg = focus != null
-                ? "Preview: " + focus.name + (focus.isOn() ? "" : " (off)") + "  |  Drag to move  |  Wheel to resize  |  X or Backspace to remove  |  ESC back"
-                : "Drag to move (hold Alt = no lines, no snap)  |  Wheel to resize  |  X or Backspace to remove  |  Right-click scoreboard line: align  |  Gear = settings  |  ESC to go back";
+                ? "Preview: " + focus.name + (focus.isOn() ? "" : " (off)") + "  |  Drag to move  |  Wheel to resize  |  Ctrl + Z = undo  |  X = remove  |  ESC = back"
+                : "Drag to move (hold Alt = no lines, no snap)  |  Wheel to resize  |  Ctrl + Z = undo  |  X = remove  |  Right-click scoreboard line: align  |  ESC = back";
         UIFont sf = UIFont.get(6);
+        String up = null;                                    // too long for this screen: two lines
+        if (sf.width(msg) > width - 8) {
+            int cut = -1;
+            for (int i = msg.indexOf("  |  "); i >= 0; i = msg.indexOf("  |  ", i + 1)) if (cut < 0 || Math.abs(i - msg.length() / 2) < Math.abs(cut - msg.length() / 2)) cut = i;
+            if (cut > 0) { up = msg.substring(0, cut); msg = msg.substring(cut + 5); }
+        }
+        if (up != null) sf.drawCentered(up, width / 2f, height - sf.height() * 2 - 5, 0xFFD8D8E0, true);
         sf.drawCentered(msg, width / 2f, height - sf.height() - 3, 0xFFD8D8E0, true);
+        if (System.currentTimeMillis() < undoUntil) {
+            float uw = f.width(undoMsg) + 16;
+            Ui.round((width - uw) / 2f, height - 36, uw, 16, 5, 0xE0202028);
+            f.drawCentered(undoMsg, width / 2f, height - 28 - f.height() / 2f, 0xFFFFFFFF, false);
+        }
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
+
+    private String undoMsg = "";
+    private long undoUntil = 0L;
 
     private int[] gearR() { return new int[]{6, height - 30, 22, 22}; }
 
@@ -193,6 +209,7 @@ public class HudEditor extends GuiScreen {
         if (btn == 1) {                    // right-click a scoreboard line = change how it lines up
             Elements.ScoreboardHud sb = sbUnder(mx, my);
             if (sb != null) {
+                undo.mark(null);
                 ScaledResolution sr0 = new ScaledResolution(mc);
                 int[] b0 = Hud.bounds(sb, sr0);
                 sb.cycleAlign(sb.lineAt((mx - b0[0]) / sb.scale(), (my - b0[1]) / sb.scale()));
@@ -206,6 +223,7 @@ public class HudEditor extends GuiScreen {
             mc.displayGuiScreen(new ModMenu(settingsTarget()));
             return;
         }
+        undo.mark(null);
         ScaledResolution sr = new ScaledResolution(mc);
         // scoreboard lines: their own X, or drag one line (hold Ctrl to move the whole scoreboard instead)
         Elements.ScoreboardHud sbl = sbUnder(mx, my);
@@ -297,6 +315,7 @@ public class HudEditor extends GuiScreen {
         int my = height - Mouse.getEventY() * height / mc.displayHeight - 1;
         HudElement el = under(mx, my);
         if (el == null) return;
+        undo.mark(el);
         float s = el.scale() + (wheel > 0 ? 0.1f : -0.1f);
         s = Math.max(0.5f, Math.min(3.0f, Math.round(s * 10f) / 10f));
         Settings.set(el.id + ".scale", s);
@@ -309,9 +328,18 @@ public class HudEditor extends GuiScreen {
             mc.displayGuiScreen(new ModMenu(focus));   // back to the menu, same page
             return;
         }
+        if (isCtrlKeyDown() && (code == Keyboard.KEY_Z || code == Keyboard.KEY_Y)) {
+            drag = null;
+            dragLine = -2;
+            boolean redo = code == Keyboard.KEY_Y || isShiftKeyDown(), did = redo ? undo.redo() : undo.undo();
+            undoMsg = did ? (redo ? "Done again" : "Undone") : redo ? "Nothing to do again" : "Nothing to undo";
+            undoUntil = System.currentTimeMillis() + 1200L;
+            return;
+        }
         if (code == Keyboard.KEY_BACK || code == Keyboard.KEY_DELETE) {     // remove the one you point at
             int mx = Mouse.getX() * width / mc.displayWidth;
             int my = height - Mouse.getY() * height / mc.displayHeight - 1;
+            undo.mark(null);
             Elements.ScoreboardHud sbk = sbUnder(mx, my);
             if (sbk != null) {            // only that line goes away
                 ScaledResolution sr1 = new ScaledResolution(mc);

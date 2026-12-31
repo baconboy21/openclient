@@ -554,12 +554,12 @@ public class OpenMainMenu extends GuiScreen {
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
         float m = width * 0.55f, d = height * 0.7f;
         GL11.glBegin(GL11.GL_QUADS);
-        GL11.glColor4f(0.016f, 0.027f, 0.078f, 0.62f); GL11.glVertex2f(0, 0); GL11.glVertex2f(0, height);
-        GL11.glColor4f(0.016f, 0.027f, 0.078f, 0.05f); GL11.glVertex2f(m, height); GL11.glVertex2f(m, 0);
-        GL11.glVertex2f(m, 0); GL11.glVertex2f(m, height); GL11.glVertex2f(width, height); GL11.glVertex2f(width, 0);
-        GL11.glColor4f(0.016f, 0.027f, 0.078f, 0f); GL11.glVertex2f(0, d);
-        GL11.glColor4f(0.016f, 0.027f, 0.078f, 0.55f); GL11.glVertex2f(0, height); GL11.glVertex2f(width, height);
-        GL11.glColor4f(0.016f, 0.027f, 0.078f, 0f); GL11.glVertex2f(width, d);
+        GL11.glColor4f(0.016f, 0.027f, 0.078f, 0.62f); Gl.v2(0, 0); Gl.v2(0, height);
+        GL11.glColor4f(0.016f, 0.027f, 0.078f, 0.05f); Gl.v2(m, height); Gl.v2(m, 0);
+        Gl.v2(m, 0); Gl.v2(m, height); Gl.v2(width, height); Gl.v2(width, 0);
+        GL11.glColor4f(0.016f, 0.027f, 0.078f, 0f); Gl.v2(0, d);
+        GL11.glColor4f(0.016f, 0.027f, 0.078f, 0.55f); Gl.v2(0, height); Gl.v2(width, height);
+        GL11.glColor4f(0.016f, 0.027f, 0.078f, 0f); Gl.v2(width, d);
         GL11.glEnd();
         GlStateManager.shadeModel(GL11.GL_FLAT);
         GL11.glColor4f(1f, 1f, 1f, 1f);
@@ -597,9 +597,9 @@ public class OpenMainMenu extends GuiScreen {
         GlStateManager.disableCull();
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
         GL11.glBegin(GL11.GL_TRIANGLE_FAN);
-        GL11.glColor4f(0f, 0f, 0f, 0.5f); GL11.glVertex2f(cx, cy);
+        GL11.glColor4f(0f, 0f, 0f, 0.5f); Gl.v2(cx, cy);
         GL11.glColor4f(0f, 0f, 0f, 0f);
-        for (int i = 0; i <= 32; i++) { double a = Math.PI * 2 * i / 32; GL11.glVertex2f(cx + (float) Math.cos(a) * rx, cy + (float) Math.sin(a) * ry); }
+        for (int i = 0; i <= 32; i++) { double a = Math.PI * 2 * i / 32; Gl.v2(cx + (float) Math.cos(a) * rx, cy + (float) Math.sin(a) * ry); }
         GL11.glEnd();
         GlStateManager.shadeModel(GL11.GL_FLAT);
         GL11.glColor4f(1f, 1f, 1f, 1f);
@@ -964,8 +964,8 @@ public class OpenMainMenu extends GuiScreen {
         GL11.glBegin(GL11.GL_TRIANGLE_STRIP);
         for (int i = 0; i <= 28; i++) {
             float a = (float) (Math.PI * 2 * i / 28), co = (float) Math.cos(a), si = (float) Math.sin(a);
-            GL11.glVertex2f(cx + co * (rx + 0.5f), cy + si * (ry + 0.5f));
-            GL11.glVertex2f(cx + co * (rx - 0.5f), cy + si * (ry - 0.5f));
+            Gl.v2(cx + co * (rx + 0.5f), cy + si * (ry + 0.5f));
+            Gl.v2(cx + co * (rx - 0.5f), cy + si * (ry - 0.5f));
         }
         GL11.glEnd();
         GL11.glColor4f(1f, 1f, 1f, 1f);

@@ -157,7 +157,7 @@ public final class CosModel {
                 g = (int) (g * mix((two1 >> 8) & 255, (two2 >> 8) & 255, k) / 255f);
                 b = (int) (b * mix(two1 & 255, two2 & 255, k) / 255f);
             }
-            GL11.glColor4ub((byte) r, (byte) g, (byte) b, p.c[i * 4 + 3]);
+            Gl.c4b((byte) r, (byte) g, (byte) b, p.c[i * 4 + 3]);
             GL11.glTexCoord2f((p.u[i * 2] & 0xFFFF) / 65535f, (p.u[i * 2 + 1] & 0xFFFF) / 65535f);
             GL11.glVertex3f(x, y, z);
         }
@@ -201,8 +201,30 @@ public final class CosModel {
 
     private static final FloatBuffer CONST = GLAllocation.createDirectFloatBuffer(4);
 
+    /** Vulkan has no extra color slot. A tiny one-color picture where Minecraft's light would be does the same. */
+    private static final java.util.Map<Integer, Integer> SOLID = new java.util.HashMap<Integer, Integer>();
+    private static void vulkanTint(float r, float g, float b, float a) {
+        if (a < 0.999f && GL11.glGetInteger(GL11.GL_BLEND_DST) == GL11.GL_ONE) { r *= a; g *= a; b *= a; }      // added light: less of it looks the same as see-through
+        int c = Math.max(0, Math.min(63, Math.round(r * 63))) << 12 | Math.max(0, Math.min(63, Math.round(g * 63))) << 6 | Math.max(0, Math.min(63, Math.round(b * 63)));
+        Integer t = SOLID.get(c);
+        OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+        if (t == null) {
+            t = GL11.glGenTextures();
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, t);
+            ByteBuffer px = ByteBuffer.allocateDirect(16);
+            for (int i = 0; i < 4; i++) px.put((byte) ((c >> 12 & 63) * 255 / 63)).put((byte) ((c >> 6 & 63) * 255 / 63)).put((byte) ((c & 63) * 255 / 63)).put((byte) 255);
+            ((java.nio.Buffer) px).flip();
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, 2, 2, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, px);
+            SOLID.put(c, t);
+        } else GL11.glBindTexture(GL11.GL_TEXTURE_2D, t);
+        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
+    }
+
     /** Everything drawn from here on is multiplied with this color (it uses the second picture slot of the graphics card, like Minecraft's own light). */
     static void tint(float r, float g, float b, float a) {
+        if (Vk.on()) { vulkanTint(r, g, b, a); return; }
         OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);
         ((java.nio.Buffer) CONST).clear();
         CONST.put(r).put(g).put(b).put(a);

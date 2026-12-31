@@ -43,6 +43,7 @@ public final class FpsBoost {
         v(0, "Render Distance", 5, new String[]{"4", "6", "8", "10", "12", "16"}, new int[]{4, 6, 8, 10, 12, 16}, 2);
         v(0, "Particles", 6, new String[]{"All", "Decreased", "Minimal"}, new int[]{0, 1, 2}, 2);
         v(0, "Entity Shadows", 7, OO, V01, 0);
+        v(0, "Use VBOs", 8, OO, V01, 1);
         o(0, "Smooth FPS", "ofSmoothFps", OO, V01, 0);
         o(0, "Smooth World", "ofSmoothWorld", OO, V01, 1);
         o(0, "Fast Render", "ofFastRender", OO, V01, 1);
@@ -121,6 +122,7 @@ public final class FpsBoost {
             case 5: return gs.renderDistanceChunks;
             case 6: return gs.particleSetting;
             case 7: return gs.entityShadows ? 1 : 0;
+            case 8: return gs.useVbo ? 1 : 0;
             default: break;
         }
         Field f = field(o.of);
@@ -144,10 +146,12 @@ public final class FpsBoost {
         return bi;
     }
 
-    public static void set(Opt o, int idx) {
+    public static void set(Opt o, int idx) { setValue(o, o.vals[Math.max(0, Math.min(o.vals.length - 1, idx))]); }
+
+    /** Sets a setting to this exact value, also one that is not in our list (render distance 7, a 165 FPS limit...). */
+    public static void setValue(Opt o, int v) {
         Minecraft mc = Minecraft.getMinecraft();
         GameSettings gs = mc.gameSettings;
-        int v = o.vals[Math.max(0, Math.min(o.vals.length - 1, idx))];
         switch (o.vanilla) {
             case 1: gs.limitFramerate = v; break;
             case 2: gs.enableVsync = v != 0; try { org.lwjgl.opengl.Display.setVSyncEnabled(gs.enableVsync); } catch (Throwable ignored) {} break;
@@ -156,6 +160,7 @@ public final class FpsBoost {
             case 5: gs.renderDistanceChunks = v; break;
             case 6: gs.particleSetting = v; break;
             case 7: gs.entityShadows = v != 0; break;
+            case 8: gs.useVbo = v != 0; break;
             default: {
                 Field f = field(o.of);
                 if (f == null) return;
@@ -163,9 +168,23 @@ public final class FpsBoost {
                     if (f.getType() == boolean.class) f.setBoolean(gs, v != 0);
                     else if (f.getType() == int.class) f.setInt(gs, v);
                 } catch (Throwable ignored) {}
+                tellOptiFine(o.of, v);
             }
         }
         dirty = true;
+    }
+
+    /** Two OptiFine settings only do something after OptiFine is told, or after a restart. */
+    private static void tellOptiFine(String name, int v) {
+        try {
+            if (name.equals("ofFastMath")) {
+                Field m = net.minecraft.util.MathHelper.class.getDeclaredField("fastMath");
+                m.setAccessible(true);
+                m.setBoolean(null, v != 0);
+            } else if (name.equals("ofFastRender")) {
+                Class.forName("Config").getMethod("updateFramebufferSize").invoke(null);
+            }
+        } catch (Throwable ignored) {}
     }
 
     private static boolean dirty = false;

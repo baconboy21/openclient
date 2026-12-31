@@ -146,7 +146,10 @@ public final class Extras {
     private static long benchStart = 0L, lastFrameNs = 0L;
     private static final java.util.List<Float> benchFrames = new java.util.ArrayList<Float>();
 
-    public static void startBench() {
+    /** The FPS Benchmark is now Smooth Score (SmoothScore.java). */
+    public static void startBench() { SmoothScore.startFromMenu(); }
+
+    private static void oldBench() {
         if (Minecraft.real().level == null) {
             Registry.benchmark.note = baseBenchNote + " Join a world first, then press Start.";
             return;
@@ -160,6 +163,7 @@ public final class Extras {
 
     /** Every frame (from the HUD). */
     public static void frame() {
+        if (benchStart == 0L) return;                       // the old test: only if something still starts it
         long now = System.nanoTime();
         if (benchStart != 0L && lastFrameNs != 0L) {
             benchFrames.add((now - lastFrameNs) / 1e6f);

@@ -1,5 +1,45 @@
 # Changelog
 
+## New in 3.9
+
+- **Smooth Score:** the FPS Benchmark is now a smoothness test. It shows your average FPS, 1% and 0.1% lows, longest freeze and slow frames, gives one score from 0 to 100, and saves a picture you can share (no name, no server).
+
+- **Auto-Tune:** one button (in FPS or Smooth Score) tries the video settings this Minecraft has (there is no OptiFine here), measures each one twice and keeps only the ones that make it smoother. With Sodium it skips the settings Sodium does its own way. Your old settings are saved first and Undo Auto-Tune puts them back exactly. It never changes your render distance or how fights look unless you say so.
+
+- **Fresh Aim:** shows your mouse moves on the screen sooner, by reading the mouse right before each frame and not letting frames wait in line. It never moves your aim. Off until you turn it on.
+
+- **Memory Saver:** never freezes your game anymore. It could stop the game for a moment when you opened a menu; now it waits until you left the world.
+
+- **Tidier menus:** long option names are no longer cut off, previews stay inside their box while you scroll, and the Emote Wheel, Edit HUD, Crosshair editor and hand preview fit on the screen with a big GUI size.
+
+- Chat text can really be bigger than 100% now (Chat Settings), and the old title screen and Discord setup fit in a small window.
+- **Name Menu stats card:** a new look, and it is yours to change: colors, size, corners, see-through, where it opens, and which stats and buttons it shows. It is in Chat Settings now, with a live preview.
+
+## New in 3.8
+
+- **Name Menu:** right-click somebody's name in chat to see their Bed Wars stats, message them, invite them to your party, add them as a friend or copy their name. Right-click anywhere else in a message still copies it.
+
+## New in 3.7
+
+- **Quick Play:** press N on Hypixel, click a game and you are in. Number keys 1 to 5 pick a Bed Wars mode, Enter plays your last game again.
+
+- **Auto Profile:** a different profile for every game. It switches by itself, and your normal setup is always kept.
+
+- **Balenci emote:** the spinning hop dance from TikTok. Press B to pick it.
+- **Screenshot Editor:** open a screenshot in the gallery and press Edit: crop, draw, arrows, text and blur. Your original stays.
+
+- **Party List:** shows who is in your Hypixel party, who leads it and who is offline.
+
+- **Name Alert:** a ding when somebody says your name in chat, and your name lights up.
+
+- **FPS Saver:** turns effects down, then hides your cosmetics, when your FPS drops. They come back by themselves.
+
+- **Pack Switcher:** swap texture packs with one key.
+
+- **Undo in HUD Layout:** Ctrl + Z takes back what you moved, resized or removed. Ctrl + Y does it again.
+
+- **Drop Protection:** now protects every sword, not only enchanted ones.
+
 ## New in 3.6
 
 - **7 new Kill Effects:** Dust Snap, Ghost Train, Shadow Clones, Giant Hand, Arcade K.O., Time Stop and Dragon Bite. That makes 23.

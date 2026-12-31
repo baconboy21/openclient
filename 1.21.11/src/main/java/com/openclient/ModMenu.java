@@ -43,14 +43,14 @@ public class ModMenu extends GuiScreen {
     private static final Map<String, Integer> CHIP_OF = new HashMap<String, Integer>();
     static {
         String[][] g = {
-                {"2", "statsoverlay", "hypixelutils", "bedwarsextras", "traphud", "resourcehud", "nametags", "heightlimit", "heightleft", "scoreboard", "cooldowns", "autogg", "killsound", "bedsounds", "autowho", "sessionstats", "questreminder", "chatmacros", "duelsstats", "skywarsoverlay", "bridgegoals", "g_hypixel", "respawnbeep"},
-                {"-1", "g_fps", "perfboost", "fpsboost", "menufps", "memsaver", "unfocusedfps", "rawinput", "serverbtn", "benchmark", "borderless", "colorblind", "reducemotion", "g_access", "updatecheck", "crashreports"},
+                {"2", "quickplay", "partylist", "namemenu", "statsoverlay", "hypixelutils", "bedwarsextras", "traphud", "resourcehud", "nametags", "heightlimit", "heightleft", "scoreboard", "cooldowns", "autogg", "killsound", "bedsounds", "autowho", "sessionstats", "questreminder", "chatmacros", "duelsstats", "skywarsoverlay", "bridgegoals", "g_hypixel", "respawnbeep"},
+                {"-1", "fpssaver", "g_fps", "perfboost", "fpsboost", "menufps", "memsaver", "unfocusedfps", "rawinput", "freshaim", "serverbtn", "benchmark", "borderless", "colorblind", "reducemotion", "g_access", "updatecheck", "crashreports"},
                 {"3", "fullbright", "timechanger", "fog", "crosshair", "outline", "menusky", "loadscreen", "gamesky", "motionblur", "colorsat",
                         "itemphysics", "oldanim", "celestialweather", "hidearmor", "hitcolor", "hitboxes", "hurtcam", "hotbarnums", "lowfire", "itempos", "pvplooks", "f5crosshair", "killfx", "hitfx", "winfx", "christmas", "g_hand", "g_sky", "g_hits", "hitparticles"},
                 {"4", "textui", "hudborders", "hudthemes", "glasshud"},
-                {"7", "donutboard", "shulkerpreview", "invsearch", "streamer", "totemhud", "durawarn", "chatfilter", "donutmoney", "donutafk", "donutcombat", "donutah", "donuttpa", "dropprotect", "pickupfeed", "laststack"},
+                {"7", "donutboard", "shulkerpreview", "invsearch", "streamer", "totemhud", "durawarn", "chatfilter", "donutmoney", "donutafk", "donutcombat", "donutah", "donuttpa", "pickupfeed", "laststack"},
                 {"5", "g_f5", "g_sprint", "combosound", "wtap", "skipfront", "zoom", "freelook", "togglesprint", "togglesneak", "smoothsneak", "smoothf5", "fovchanger", "tiktok", "discordoverlay"},
-                {"6", "tabping", "chat", "chattime", "chatcopy", "gallery", "photomode", "pausemenu", "simplef3", "autocopy", "soundmixer", "afkstatus", "noachieve", "hotbarlock", "bossbar", "g_chat", "g_sounds", "g_shots", "g_popups", "g_discord", "chatsearch"}};
+                {"6", "tabping", "chat", "chattime", "chatcopy", "gallery", "photomode", "pausemenu", "simplef3", "autocopy", "soundmixer", "afkstatus", "noachieve", "hotbarlock", "bossbar", "namealert", "autoprofile", "packswitch", "dropprotect", "g_chat", "g_sounds", "g_shots", "g_popups", "g_discord", "chatsearch"}};
         for (String[] row : g) for (int i = 1; i < row.length; i++) CHIP_OF.put(row[i], Integer.valueOf(row[0]));
     }
 
@@ -189,6 +189,7 @@ public class ModMenu extends GuiScreen {
         f8 = f6;
         f10 = new F(new CanvasFont(p, ms, kt));
         f12 = f10;
+        rowsCache = null; pickWide.clear();                 // another size or font: names can need more room
         fontKey = Theme.glass ? Registry.polyglass.getI("font") : 3;
         if (fontKey < 3) {
             CanvasFont body = new CanvasFont(p, ms, fontKey, Math.max(9, Math.round(8.6f * p)), false), head = new CanvasFont(p, ms, fontKey, Math.max(12, Math.round(14f * p)), true);
@@ -253,7 +254,12 @@ public class ModMenu extends GuiScreen {
 
     private boolean hot(float x, float y, float w, float h) { return in(mxv, myv, x, y, w, h); }
 
+    private float bandTop = -1e6f, bandBottom = 1e6f;       // while the settings scroll: nothing draws above or below their area, also not a preview
+
     private void clipV(float x, float y, float w, float h) {
+        float end = Math.min(y + h, bandBottom);
+        y = Math.max(y, bandTop);
+        h = Math.max(0f, end - y);
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         int px = Math.round(x * ppu), pw = Math.round(w * ppu), ph = Math.round(h * ppu);
         int py = mc.displayHeight - Math.round((y + h) * ppu);
@@ -509,6 +515,9 @@ public class ModMenu extends GuiScreen {
         return rowsCache;
     }
 
+    private static final int CARD_W = 236, CARD_H = 206;
+    private int colW = 0;       // how wide the options are, when something sits next to them (0 = all of it)
+
     private List<Row> buildRowsNow() {
         List<Row> rows = new ArrayList<Row>();
         if (sel == null) return rows;
@@ -524,7 +533,16 @@ public class ModMenu extends GuiScreen {
             addSections(rows, sel, !sel.noSwitch, null, yy);
         } else {
             if (!sel.noSwitch) addSections(rows, sel, true, null, yy);   // the merged mod's own switch
-            for (Module c : sel.children) addSections(rows, c, c.opener == null && !c.lockedOn, c.sectionTitle(), yy);
+            for (Module c : sel.children) {
+                int from = yy[0];
+                colW = c == Registry.nameMenu ? cw - CARD_W - 10 : 0;
+                addSections(rows, c, c.opener == null && !c.lockedOn, c.sectionTitle(), yy);
+                colW = 0;
+                if (c != Registry.nameMenu) continue;
+                Row r = new Row();                                    // the card, next to its settings
+                r.kind = 3; r.x = cw - CARD_W; r.y = from + 18; r.w = CARD_W; r.h = Math.max(CARD_H, yy[0] - from - 24);
+                rows.add(r);
+            }
         }
         return rows;
     }
@@ -534,7 +552,7 @@ public class ModMenu extends GuiScreen {
      * head != null: a mod inside a merged mod, under its own heading with its own switch first.
      */
     private void addSections(List<Row> rows, Module m, boolean withSwitch, String head, int[] yy) {
-        int cw = cw(), half = (cw - 8) / 2, y = yy[0];
+        int cw = colW > 0 ? colW : cw(), half = (cw - 8) / 2, y = yy[0];
         List<String> names = new ArrayList<String>();
         for (String s : SECTIONS) names.add(s);
         for (Module.Opt o : m.opts) if (!names.contains(o.section)) names.add(o.section);
@@ -562,7 +580,11 @@ public class ModMenu extends GuiScreen {
                 r.kind = 1; r.o = o; r.h = 22; r.mod = m;
                 if (o == null && head != null) r.label = m.name;
                 else if (o == null && m.isGroup()) r.label = "Enabled (turns off everything below)";
-                if (b) {
+                if (b && f7 != null && f7.w(o == null ? r.label : o.label) > half - 40) {      // a long name gets the whole line
+                    if (pending == 1) { y += 24; pending = 0; }
+                    r.x = 0; r.y = y; r.w = cw;
+                    y += 24;
+                } else if (b) {
                     r.w = half;
                     if (pending == 0) { r.x = 0; r.y = y; pending = 1; }
                     else { r.x = half + 8; r.y = y; pending = 0; y += 24; }
@@ -639,8 +661,27 @@ public class ModMenu extends GuiScreen {
     }
 
     // slider geometry (same numbers for drawing and clicking)
-    private float trackX(Row r) { return cx() + r.x + 236; }
-    private float trackW(Row r) { return r.w - 236 - 50; }
+    private float trackX(Row r) { return cx() + r.x + trackAt(r); }
+    private float trackW(Row r) { return r.w - trackAt(r) - 50; }
+    /** Where the slider starts: further right when its name is long. */
+    private float trackAt(Row r) { return Math.max(236f, Math.min(f7.w(r.o.label) + 14f, r.w - 160f)); }
+    /** How wide the box of a choice is: its longest choice fits. */
+    private float pickW(Module.Opt o) {
+        Float w = pickWide.get(o);
+        if (w == null) {
+            float m = 160f;
+            for (String s : o.choices) m = Math.max(m, f7.w(s) + 16f);
+            pickWide.put(o, w = Math.min(300f, m));
+        }
+        return w;
+    }
+    private final Map<Module.Opt, Float> pickWide = new HashMap<Module.Opt, Float>();
+    /** How much room the name of an option has. */
+    private float nameW(Row r) {
+        Module.Opt o = r.o;
+        int t = o.type;
+        return t == Module.Opt.NUM ? trackAt(r) - 10 : r.w - 10 - (t == Module.Opt.CYCLE ? pickW(o) : t == Module.Opt.TEXT ? 210 : t == Module.Opt.KEY ? 168 : t == Module.Opt.ACTION ? 120 : 98);
+    }
 
     // ---------------------------------------------------------------- small widgets
     private void button(String text, float x, float y, float w, float h, boolean hot, boolean primary) {
@@ -951,6 +992,7 @@ public class ModMenu extends GuiScreen {
         int top = oTop(), bottom = oBottom();
         List<Row> rows = buildRows();
         oscroll = Math.max(0, Math.min(maxOptScroll(), oscroll));
+        bandTop = top; bandBottom = bottom;
         clipV(x0 + SIDE_W + 1, top, PW - SIDE_W - 1, bottom - top);
         int oi = (int) Math.floor(oDisp);
         int base = top - oi;
@@ -960,6 +1002,14 @@ public class ModMenu extends GuiScreen {
             int y = base + r.y;
             if (y + r.h < top - 1 || y > bottom + 1) continue;
             if (r.kind == 0) sectionTitle(r.head, cx(), y + 3);
+            else if (r.kind == 3) {                                                    // stays on the screen while you scroll through its settings
+                int cy = Math.max(y, Math.min(y + r.h - CARD_H, top + 4));
+                Ui.round(cx() + r.x, cy, r.w, CARD_H, 8, 0xFF141A28);
+                f6.draw("PREVIEW", cx() + r.x + 9, cy + 6, 0xFF8A94AD, false);
+                f6.draw("A made-up player", cx() + r.x + r.w - 9 - f6.w("A made-up player"), cy + 6, 0xFF667089, false);
+                try { NameMenu.preview(cx() + r.x + 4, cy + 18, r.w - 8, CARD_H - 24); } catch (Throwable t) { Knives.logOnce("card preview", t); }
+                GlStateManager.enableBlend();
+            }
             else if (r.kind == 2) { drawPreview(previewOf(sel), cx(), y, r.w, r.h); clipV(x0 + SIDE_W + 1, top, PW - SIDE_W - 1, bottom - top); }
             else drawOptRow(r, y);
         }
@@ -969,6 +1019,7 @@ public class ModMenu extends GuiScreen {
             ny += 11;
         }
         GlStateManager.popMatrix();
+        bandTop = -1e6f; bandBottom = 1e6f;
         unclip();
     }
 
@@ -991,7 +1042,7 @@ public class ModMenu extends GuiScreen {
             f7.mid(f7.fit(label, r.w - 40), x + 38, y, 22, Theme.TEXT);
             return;
         }
-        f7.mid(f7.fit(label, 226), x, y, 22, Theme.TEXT);
+        f7.mid(f7.fit(label, nameW(r)), x, y, 22, Theme.TEXT);
         int right = x + r.w;
         if (type == Module.Opt.NUM) {
             float tx = trackX(r), tw = trackW(r);
@@ -1003,7 +1054,7 @@ public class ModMenu extends GuiScreen {
             Ui.round(tx + tw * t - 3, y + 8, 6, 6, 3, Ui.ACCENT);
             f7.right(numText(o), right, y + (22 - f7.h()) / 2f, Theme.TEXT);
         } else if (type == Module.Opt.CYCLE) {
-            float w = 160;
+            float w = pickW(o);
             boolean hv = live && hot(right - w, y + 2, w, 18);
             Ui.round(right - w, y + 2, w, 18, 6, hv ? Theme.FIELD_HOT : Theme.FIELD);
             f7.midCenter(f7.fit(o.choices[sel.getI(o.key)], w - 10), right - w / 2f, y + 2, 18, Theme.TEXT);
@@ -1533,6 +1584,7 @@ public class ModMenu extends GuiScreen {
             }
             if (in(vx, vy, lx, ry + 3, 52, 18)) {
                 presetMsg = PresetStore.load(n) ? "Loaded \"" + n + "\"." : "Could not load that profile.";
+                if (presetMsg.startsWith("Loaded")) AutoProfile.loadedByHand(n);
                 rowsCache = null;
                 for (Module gm : Registry.ALL) glow.remove(gm);
                 Theme.refresh();
@@ -1579,6 +1631,7 @@ public class ModMenu extends GuiScreen {
         Map<Integer, List<Use>> map = new HashMap<Integer, List<Use>>();
         // Minecraft's own keys (and OpenClient's menu key, which lives there too)
         for (net.minecraft.client.KeyMapping kb : com.openclient.compat.Minecraft.real().options.keyMappings) {
+            if (kb.getCategory() == net.minecraft.client.KeyMapping.Category.DEBUG) continue;      // these only work together with F3
             int code = OpenClient.keyOf(kb);
             if (code == 0) continue;
             boolean ours = OpenClient.isMenuKey(kb);
@@ -1893,7 +1946,7 @@ public class ModMenu extends GuiScreen {
         sectionTitle("BACKGROUNDS", cx(), y0 + 210);
         Module[] mods = {Registry.menuSky, Registry.gameSky};
         String[] names = {"Title screen", "Game sky"};
-        String[] subs = {"Behind the main menu", "The sky in the game"};
+        String[] subs = {"Main menu", "In the game"};
         for (int i = 0; i < 2; i++) {
             float[] c = bgCard(i);
             Module m = mods[i];
@@ -1909,7 +1962,7 @@ public class ModMenu extends GuiScreen {
             Ui.outline(Math.round(gx), Math.round(gy), Math.round(gw), Math.round(gh), Theme.LINE);
             f8.draw(names[i], gx + gw + 10, c[1] + 9, Theme.TITLE, false);
             f6.draw(f6.fit(subs[i], c[2] - gw - 40), gx + gw + 10, c[1] + 23, Theme.MUTED, false);
-            String own = m.getS("file").trim(), st = !m.isOn() ? "Off (normal Minecraft)" : m.getI("theme") == 2 && !own.isEmpty() ? new java.io.File(own).getName() : m.opt("theme").choices[m.getI("theme")];
+            String own = m.getS("file").trim(), st = !m.isOn() ? "Off (normal)" : m.getI("theme") == 2 && !own.isEmpty() ? new java.io.File(own).getName() : m.opt("theme").choices[m.getI("theme")];
             f6.draw(f6.fit(st, c[2] - gw - 40), gx + gw + 10, c[1] + 37, Ui.accentText(), false);
             Icons.draw(Icons.named("forward"), Math.round(c[0] + c[2] - 18), Math.round(c[1] + c[3] / 2f - 5), 10, Theme.MUTED);
         }
@@ -1924,9 +1977,9 @@ public class ModMenu extends GuiScreen {
             else Ui.round(gx, gy, gw, gh, 0, Theme.dark ? 0xFF121621 : 0xFFEEF2FB);
             Ui.outline(Math.round(gx), Math.round(gy), Math.round(gw), Math.round(gh), Theme.LINE);
             f8.draw("Mod menu", gx + gw + 10, c[1] + 9, Theme.TITLE, false);
-            f6.draw(f6.fit("A picture or GIF behind this menu", c[2] - gw - 40), gx + gw + 10, c[1] + 23, Theme.MUTED, false);
+            f6.draw(f6.fit("Your own picture", c[2] - gw - 40), gx + gw + 10, c[1] + 23, Theme.MUTED, false);
             String file = m.getS("file").trim();
-            String st = file.isEmpty() ? "None (normal colors)" : new java.io.File(file).getName();
+            String st = file.isEmpty() ? "None (normal)" : new java.io.File(file).getName();
             f6.draw(f6.fit(st, c[2] - gw - 40), gx + gw + 10, c[1] + 37, Ui.accentText(), false);
             Icons.draw(Icons.named("forward"), Math.round(c[0] + c[2] - 18), Math.round(c[1] + c[3] / 2f - 5), 10, Theme.MUTED);
         }
@@ -2198,6 +2251,27 @@ public class ModMenu extends GuiScreen {
     // ---------------------------------------------------------------- Changelog + Credits
     private static final String[][] CHANGELOG = {
             {"h", "OpenClient " + OpenClient.VERSION + " for Minecraft 1.21.11"},
+            {"h", "New in 3.9"},
+            {"b", "Smooth Score: the FPS Benchmark is now a smoothness test. It shows your average FPS, 1% and 0.1% lows, longest freeze and slow frames, gives one score from 0 to 100, and saves a picture you can share (no name, no server)."},
+            {"b", "Auto-Tune: one button (in FPS or Smooth Score) tries the video settings this Minecraft has (there is no OptiFine here), measures each one twice and keeps only the ones that make it smoother. With Sodium it skips the settings Sodium does its own way. Your old settings are saved first and Undo Auto-Tune puts them back exactly. It never changes your render distance or how fights look unless you say so."},
+            {"b", "Fresh Aim: shows your mouse moves on the screen sooner, by reading the mouse right before each frame and not letting frames wait in line. It never moves your aim. Off until you turn it on."},
+            {"b", "Memory Saver never freezes your game anymore: it could stop the game for about half a second when you opened a menu. It now waits until you left the world."},
+            {"b", "Tidier menus: long option names are no longer cut off, previews stay inside their box while you scroll, and the Emote Wheel, Edit HUD, Crosshair editor and hand preview fit on the screen with a big GUI size."},
+            {"b", "Chat text can really be bigger than 100% now (Chat Settings), and the old title screen and Discord setup fit in a small window."},
+            {"b", "Name Menu stats card: a new look, and it is yours to change: colors, size, corners, see-through, where it opens, and which stats and buttons it shows. It is in Chat Settings now, with a live preview."},
+            {"h", "New in 3.8"},
+            {"b", "Name Menu: right-click somebody's name in chat to see their Bed Wars stats, message them, invite them to your party, add them as a friend or copy their name."},
+            {"h", "New in 3.7"},
+            {"b", "Quick Play: press N on Hypixel, click a game and you are in. Number keys 1 to 5 pick a Bed Wars mode, Enter plays your last game again."},
+            {"b", "Auto Profile: a different profile for every game. It switches by itself, and your normal setup is always kept."},
+            {"b", "Balenci emote: the spinning hop dance from TikTok. Press B to pick it."},
+            {"b", "Screenshot Editor: open a screenshot in the gallery and press Edit: crop, draw, arrows, text and blur. Your original stays."},
+            {"b", "Party List: shows who is in your Hypixel party, who leads it and who is offline."},
+            {"b", "Name Alert: a ding when somebody says your name in chat, and your name lights up."},
+            {"b", "FPS Saver: turns effects down, then hides your cosmetics, when your FPS drops. They come back by themselves."},
+            {"b", "Pack Switcher: swap texture packs with one key."},
+            {"b", "Undo in HUD Layout: Ctrl + Z takes back what you moved, resized or removed. Ctrl + Y does it again."},
+            {"b", "Drop Protection: now protects every sword, not only enchanted ones."},
             {"h", "New in 3.6"},
             {"b", "7 new Kill Effects: Dust Snap, Ghost Train, Shadow Clones, Giant Hand, Arcade K.O., Time Stop and Dragon Bite. That makes 23."},
             {"b", "9 more effects: Hit (Comic, Slash, Hearts, Pixels), Win (Spotlight, Meteor Shower) and Spawn (Elevator, Summoning Circle, Paper Plane)."},
@@ -2659,7 +2733,7 @@ public class ModMenu extends GuiScreen {
                     slide(vx);
                 }
             } else if (type == Module.Opt.CYCLE) {
-                if (vx >= right - 160) {
+                if (vx >= right - pickW(o)) {
                     sel.setOpt(o, o.next(sel.getI(o.key), btn == 1 ? -1 : 1));
                 }
             } else if (type == Module.Opt.TEXT) {

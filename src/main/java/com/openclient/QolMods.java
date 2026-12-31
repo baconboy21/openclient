@@ -49,6 +49,7 @@ public class QolMods {
             lowered = false;
         }
 
+        try { QuickPlay.key(); PackSwitch.key(); AutoProfile.tick(); } catch (Throwable t) { Knives.logOnce("3.7 mods", t); }
         smallChat(mc);
         applyChat(mc);
 
@@ -74,6 +75,9 @@ public class QolMods {
         Minecraft mc = Minecraft.getMinecraft();
         String plain = EnumChatFormatting.getTextWithoutFormattingCodes(e.message.getUnformattedText());
         if (plain == null) plain = "";
+
+        try { Party.chat(plain, e.message.getFormattedText()); } catch (Throwable ignored) {}
+        try { if (NameAlert.said(plain)) { NameAlert.ding(); if (Registry.nameAlert.getB("light")) e.message = Qol.light(e.message, NameAlert.PAINTER); } } catch (Throwable ignored) {}
 
         // auto gg on Hypixel game end
         if (Registry.autoGg != null && Registry.autoGg.isOn() && onHypixel(mc)) {

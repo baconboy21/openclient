@@ -9,5 +9,6 @@ out/
 
 # the built mod goes in a GitHub Release, not in the code
 *.jar
+!launcher/art/openclient-java25.jar
 *.zip
 READ ME.txt

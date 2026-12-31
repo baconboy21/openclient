@@ -226,10 +226,10 @@ public final class CustomBg {
         if (ia > sa) { float k = sa / ia; u0 = (1f - k) / 2f; u1 = u0 + k; }
         else { float k = ia / sa; v0 = (1f - k) / 2f; v1 = v0 + k; }
         GL11.glBegin(GL11.GL_QUADS);
-        GL11.glTexCoord2f(u0, v0); GL11.glVertex2f(0, 0);
-        GL11.glTexCoord2f(u0, v1); GL11.glVertex2f(0, h);
-        GL11.glTexCoord2f(u1, v1); GL11.glVertex2f(w, h);
-        GL11.glTexCoord2f(u1, v0); GL11.glVertex2f(w, 0);
+        GL11.glTexCoord2f(u0, v0); Gl.v2(0, 0);
+        GL11.glTexCoord2f(u0, v1); Gl.v2(0, h);
+        GL11.glTexCoord2f(u1, v1); Gl.v2(w, h);
+        GL11.glTexCoord2f(u1, v0); Gl.v2(w, 0);
         GL11.glEnd();
         GlStateManager.enableAlpha();
         GlStateManager.enableBlend();
@@ -249,18 +249,18 @@ public final class CustomBg {
         float[][] corners = {{x + w - rad, y + rad, -90f}, {x + w - rad, y + h - rad, 0f}, {x + rad, y + h - rad, 90f}, {x + rad, y + rad, 180f}};
         GL11.glBegin(GL11.GL_TRIANGLE_FAN);
         GL11.glTexCoord2f(0.5f, 0.5f);
-        GL11.glVertex2f(x + w / 2f, y + h / 2f);
+        Gl.v2(x + w / 2f, y + h / 2f);
         for (float[] c : corners) {
             for (int i = 0; i <= 6; i++) {
                 double a = Math.toRadians(c[2] + i * 15.0);
                 float px = c[0] + (float) Math.cos(a) * rad, py = c[1] + (float) Math.sin(a) * rad;
                 GL11.glTexCoord2f((px - x) / w, (py - y) / h);
-                GL11.glVertex2f(px, py);
+                Gl.v2(px, py);
             }
         }
         float px = x + w - rad, py = y;                 // close the shape back at the first corner
         GL11.glTexCoord2f((px - x) / w, 0f);
-        GL11.glVertex2f(px, py);
+        Gl.v2(px, py);
         GL11.glEnd();
     }
 

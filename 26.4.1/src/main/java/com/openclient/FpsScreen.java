@@ -37,8 +37,9 @@ public class FpsScreen extends GuiScreen {
         int cw = Math.min(170, (width - 30) / 2);
         int left = width / 2 - cw - 4, right = width / 2 + 4;
         int rows = (opts.size() + 1) / 2;
-        int rh = Math.max(14, Math.min(22, (height - 108) / Math.max(1, rows)));
-        for (int i = 0; i < opts.size(); i++) buttonList.add(new Flat(100 + i, (i % 2 == 0) ? left : right, 54 + (i / 2) * rh, cw, rh - 2, text(opts.get(i))));
+        // the rows end above the line of text and the Auto-Tune row, so nothing hides behind anything
+        int rh = Math.max(13, Math.min(22, (height - 120) / Math.max(1, rows)));
+        for (int i = 0; i < opts.size(); i++) buttonList.add(new Flat(100 + i, (i % 2 == 0) ? left : right, 50 + (i / 2) * rh, cw, rh - 1, text(opts.get(i))));
         int tw = 90, tx = width / 2 - (tw * 3 + 8) / 2;
         for (int p = 0; p < 3; p++) {
             Flat t = new Flat(10 + p, tx + p * (tw + 4), 28, tw, 18, FpsMore.PAGES[p]);
@@ -51,6 +52,12 @@ public class FpsScreen extends GuiScreen {
         u.enabled = FpsMore.canUndo();
         buttonList.add(u);
         buttonList.add(new Flat(3, width / 2 + bw / 2 + 4, by, bw, 20, "Done"));
+        // Auto-Tune: tries settings and keeps the smoothest ones (it asks first)
+        int aw = Math.min(150, (width - 40) / 2);
+        buttonList.add(new Flat(5, width / 2 - aw - 2, by - 24, aw, 20, "Auto-Tune"));
+        Flat au = new Flat(6, width / 2 + 2, by - 24, aw, 20, "Undo Auto-Tune");
+        au.enabled = AutoTune.canUndo();
+        buttonList.add(au);
         if (!FpsBoost.sodium()) buttonList.add(new Flat(4, width - 112, 6, 104, 18, "Get Sodium"));
     }
 
@@ -74,6 +81,12 @@ public class FpsScreen extends GuiScreen {
             initGui();
         } else if (b.id == 3) {
             mc.displayGuiScreen(parent);
+        } else if (b.id == 5) {
+            mc.displayGuiScreen(new AutoTuneScreen(this));
+        } else if (b.id == 6) {
+            int n = AutoTune.undo();
+            status = "Auto-Tune undone: " + n + " settings back to how they were.";
+            initGui();
         } else if (b.id == 4) {
             FpsBoost.openSodiumPage();
             status = "Download Sodium for " + OpenClient.MC + ", put it in your mods folder, then restart the game.";
@@ -96,7 +109,11 @@ public class FpsScreen extends GuiScreen {
         String line = status;
         int col = 0xFF55FF55;
         for (GuiButton b : buttonList) if (b.id >= 100 && b.isMouseOver()) { line = opts.get(b.id - 100).tip; col = 0xFFD8D8E2; }
-        if (line.length() > 0) drawCenteredString(fontRendererObj, line, width / 2, height - 38, col);
+        if (line.length() > 0) {
+            int max = width - 16;
+            while (line.length() > 4 && fontRendererObj.getStringWidth(line) > max) line = line.substring(0, line.length() - 4) + "...";
+            drawCenteredString(fontRendererObj, line, width / 2, height - 62, col);
+        }
     }
 
     @Override

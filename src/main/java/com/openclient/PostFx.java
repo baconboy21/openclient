@@ -32,11 +32,12 @@ public class PostFx {
         if (progFailed) return false;
         try {
             int fs = GL20.glCreateShader(GL20.GL_FRAGMENT_SHADER);
-            GL20.glShaderSource(fs, FRAG);
+            GL20.glShaderSource(fs, Vk.frag(FRAG));
             GL20.glCompileShader(fs);
             if (GL20.glGetShaderi(fs, GL20.GL_COMPILE_STATUS) == GL11.GL_FALSE) { progFailed = true; return false; }
             int p = GL20.glCreateProgram();
             GL20.glAttachShader(p, fs);
+            Vk.attach(p);
             GL20.glLinkProgram(p);
             if (GL20.glGetProgrami(p, GL20.GL_LINK_STATUS) == GL11.GL_FALSE) { progFailed = true; return false; }
             prog = p;
@@ -64,11 +65,12 @@ public class PostFx {
     }
 
     private static void quad(float w, float h) {
+        Vk.ready(w, h);
         GL11.glBegin(GL11.GL_QUADS);
-        GL11.glTexCoord2f(0f, 0f); GL11.glVertex2f(0, h);
-        GL11.glTexCoord2f(1f, 0f); GL11.glVertex2f(w, h);
-        GL11.glTexCoord2f(1f, 1f); GL11.glVertex2f(w, 0);
-        GL11.glTexCoord2f(0f, 1f); GL11.glVertex2f(0, 0);
+        GL11.glTexCoord2f(0f, 0f); Gl.v2(0, h);
+        GL11.glTexCoord2f(1f, 0f); Gl.v2(w, h);
+        GL11.glTexCoord2f(1f, 1f); Gl.v2(w, 0);
+        GL11.glTexCoord2f(0f, 1f); Gl.v2(0, 0);
         GL11.glEnd();
     }
 
@@ -117,16 +119,16 @@ public class PostFx {
             if (sat && build()) {
                 GlStateManager.disableBlend();
                 GlStateManager.color(1f, 1f, 1f, 1f);
-                GL20.glUseProgram(prog);
+                Vk.use(prog);
                 GL20.glUniform1i(uTex, 0);
                 GL20.glUniform1f(uSat, Math.max(0f, Math.min(2f, cs.getF("amount"))));
                 quad(w, h);
-                GL20.glUseProgram(0);
+                Vk.use(0);
             }
         } catch (Throwable t) {
             broken = true;
             System.out.println("[OpenClient] screen effects turned off: " + t);
-            try { GL20.glUseProgram(0); } catch (Throwable ignored) {}
+            try { Vk.use(0); } catch (Throwable ignored) {}
         } finally {
             GlStateManager.matrixMode(5889);
             GlStateManager.popMatrix();

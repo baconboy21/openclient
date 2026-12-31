@@ -25,7 +25,7 @@ public final class Icons {
     static {
         for (int i = 0; i < NAMES.length; i++) BY_NAME.put(NAMES[i], i);
         String[][] m = {
-                {"scoreboard", "list"}, {"fps", "gauge"}, {"cps", "cursor"}, {"coords", "compass"}, {"ping", "wifi"},
+                {"quickplay", "play"}, {"partylist", "user"}, {"namemenu", "user"}, {"namealert", "chat"}, {"autoprofile", "layers"}, {"fpssaver", "gauge"}, {"freshaim", "mouse"}, {"packswitch", "arrows"}, {"scoreboard", "list"}, {"fps", "gauge"}, {"cps", "cursor"}, {"coords", "compass"}, {"ping", "wifi"},
                 {"mem", "chip"}, {"playtime", "hourglass"}, {"day", "sun"}, {"combo", "bolt"}, {"reach", "arrows"},
                 {"saturation", "food"}, {"pack", "layers"}, {"togglestate", "runner"}, {"potions", "flask"},
                 {"itemcounter", "stack"}, {"armor", "shield"}, {"keystrokes", "keyboard"}, {"breakprogress", "progress"},

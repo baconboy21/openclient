@@ -86,10 +86,10 @@ public final class SkyPic {
         if (t >= 0) GlStateManager.bindTexture(t);
         GlStateManager.color(b, b, b, 1f);
         GL11.glBegin(GL11.GL_QUADS);
-        GL11.glTexCoord2d(u0, v1); GL11.glVertex2f(x, y + h);
-        GL11.glTexCoord2d(u1, v1); GL11.glVertex2f(x + w, y + h);
-        GL11.glTexCoord2d(u1, v0); GL11.glVertex2f(x + w, y);
-        GL11.glTexCoord2d(u0, v0); GL11.glVertex2f(x, y);
+        Gl.uv(u0, v1); Gl.v2(x, y + h);
+        Gl.uv(u1, v1); Gl.v2(x + w, y + h);
+        Gl.uv(u1, v0); Gl.v2(x + w, y);
+        Gl.uv(u0, v0); Gl.v2(x, y);
         GL11.glEnd();
         GlStateManager.enableAlpha();
         GlStateManager.enableBlend();
@@ -198,8 +198,8 @@ public final class SkyPic {
         for (int j = 0; j < LON; j++) {                                  // the floor: the last line of the picture, which is one color
             double a0 = 2 * Math.PI * j / LON, a1 = 2 * Math.PI * (j + 1) / LON, y = -R * Math.sin(Math.toRadians(DOWN)), r = R * Math.cos(Math.toRadians(DOWN));
             GL11.glTexCoord2f(0.5f, 0.999f);
-            GL11.glVertex3d(0, -R, 0); GL11.glVertex3d(0, -R, 0);
-            GL11.glVertex3d(r * Math.sin(a1), y, r * Math.cos(a1)); GL11.glVertex3d(r * Math.sin(a0), y, r * Math.cos(a0));
+            Gl.v3(0, -R, 0); Gl.v3(0, -R, 0);
+            Gl.v3(r * Math.sin(a1), y, r * Math.cos(a1)); Gl.v3(r * Math.sin(a0), y, r * Math.cos(a0));
         }
         GL11.glEnd();
         GL11.glEndList();
@@ -209,7 +209,7 @@ public final class SkyPic {
     private static void point(int i, int j, int lon, int lat, double R) {
         double el = Math.toRadians(90 - TALL * i / lat), az = 2 * Math.PI * j / lon;
         GL11.glTexCoord2f(j / (float) lon, i / (float) lat);
-        GL11.glVertex3d(R * Math.cos(el) * Math.sin(az), R * Math.sin(el), R * Math.cos(el) * Math.cos(az));
+        Gl.v3(R * Math.cos(el) * Math.sin(az), R * Math.sin(el), R * Math.cos(el) * Math.cos(az));
     }
 
     /** The title screen's background: a scene, or one of the skies. dst = {x, y, w, h} for the small preview, null = the whole screen. */
@@ -246,10 +246,10 @@ public final class SkyPic {
         GlStateManager.bindTexture(t);
         GlStateManager.color(b, b, b, 1f);
         GL11.glBegin(GL11.GL_QUADS);
-        GL11.glTexCoord2d(u0, v1); GL11.glVertex2f(x, y + hh);
-        GL11.glTexCoord2d(u1, v1); GL11.glVertex2f(x + ww, y + hh);
-        GL11.glTexCoord2d(u1, v0); GL11.glVertex2f(x + ww, y);
-        GL11.glTexCoord2d(u0, v0); GL11.glVertex2f(x, y);
+        Gl.uv(u0, v1); Gl.v2(x, y + hh);
+        Gl.uv(u1, v1); Gl.v2(x + ww, y + hh);
+        Gl.uv(u1, v0); Gl.v2(x + ww, y);
+        Gl.uv(u0, v0); Gl.v2(x, y);
         GL11.glEnd();
         GlStateManager.enableAlpha();
         GlStateManager.enableBlend();

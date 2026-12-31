@@ -36,29 +36,48 @@ public final class ChatCopy {
         } catch (Throwable t) { return 0; }
     }
 
+    // ---- Name Menu, called from the chat screen
+    public static boolean menuClick(int mx, int my, int btn) { return NameMenu.click(mx, my, btn); }
+    public static boolean menuEscape() { return NameMenu.escape(); }
+    public static void drawMenu(net.minecraft.client.gui.GuiGraphics g, int mx, int my) {
+        if (!NameMenu.open()) return;
+        g.nextStratum();                                         // on top of the chat
+        com.openclient.compat.Gfx.begin(g);
+        try { NameMenu.draw(mx, my); } finally { com.openclient.compat.Gfx.end(); }
+    }
+
+    /** {the line under the mouse, the whole message it came from, how far in the line}, or null. */
+    static Object[] find(double mx, double my, java.util.List<net.minecraft.client.GuiMessage> all) throws Exception {
+        net.minecraft.client.Minecraft mc = Minecraft.real();
+        if (all == null || all.isEmpty()) return null;
+        net.minecraft.client.gui.components.ChatComponent chat = mc.gui.getChat();
+        List<?> lines = lines(chat);
+        if (lines == null || lines.isEmpty()) return null;
+        double scale = QolMods.bigChat() > 0 ? QolMods.bigChat() : mc.options.chatScale().get();
+        int lineH = (int) (9.0 * (mc.options.chatLineSpacing().get() + 1.0));
+        double x = mx / scale - 4.0;
+        double y = (mc.getWindow().getGuiScaledHeight() - my - 40.0) / (scale * lineH);
+        if (x < 0 || y < 0 || x > Math.floor(Math.floor(mc.options.chatWidth().get() * 280.0 + 40.0) / scale)) return null;
+        int shown = Math.min(chat.getLinesPerPage(), lines.size());
+        if (y >= shown) return null;
+        int idx = (int) Math.floor(y) + scroll(chat);
+        if (idx < 0 || idx >= lines.size()) return null;
+        int msg = -1;                                        // which message this wrapped line belongs to
+        for (int i = 0; i <= idx; i++)
+            if (((net.minecraft.client.GuiMessage.Line) lines.get(i)).endOfEntry()) msg++;
+        if (msg < 0 || msg >= all.size()) return null;
+        return new Object[]{lines.get(idx), all.get(msg).content(), x};
+    }
+
     /** Right-click in the chat screen. True = a message was copied. */
     public static boolean click(double mx, double my, java.util.List<net.minecraft.client.GuiMessage> all) {
         Module m = Registry.chatCopy;
         net.minecraft.client.Minecraft mc = Minecraft.real();
         if (m == null || !m.isOn() || all == null || all.isEmpty()) return false;
         try {
-            net.minecraft.client.gui.components.ChatComponent chat = mc.gui.getChat();
-            List<?> lines = lines(chat);
-            if (lines == null || lines.isEmpty()) return false;
-            double scale = mc.options.chatScale().get();
-            int lineH = (int) (9.0 * (mc.options.chatLineSpacing().get() + 1.0));
-            double x = mx / scale - 4.0;
-            double y = (mc.getWindow().getGuiScaledHeight() - my - 40.0) / (scale * lineH);
-            if (x < 0 || y < 0 || x > Math.floor(Math.floor(mc.options.chatWidth().get() * 280.0 + 40.0) / scale)) return false;
-            int shown = Math.min(chat.getLinesPerPage(), lines.size());
-            if (y >= shown) return false;
-            int idx = (int) Math.floor(y) + scroll(chat);
-            if (idx < 0 || idx >= lines.size()) return false;
-            int msg = -1;                                        // which message this wrapped line belongs to
-            for (int i = 0; i <= idx; i++)
-                if (((net.minecraft.client.GuiMessage.Line) lines.get(i)).endOfEntry()) msg++;
-            if (msg < 0 || msg >= all.size()) return false;
-            String text = G.legacy(all.get(msg).content());
+            Object[] f = find(mx, my, all);
+            if (f == null) return false;
+            String text = G.legacy((net.minecraft.network.chat.Component) f[1]);
             boolean colors = com.openclient.compat.GuiScreen.isShiftKeyDown();
             text = colors ? text.replace("§r", "").replace('§', '&') : text.replaceAll("§.", "");
             if (m.getB("notime")) text = text.replaceFirst("^(&.)*[\\[(]?\\d{1,2}:\\d{2}(:\\d{2})?( ?[AP]M)?[\\])]?( \\||  ?>)? ", "");

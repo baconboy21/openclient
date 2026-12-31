@@ -4,7 +4,7 @@ package com.openclient;
 public final class MiscMods {
     private MiscMods() {}
 
-    private static boolean hadScreen = false, hadWorld = false;
+    private static boolean hadScreen = false, hadWorld = false, justLeft;
     private static long lastClean = 0L;
     private static int uselessCleans = 0;
 
@@ -41,22 +41,20 @@ public final class MiscMods {
         Module m = Registry.memSaver;
         boolean world = mc.level != null;
         boolean screen = mc.gui.screen() != null;
-        boolean leftWorld = hadWorld && !world;
+        if (hadWorld && !world) justLeft = true;
+        if (world) justLeft = false;
         boolean openedMenu = screen && !hadScreen;
         hadWorld = world;
         hadScreen = screen;
-        if (m == null || !m.isOn()) return;
+        if (m == null || !m.isOn() || world) return;      // cleaning stops the game for a moment, so never while you are in a world (from Claude 2's 1.8.9 fix)
         long max = Runtime.getRuntime().maxMemory();
         float pct = used() * 100f / max;
         long now = System.currentTimeMillis();
         boolean gapOk = now - lastClean >= (long) (m.getF("gap") * 1000f);
-        boolean over = pct >= m.getF("limit");
-        boolean calm = screen || !world;                 // a menu is open: the tiny pause is not noticed
-        boolean emergency = pct >= 94f && now - lastClean > 10000L;
-        boolean go = emergency
-                || (gapOk && over && calm)
-                || (gapOk && m.getB("menus") && (leftWorld || openedMenu) && pct >= m.getF("limit") - 15f);
-        if (!go || Smooth.busy() && !emergency) return;             // never while a loading screen is moving
+        boolean go = gapOk && (pct >= m.getF("limit")
+                || m.getB("menus") && (justLeft || openedMenu) && pct >= m.getF("limit") - 15f);
+        if (!go || Smooth.busy()) return;             // never while a loading screen is moving
+        justLeft = false;
         long before = used();
         lastClean = now;
         System.gc();

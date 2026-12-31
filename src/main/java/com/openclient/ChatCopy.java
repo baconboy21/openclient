@@ -31,6 +31,10 @@ public class ChatCopy {
     @SubscribeEvent
     public void onMouse(GuiScreenEvent.MouseInputEvent.Pre e) {
         if (!(e.gui instanceof GuiChat)) return;
+        if (Mouse.getEventButton() >= 0 && Mouse.getEventButtonState()) {          // Name Menu goes first
+            int nx = Mouse.getEventX() * e.gui.width / Minecraft.getMinecraft().displayWidth, ny = e.gui.height - Mouse.getEventY() * e.gui.height / Minecraft.getMinecraft().displayHeight - 1;
+            if (NameMenu.click(nx, ny, Mouse.getEventButton())) { e.setCanceled(true); return; }
+        }
         Module m = mod();
         if (m == null || !m.isOn()) return;
         if (Mouse.getEventButton() != 1 || !Mouse.getEventButtonState()) return;
@@ -54,7 +58,13 @@ public class ChatCopy {
     }
 
     @SubscribeEvent
+    public void onKey(GuiScreenEvent.KeyboardInputEvent.Pre e) {
+        if (e.gui instanceof GuiChat && org.lwjgl.input.Keyboard.getEventKeyState() && org.lwjgl.input.Keyboard.getEventKey() == org.lwjgl.input.Keyboard.KEY_ESCAPE && NameMenu.escape()) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
     public void onDraw(GuiScreenEvent.DrawScreenEvent.Post e) {
+        if (e.gui instanceof GuiChat) NameMenu.draw(e.mouseX, e.mouseY);
         if (!(e.gui instanceof GuiChat) || System.currentTimeMillis() > toastUntil) return;
         Minecraft mc = Minecraft.getMinecraft();
         int w = mc.fontRendererObj.getStringWidth(toast) + 10;
@@ -66,9 +76,18 @@ public class ChatCopy {
         mc.fontRendererObj.drawString(toast, x + 5, y + 3, 0xFFFFFFFF);
     }
 
-    /** The full chat message under the mouse (raw mouse position, like Minecraft's own link clicks), or null. */
-    @SuppressWarnings("unchecked")
+    /** The full chat message under the mouse, or null. */
     private static String lineAt(Minecraft mc, int rawX, int rawY, boolean colors) {
+        Object[] f = find(mc, rawX, rawY);
+        if (f == null) return null;
+        IChatComponent whole = (IChatComponent) f[1];
+        if (colors) return whole.getFormattedText().replace('§', '&').replaceAll("(&r)+$", "");
+        return plain(whole);
+    }
+
+    /** {the line under the mouse, the whole message it came from, how far in the line} (raw mouse position, like Minecraft's own link clicks), or null. */
+    @SuppressWarnings("unchecked")
+    static Object[] find(Minecraft mc, int rawX, int rawY) {
         GuiNewChat chat = mc.ingameGUI.getChatGUI();
         if (!chat.getChatOpen()) return null;
         List<ChatLine> drawn = (List<ChatLine>) ReflectionHelper.getPrivateValue(GuiNewChat.class, chat, "drawnChatLines", "field_146253_i");
@@ -99,11 +118,10 @@ public class ChatCopy {
             }
         }
         if (whole == null) whole = hit.getChatComponent();
-        if (colors) return whole.getFormattedText().replace('§', '&').replaceAll("(&r)+$", "");
-        return plain(whole);
+        return new Object[]{hit, whole, x};
     }
 
-    private static String plain(IChatComponent c) {
+    static String plain(IChatComponent c) {
         String s = EnumChatFormatting.getTextWithoutFormattingCodes(c.getUnformattedText());
         return s == null ? "" : s;
     }

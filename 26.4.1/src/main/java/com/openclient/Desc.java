@@ -128,7 +128,7 @@ public final class Desc {
         d.put("questreminder", "Reminds you of your daily Bed Wars quests.");
         d.put("chatmacros", "Keys that send a message or command.");
         d.put("autocopy", "Screenshots go straight to your clipboard.");
-        d.put("benchmark", "A 30 second FPS test with your lows.");
+        d.put("benchmark", "FPS benchmark: a smoothness test with one score and a picture to share.");
         d.put("soundmixer", "Volume for footsteps, hits, explosions and more.");
         d.put("pvplooks", "Smaller swords, blocks and tools in your hand.");
         d.put("afkstatus", "Discord shows AFK when you are away.");
@@ -141,10 +141,17 @@ public final class Desc {
         d.put("crashreports", "Copy a crash report to ask for help. Nothing is sent.");
         d.put("bedsounds", "Hear the bed break sounds in Bed Wars, even with hostile mob sounds off.");
         d.put("respawnbeep", "Beeps 3, 2, 1 before you respawn in Bed Wars.");
-        d.put("g_chat", "Chat look and size, timestamps and copying messages.");
+        d.put("g_chat", "Chat look and size, the Name Menu, timestamps and copying.");
         d.put("g_sounds", "Kill sounds, combo sound, respawn beep and the sound mixer.");
         d.put("tabping", "Ping as a number in the tab list.");
         d.put("chatsearch", "Ctrl+F in chat to find old messages.");
+        d.put("namemenu", "Right-click a name in chat: stats, message, party, friend.");
+        d.put("quickplay", "Press a key, pick a Hypixel game, and you are in.");
+        d.put("partylist", "Shows who is in your Hypixel party and who is offline.");
+        d.put("namealert", "A ding when somebody says your name in chat.");
+        d.put("autoprofile", "Switches to a different profile for every game.");
+        d.put("fpssaver", "Hides cosmetics by itself when your FPS drops.");
+        d.put("packswitch", "Swap texture packs with one key.");
         d.put("blockcounter", "How many blocks you have, with the block's picture.");
         d.put("dropprotect", "Press twice to drop valuable items.");
         d.put("pickupfeed", "Shows what you just picked up.");
@@ -167,7 +174,7 @@ public final class Desc {
         d.put("donuttpa", "Donut SMP: never miss a teleport request.");
         d.put("speed", "How fast you are moving.");
         d.put("compass", "A compass strip at the top of the screen.");
-        d.put("g_fps", "More FPS: far-away things, particles, menu FPS, memory and a benchmark.");
+        d.put("g_fps", "More FPS: far-away things, particles, menu FPS, memory, Smooth Score and Auto-Tune.");
         d.put("g_shots", "Your screenshots, auto-copy, photo mode and 4K shots.");
         d.put("g_f5", "Smooth F5, skip the front view and crosshair in F5.");
         d.put("g_hand", "Move and resize your item, PvP looks, low fire, left hand.");

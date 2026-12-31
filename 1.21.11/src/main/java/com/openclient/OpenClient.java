@@ -16,7 +16,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** OpenClient for Minecraft 1.21.11 (Fabric). Starts everything up and runs the things that happen every tick. */
 public class OpenClient implements ClientModInitializer {
-    public static final String VERSION = "3.6";
+    public static final String VERSION = "3.9";
     /** Your Discord invite link. Leave it empty and every Discord button stays hidden. */
     public static final String DISCORD = "https://discord.gg/uQzRFDnJmD";
     public static long sessionStart = System.currentTimeMillis();
@@ -215,6 +215,7 @@ public class OpenClient implements ClientModInitializer {
             if (real.level != null) GameEvents.joinedAt = System.currentTimeMillis();
             lastLevel = real.level;
         }
+        try { SmoothScore.tick(); AutoTune.tick(); } catch (Throwable t) { Knives.logOnce("smooth score", t); }
         if (real.player == null || real.level == null) return;
         net.minecraft.client.Options gs = real.options;
 
@@ -272,6 +273,7 @@ public class OpenClient implements ClientModInitializer {
         }
 
         // ----- small quality-of-life mods -----
+        try { QuickPlay.key(); PackSwitch.key(); AutoProfile.tick(); } catch (Throwable t) { Knives.logOnce("3.7 mods", t); }
         QolMods.tick();
         ViewMods.tick();
         VisualMods.tick();

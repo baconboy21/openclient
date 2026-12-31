@@ -59,7 +59,7 @@ inline Crash explain(int v, const string& report, const string& log, const vecto
 }
 /** Everything somebody needs to help you, without your secrets. */
 inline string helpText(int v, const fs::path& game, const fs::path& crash) {
-    string r = string("OpenClient Launcher ") + APP + ", Minecraft " + VERS[v].mc + ", " + std::to_string(set.memory) + " GB\nMods: "; int n = 0; for (auto& m : listMods(game / L"mods")) if (m.on) r += string(n++ ? ", " : "") + m.label + (m.version.empty() ? "" : " " + m.version); r += "\n\n";
+    string r = string("OpenClient Launcher ") + APP + ", Minecraft " + VERS[v].mc + ", " + std::to_string(memFor(v, game / L"mods")) + " GB\nMods: "; int n = 0; for (auto& m : listMods(game / L"mods")) if (m.on) r += string(n++ ? ", " : "") + m.label + (m.version.empty() ? "" : " " + m.version); r += "\n\n";
     if (!crash.empty()) r += "--- " + name(crash) + " ---\n" + slurp(crash, 120000) + "\n\n"; r += "--- latest.log ---\n" + tail(game / L"logs/latest.log", crash.empty() ? 200000 : 60000); return safeText(r);
 }
 

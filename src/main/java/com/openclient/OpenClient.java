@@ -39,7 +39,7 @@ import java.lang.reflect.Field;
 
 @Mod(modid = "openclient", name = "OpenClient", version = OpenClient.VERSION, acceptableRemoteVersions = "*")
 public class OpenClient {
-    public static final String VERSION = "3.6";
+    public static final String VERSION = "3.9";
     /** Your Discord invite link. Leave it empty and every Discord button stays hidden. */
     public static final String DISCORD = "https://discord.gg/uQzRFDnJmD";
     public static long sessionStart = System.currentTimeMillis();
@@ -120,6 +120,9 @@ public class OpenClient {
         Skins.fromLauncher();        // a skin you picked in the OpenClient Launcher
         LauncherCapes.start();       // the capes you own, and one you picked there
         MinecraftForge.EVENT_BUS.register(new InvBinds());
+        DropGuard guard = new DropGuard();
+        MinecraftForge.EVENT_BUS.register(guard);
+        FMLCommonHandler.instance().bus().register(guard);         // Drop Protection
         MinecraftForge.EVENT_BUS.register(new CpsEvents());
         MinecraftForge.EVENT_BUS.register(new InvCenter());
         MinecraftForge.EVENT_BUS.register(new Hud());
@@ -175,6 +178,12 @@ public class OpenClient {
         MinecraftForge.EVENT_BUS.register(new CelestialWeather());
         MinecraftForge.EVENT_BUS.register(new ChatCopy());
         MinecraftForge.EVENT_BUS.register(new HandView());
+        SmoothScore smooth = new SmoothScore();
+        MinecraftForge.EVENT_BUS.register(smooth);
+        FMLCommonHandler.instance().bus().register(smooth);
+        AutoTune autoTune = new AutoTune();
+        MinecraftForge.EVENT_BUS.register(autoTune);
+        FMLCommonHandler.instance().bus().register(autoTune);
         Extras extras = new Extras();
         MinecraftForge.EVENT_BUS.register(extras);
         FMLCommonHandler.instance().bus().register(extras);
@@ -185,6 +194,7 @@ public class OpenClient {
         // in 1.8.9 tick events are on the FML bus
         FMLCommonHandler.instance().bus().register(this);
         FMLCommonHandler.instance().bus().register(new MenuFps());
+        FMLCommonHandler.instance().bus().register(new FreshAim());
         FMLCommonHandler.instance().bus().register(new TikTok());
         PerfBoost perf = new PerfBoost();
         MinecraftForge.EVENT_BUS.register(perf);

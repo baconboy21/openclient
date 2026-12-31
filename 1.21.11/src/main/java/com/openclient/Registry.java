@@ -15,8 +15,9 @@ public class Registry {
             hitbox, freeLook, crosshair, fog, cape, nickMod,
             nametags, hitColor, outline, heightLimit, emotes, killStreak, blockGlow, shotTrails, spawnFx, hudThemes, headless, skinMod, customModel, menuSky, gameSky, capePresets, hideArmor, motionBlur, colorSat, itemPhysics, oldAnim, smoothF5, weather, wings, ghost, ranks, stars, textUi;
     public static CooldownHud cooldowns;
-    public static Module loadScreen, handSwitch, menuPic, bossBar, autoSave, smoothSneak, menuFps, fpsBoost, rawInput, hotbarLock, memSaver;
-    public static Module killFx, perfBoost, discordRpc, chatTime, chat, unfocusedFps, autoGg, noAchieve, serverBtn, hudBorders, chatCopy, gallery, killSound, autoWho, hotbarNums, photoMode, lowFire, itemPos, comboSound, pauseMenu, wtap, simpleF3,
+    public static Module loadScreen, handSwitch, menuPic, bossBar, autoSave, smoothSneak, menuFps, fpsBoost, rawInput, freshAim, hotbarLock, memSaver;
+    public static Module quickPlay, partyList, nameAlert, autoProfile, fpsSaver, packSwitch;
+    public static Module nameMenu, killFx, perfBoost, discordRpc, chatTime, chat, unfocusedFps, autoGg, noAchieve, serverBtn, hudBorders, chatCopy, gallery, killSound, autoWho, hotbarNums, photoMode, lowFire, itemPos, comboSound, pauseMenu, wtap, simpleF3,
             skipFront, f5Cross, questReminder, chatMacros, autoCopy, benchmark, soundMixer, pvpLooks, afkStatus, borderless,
             christmas, cosmetics, colorblind, reduceMotion, mouseTrail, hitParticles, respawnBeep, bedSounds, crashReports, updateCheck, customSword, hats, masks, pets, auras, trails, hitFx, winFx, polyglass, glassHud, outfits;
     /** The merged mods (each holds a few old mods as sections). */
@@ -77,7 +78,7 @@ public class Registry {
         gCapes.lockedOn = gCapes.noSwitch = true;
         gCapes.opens(capePresets.opener);
         sec(chat, "CHAT LOOK"); sec(chatTime, "TIMESTAMPS"); sec(chatCopy, "COPY CHAT");
-        gChat = group("g_chat", "Chat Settings", "Misc", "", chat, chatTime, chatCopy);
+        gChat = group("g_chat", "Chat Settings", "Misc", "", chat, nameMenu, chatTime, chatCopy);
         gSounds = group("g_sounds", "Game Sounds", "Misc", "", killSound, comboSound, respawnBeep, soundMixer);
         sec(gallery, "GALLERY"); sec(autoCopy, "AUTO-COPY");
         gShots = group("g_shots", "Screenshots", "Misc", "Click the card to see your screenshots. The gear in the top right of the gallery opens these settings.", gallery, autoCopy, photoMode);
@@ -99,7 +100,7 @@ public class Registry {
         gSprint = group("g_sprint", "Toggle Sprint / Sneak", "Mechanic", "", toggleSprint, toggleSneak);
         sec(stars, "HYPIXEL STARS");
         gName = group("g_name", "Name and Rank", "Cosmetics", "", nickMod, ranks, stars);
-        sec(perfBoost, "PERFORMANCE BOOST"); sec(menuFps, "MAIN MENU FPS"); sec(unfocusedFps, "BACKGROUND FPS LIMIT"); sec(memSaver, "MEMORY SAVER"); sec(benchmark, "FPS BENCHMARK");
+        sec(perfBoost, "PERFORMANCE BOOST"); sec(menuFps, "MAIN MENU FPS"); sec(unfocusedFps, "BACKGROUND FPS LIMIT"); sec(memSaver, "MEMORY SAVER"); sec(benchmark, "SMOOTH SCORE");
         gFps = group("g_fps", "FPS Boost", "Misc", "Everything that gives you more FPS, in one place. Performance Boost and Main Menu FPS are always on, the others have their own switch.", perfBoost, menuFps, unfocusedFps, memSaver, benchmark);
         gFps.lockedOn = gFps.noSwitch = true;                          // a clean setup must not turn off everything inside it
         menuFps.lockedOn = perfBoost.lockedOn = true;                  // these two are always on
@@ -628,6 +629,7 @@ public class Registry {
                 .opens(new Runnable() { public void run() { com.openclient.compat.Minecraft mc = com.openclient.compat.Minecraft.getMinecraft(); mc.displayGuiScreen(new FpsScreen(mc.currentScreen)); } }));
         rawInput = mod(new Module("rawinput", "Raw Input Mouse", "Misc", true));
         rawInput.note = "Reads your mouse straight from the hardware, so Windows pointer acceleration and smoothing cannot change your aim. Aim feels the same every time. Turn off Enhance pointer precision in Windows too if you want it to feel even more raw. If it cannot start you get a message in chat and your normal mouse keeps working.";
+        freshAim = mod(FreshAim.build());
         hotbarLock = mod(new Module("hotbarlock", "Disable Hotbar Scrolling", "Misc", false)
                 .section("SLOTS THE WHEEL SKIPS")
                 .bool("s1", "Slot 1", true).bool("s2", "Slot 2", true).bool("s3", "Slot 3", true)
@@ -735,7 +737,7 @@ public class Registry {
         noAchieve.note = "Stops the achievement box from popping up at the top right of your screen (and, if you want, the new recipe and tutorial boxes). OpenClient's own popups still show.";
         chatCopy = mod(new Module("chatcopy", "Copy Chat", "Misc", true)
                 .bool("notime", "Leave out the time (from Chat Timestamps)", true));
-        chatCopy.note = "Open chat (T) and right-click any message to copy it. Hold Shift while you right-click to copy it with its color codes (like &a), handy for nicknames and ranks. It only goes to your own clipboard.";
+        chatCopy.note = "Open chat (T) and right-click any message to copy it (on a name it opens the Name Menu instead). Hold Shift while you right-click to copy it with its color codes (like &a), handy for nicknames and ranks. It only goes to your own clipboard.";
         gallery = mod(new Module("gallery", "Screenshot Gallery", "Misc", true)
                 .opens(new Runnable() {
                     public void run() {
@@ -868,11 +870,20 @@ public class Registry {
         autoCopy = mod(new Module("autocopy", "Auto-Copy Screenshots", "Misc", false)
                 .bool("tell", "Tell me in chat when it is copied", true));
         autoCopy.note = "After you take a screenshot (F2, or Photo Mode's keys), the picture is put on your clipboard right away, ready to paste in Discord. Nothing is uploaded.";
-        benchmark = mod(new Module("benchmark", "FPS Benchmark", "Misc", true)
-                .action("start", "Run a 30 second FPS test", "Start", new Runnable() {
-                    public void run() { Extras.startBench(); }
+        benchmark = mod(new Module("benchmark", "Smooth Score", "Misc", true)
+                .action("start", "Run the smoothness test", "Start", new Runnable() {
+                    public void run() { SmoothScore.startFromMenu(); }
+                })
+                .cycle("len", "Test length", new String[]{"15 seconds", "30 seconds", "60 seconds"}, 1)
+                .bool("pic", "Save a picture to share (no name, no server)", true)
+                .bool("screen", "Show the result when it is done", true)
+                .action("tune", "Try settings and keep the smoothest (asks first)", "Auto-Tune", new Runnable() {
+                    public void run() { com.openclient.compat.Minecraft mc = com.openclient.compat.Minecraft.getMinecraft(); mc.displayGuiScreen(new AutoTuneScreen(mc.currentScreen)); }
                 }));
-        benchmark.note = "Join a world, press Start and play or look around normally for 30 seconds. You get your average FPS, your lowest 1% (the dips you feel as stutters) and the worst frame, so you can compare settings.";
+        benchmark.note = "Join a world, press Start and play or look around normally. It times every frame and gives one score from 0 to 100: "
+                + "your average FPS, your 1% and 0.1% lows (the dips you feel as stutters), your longest freeze, and how many frames were slower than 60, 30 and 20 FPS. "
+                + "A picture you can share is saved with your screenshots. It has no player name and no server on it.";
+        SmoothScore.baseNote = benchmark.note;
         Extras.baseBenchNote = benchmark.note;
         soundMixer = mod(new Module("soundmixer", "Sound Mixer", "Misc", false)
                 .num("steps", "Footsteps (%)", 0f, 100f, 5f, 100f)
@@ -951,6 +962,7 @@ public class Registry {
         blockCounter = new QolHold.BlockHud();
         hud((HudElement) blockCounter);
         dropProtect = mod(new Module("dropprotect", "Drop Protection", "Misc", true)
+                .bool("swords", "All swords", true)
                 .bool("netherite", "Netherite gear", true)
                 .bool("elytra", "Elytra", true)
                 .bool("shulker", "Shulker boxes", true)
@@ -1060,6 +1072,15 @@ public class Registry {
                     public void run() { itemPos.resetOptions(); }
                 }));
         itemPos.note = "Move, turn and resize the item you hold in first person (swords, blocks, bows, food). A smaller sword lets you see more. Only you see this, it does not change anything for other players.";
+        // ---- 3.7
+        quickPlay = mod(QuickPlay.build());
+        nameMenu = mod(NameMenu.build());
+        partyList = new Party.Hud();
+        hud((HudElement) partyList);
+        nameAlert = mod(NameAlert.build());
+        autoProfile = mod(AutoProfile.build());
+        fpsSaver = mod(FpsSaver.build());
+        packSwitch = mod(PackSwitch.build());
         merge();
         for (Module c : new Module[]{wings, hats, masks, pets, auras, trails, customSword, killFx, hitFx, winFx, killStreak, blockGlow, shotTrails, spawnFx, ghost, weather}) c.cosmetic = true;   // the hide key takes these away
         Desc.apply();

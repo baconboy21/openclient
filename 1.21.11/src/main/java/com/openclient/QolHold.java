@@ -157,6 +157,7 @@ public final class QolHold {
         Module m = Registry.dropProtect;
         if (s == null || s.isEmpty() || m == null) return false;
         String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath();
+        if (m.getB("swords") && s.is(net.minecraft.tags.ItemTags.SWORDS)) return true;
         if (m.getB("netherite") && id.startsWith("netherite_")) return true;
         if (m.getB("elytra") && s.is(net.minecraft.world.item.Items.ELYTRA)) return true;
         if (m.getB("shulker") && s.getItem() instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() instanceof net.minecraft.world.level.block.ShulkerBoxBlock) return true;

@@ -58,12 +58,12 @@ public final class SplashHook {
             GL11.glPushMatrix();
             GL11.glLoadIdentity();
             GL11.glDisable(GL11.GL_BLEND);
-            GL11.glColor3f(1f, 1f, 1f);
+            Gl.c3(1f, 1f, 1f);
             GL11.glBegin(GL11.GL_QUADS);
-            GL11.glTexCoord2f(u, v); GL11.glVertex2f(x0, y0);
-            GL11.glTexCoord2f(u, 1 - v); GL11.glVertex2f(x0, y1);
-            GL11.glTexCoord2f(1 - u, 1 - v); GL11.glVertex2f(x1, y1);
-            GL11.glTexCoord2f(1 - u, v); GL11.glVertex2f(x1, y0);
+            GL11.glTexCoord2f(u, v); Gl.v2(x0, y0);
+            GL11.glTexCoord2f(u, 1 - v); Gl.v2(x0, y1);
+            GL11.glTexCoord2f(1 - u, 1 - v); Gl.v2(x1, y1);
+            GL11.glTexCoord2f(1 - u, v); Gl.v2(x1, y0);
             GL11.glEnd();
             GL11.glDisable(GL11.GL_TEXTURE_2D);
             GL11.glEnable(GL11.GL_BLEND);
@@ -83,7 +83,7 @@ public final class SplashHook {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, before);
             if (t2) GL11.glEnable(GL11.GL_TEXTURE_2D); else GL11.glDisable(GL11.GL_TEXTURE_2D);
             if (!blend) GL11.glDisable(GL11.GL_BLEND);
-            GL11.glColor3f(1f, 1f, 1f);
+            Gl.c3(1f, 1f, 1f);
             return true;
         } catch (Throwable t) {
             System.out.println("[OpenClient] start picture skipped: " + t);
@@ -95,13 +95,13 @@ public final class SplashHook {
     private static void pill(float x, float y, float w, float h, float r, float g, float b, float a) {
         GL11.glColor4f(r, g, b, a);
         GL11.glBegin(GL11.GL_TRIANGLE_FAN);
-        GL11.glVertex2f(x + w / 2f, y + h / 2f);
+        Gl.v2(x + w / 2f, y + h / 2f);
         for (int i = 0; i <= 24; i++) {
             double q = Math.PI / 2 + Math.PI * 2 * i / 24.0;
             float cx = i <= 12 ? x + h / 2f : x + w - h / 2f;
-            GL11.glVertex2f(cx + (float) Math.cos(q) * h / 2f, y + h / 2f - (float) Math.sin(q) * h / 2f);
+            Gl.v2(cx + (float) Math.cos(q) * h / 2f, y + h / 2f - (float) Math.sin(q) * h / 2f);
         }
-        GL11.glVertex2f(x + h / 2f, y);
+        Gl.v2(x + h / 2f, y);
         GL11.glEnd();
     }
 
@@ -117,14 +117,14 @@ public final class SplashHook {
         GL11.glDisable(GL11.GL_BLEND);
         GL11.glShadeModel(GL11.GL_SMOOTH);
         GL11.glBegin(GL11.GL_QUADS);
-        GL11.glColor3ub((byte) 0x2D, (byte) 0x5B, (byte) 0xFF); GL11.glVertex2f(x0, y0);   // top left: blue
-        GL11.glColor3ub((byte) 0x86, (byte) 0xA8, (byte) 0xFF); GL11.glVertex2f(x0, y1);   // bottom left: light blue
-        GL11.glColor3ub((byte) 0xF3, (byte) 0xF7, (byte) 0xFF); GL11.glVertex2f(x1, y1);   // bottom right: white
-        GL11.glColor3ub((byte) 0x86, (byte) 0xA8, (byte) 0xFF); GL11.glVertex2f(x1, y0);   // top right: light blue
+        Gl.c3b((byte) 0x2D, (byte) 0x5B, (byte) 0xFF); Gl.v2(x0, y0);   // top left: blue
+        Gl.c3b((byte) 0x86, (byte) 0xA8, (byte) 0xFF); Gl.v2(x0, y1);   // bottom left: light blue
+        Gl.c3b((byte) 0xF3, (byte) 0xF7, (byte) 0xFF); Gl.v2(x1, y1);   // bottom right: white
+        Gl.c3b((byte) 0x86, (byte) 0xA8, (byte) 0xFF); Gl.v2(x1, y0);   // top right: light blue
         GL11.glEnd();
         GL11.glPopMatrix();
         if (tex) GL11.glEnable(GL11.GL_TEXTURE_2D);
         if (blend) GL11.glEnable(GL11.GL_BLEND);
-        GL11.glColor3f(1f, 1f, 1f);
+        Gl.c3(1f, 1f, 1f);
     }
 }

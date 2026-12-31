@@ -44,7 +44,7 @@ public class Cosmetics {
     private static boolean hidden = false;
 
     /** True while you hid your cosmetics. The mod menu still shows the real switches. */
-    static boolean hideNow() { return hidden && !(Minecraft.getMinecraft().currentScreen instanceof ModMenu); }
+    static boolean hideNow() { return (hidden || FpsSaver.level >= 2) && !(Minecraft.getMinecraft().currentScreen instanceof ModMenu); }
 
     // =================================================================== effects quality
 
@@ -53,6 +53,7 @@ public class Cosmetics {
     /** LOW, MEDIUM or HIGH: what the effects should use right now. */
     static int quality() {
         if (TikTok.filming()) return HIGH;                        // filming: the best look
+        if (FpsSaver.level > 0) return LOW;                       // FPS Saver is helping
         Module m = Registry.cosmetics;
         int q = m == null ? HIGH : m.getI("quality");
         return q == 3 ? AUTO.level : q;
@@ -101,14 +102,15 @@ public class Cosmetics {
         }
         boolean playing = mc.theWorld != null && mc.currentScreen == null && org.lwjgl.opengl.Display.isActive();
         inWorld = playing ? inWorld + 1 : 0;                      // menus, loading and alt-tab say nothing about your FPS
-        if (++ticks % 20 != 0 || inWorld < 100 || m.getI("quality") != 3) return;
+        if (++ticks % 20 != 0 || inWorld < 100) return;
         int limit = mc.gameSettings.limitFramerate, cap = limit < 260 ? limit : 0;
         if (mc.gameSettings.enableVsync) {
             int hz = 60;
             try { hz = Math.max(30, org.lwjgl.opengl.Display.getDisplayMode().getFrequency()); } catch (Throwable ignored) {}
             cap = cap == 0 ? hz : Math.min(cap, hz);
         }
-        AUTO.second(Minecraft.getDebugFPS(), cap);
+        FpsSaver.second(Minecraft.getDebugFPS(), cap);
+        if (m.getI("quality") == 3 && FpsSaver.level == 0) AUTO.second(Minecraft.getDebugFPS(), cap);
     }
 
     // =================================================================== first person

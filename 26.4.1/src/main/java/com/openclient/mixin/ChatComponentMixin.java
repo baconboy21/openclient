@@ -26,6 +26,13 @@ public abstract class ChatComponentMixin implements com.openclient.OcChat {
     @Shadow private int getLineHeight() { return 9; }
     @Shadow public abstract int getLinesPerPage();
 
+    /** Chat Settings: text bigger than 100% (Minecraft's own option stops there). */
+    @org.spongepowered.asm.mixin.injection.Inject(method = "getScale", at = @At("RETURN"), cancellable = true, require = 0)
+    private void oc$bigText(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Double> ci) {
+        double big = QolMods.bigChat();
+        if (big > 0) ci.setReturnValue(big);
+    }
+
     /** Glass Everywhere: one glass box behind the chat. */
     @org.spongepowered.asm.mixin.injection.Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("HEAD"), require = 0)
     private void oc$glassOn(net.minecraft.client.gui.GuiGraphicsExtractor g, net.minecraft.client.gui.Font f, int ticks, ChatComponent.DisplayMode mode, boolean b, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {

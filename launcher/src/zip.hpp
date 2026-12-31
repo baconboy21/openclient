@@ -5,7 +5,8 @@ struct Zip {
     struct F { int how; uint32_t size, full, at; }; string b; std::map<string, F> all;
     uint16_t u2(size_t p) const { if (p + 2 > b.size()) throw std::runtime_error("zip"); return (uint8_t)b[p] | (uint8_t)b[p + 1] << 8; }
     uint32_t u4(size_t p) const { return u2(p) | (uint32_t)u2(p + 2) << 16; }
-    explicit Zip(const fs::path& f) : b(slurp(f)) {
+    explicit Zip(const fs::path& f) : Zip(slurp(f), true) {}
+    Zip(string bytes, bool) : b(std::move(bytes)) {
         if (b.size() < 22) throw std::runtime_error("zip"); size_t e = b.size() - 22; while (u4(e) != 0x06054b50) if (!e--) throw std::runtime_error("zip");
         size_t p = u4(e + 16); for (int i = u2(e + 10); i > 0 && u4(p) == 0x02014b50; i--) { size_t n = u2(p + 28); if (p + 46 + n > b.size()) throw std::runtime_error("zip"); all[b.substr(p + 46, n)] = {u2(p + 10), u4(p + 20), u4(p + 24), u4(p + 42)}; p += 46 + n + u2(p + 30) + u2(p + 32); }
     }

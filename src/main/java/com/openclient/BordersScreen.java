@@ -63,7 +63,7 @@ public class BordersScreen extends GuiScreen {
             int y = top + i * ROW;
             if (idx < 0) {
                 Ui.round(px + 8, y - 2, pw - 16, ROW, 4, Theme.CARD);
-                fontRendererObj.drawString("Every piece", px + 14, y + 3, Ui.ACCENT);
+                fontRendererObj.drawString("Every piece", px + 14, y + 3, Ui.accentText());
                 boolean all = !l.isEmpty();
                 for (HudElement e : l) all &= e.getB("border");
                 drawToggle(toggleX(), y + 1, all);

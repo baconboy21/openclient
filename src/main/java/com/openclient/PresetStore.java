@@ -25,7 +25,7 @@ public final class PresetStore {
 
     /** Things that belong to you, not to "how it looks": they are never saved in or changed by a preset. */
     private static boolean skip(String k) {
-        return k.startsWith("fav.") || k.startsWith("ui.") || k.equals("menu.size") || k.toLowerCase().startsWith("license");
+        return k.equals("autoprofile.on") || k.startsWith("fav.") || k.startsWith("ui.") || k.equals("menu.size") || k.toLowerCase().startsWith("license");
     }
 
     public static String clean(String name) {

@@ -1,5 +1,52 @@
 # Changelog
 
+## New in 3.9
+
+- **Name Menu stats card:** a new look, and it is yours to change: colors, size, corners, see-through, where it opens, and which stats and buttons it shows. It is in Chat Settings now, with a live preview.
+
+- **No-Freeze Mode:** runs Minecraft 1.8.9 on Java 25, which cleans up memory while you play instead of stopping the game. You turn it on in the OpenClient Launcher. Off until you do.
+
+- **Fresh Aim:** shows your mouse moves on the screen sooner, by reading the mouse right before each frame and not letting frames wait in line. It never moves your aim. Off until you turn it on.
+
+- **Vulkan (beta):** a new way to draw the game that gives a lot more FPS. You turn it on in the OpenClient Launcher, under Settings. It is a beta and off until you do. Based on [Cesium](https://github.com/BrandonHowe/cesium) by Brandon Howe (MIT license).
+
+- **Smooth Score:** the FPS Benchmark is now a smoothness test. It shows your average FPS, 1% and 0.1% lows, longest freeze and slow frames, gives one score from 0 to 100, and saves a picture you can share (no name, no server).
+
+- **Auto-Tune:** one button (in FPS or Smooth Score) tries your video settings, including Use VBOs and the OptiFine ones, measures each one and keeps the smoothest. Your old settings are saved first and Undo Auto-Tune puts them back. It never changes your render distance or how fights look unless you say so.
+
+- **Memory Saver** never freezes your game anymore: it could stop the game for about half a second when you opened a menu. It now waits until you left the world.
+
+- **Tidier menus:** long option names are no longer cut off, previews stay inside their box while you scroll, and the Emote Wheel, Edit HUD, Crosshair editor and hand preview fit on the screen with a big GUI size.
+
+- **Easier to read:** the first-time setup, Dressing Room and HUD Themes have bigger letters on a 1080p screen. The setup leaves out its FPS test when it can't run (with OptiFine's Fast Render), and small windows look right too.
+
+- **Game Sky preview:** Swirl and Nebula show the real sky now, also with OptiFine's Fast Render.
+
+## New in 3.8
+
+- **Name Menu:** right-click somebody's name in chat to see their Bed Wars stats, message them, invite them to your party, add them as a friend or copy their name. Right-click anywhere else in a message still copies it.
+
+## New in 3.7
+
+- **Quick Play:** press N on Hypixel, click a game and you are in. Number keys 1 to 5 pick a Bed Wars mode, Enter plays your last game again.
+
+- **Auto Profile:** a different profile for every game. It switches by itself, and your normal setup is always kept.
+
+- **Balenci emote:** the spinning hop dance from TikTok. Press B to pick it.
+- **Screenshot Editor:** open a screenshot in the gallery and press Edit: crop, draw, arrows, text and blur. Your original stays.
+
+- **Party List:** shows who is in your Hypixel party, who leads it and who is offline.
+
+- **Name Alert:** a ding when somebody says your name in chat, and your name lights up.
+
+- **FPS Saver:** turns effects down, then hides your cosmetics, when your FPS drops. They come back by themselves.
+
+- **Pack Switcher:** swap texture packs with one key.
+
+- **Undo in HUD Layout:** Ctrl + Z takes back what you moved, resized or removed. Ctrl + Y does it again.
+
+- **Drop Protection:** swords and good gear need two presses to drop, so you never throw your sword by accident.
+
 ## New in 3.6
 
 - **7 new Kill Effects:** Dust Snap, Ghost Train, Shadow Clones, Giant Hand, Arcade K.O., Time Stop and Dragon Bite. That makes 23.

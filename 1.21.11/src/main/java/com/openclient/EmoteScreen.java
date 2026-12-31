@@ -21,7 +21,7 @@ public class EmoteScreen extends GuiScreen {
     private long since = 0L;                                 // when the little picture started its emote
     private int wheel = 0;
 
-    private float outer() { return Math.min(height * 0.44f, 130f); }
+    private float outer() { return Math.max(40f, Math.min(130f, height / 2f - 29f)); }       // leaves room for the title above and the help line below
     private float inner() { return outer() * 0.40f; }
 
     @Override
@@ -140,8 +140,9 @@ public class EmoteScreen extends GuiScreen {
         GlStateManager.disableLighting();
         GlStateManager.color(1f, 1f, 1f, 1f);
         String ht = hover >= 0 ? Emotes.titleOfId(Emotes.slotId(wheel, hover)) : "Emotes";
-        t.drawCentered(ht, cx, cy - r1 - 22, 0xFFFFFFFF, true);
-        f.drawCentered("Wheel " + (wheel + 1) + "/" + Emotes.WHEELS + "  (scroll or arrow keys)  |  change them in the menu's Emote Wheel tab", cx, cy + r1 + 14, 0xFFB9B9C6, false);
+        t.drawCentered(ht, cx, cy - r1 - 9 - t.height(), 0xFFFFFFFF, true);
+        String help = "Wheel " + (wheel + 1) + "/" + Emotes.WHEELS + "  (scroll or arrow keys)", more = help + "  |  change them in the menu's Emote Wheel tab";
+        f.drawCentered(f.width(more) < width - 8 ? more : help, cx, cy + r1 + 11, 0xFFB9B9C6, false);
     }
 
     @Override

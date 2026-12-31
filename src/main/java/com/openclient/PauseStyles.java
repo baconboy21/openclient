@@ -285,7 +285,7 @@ final class PauseStyles {
 
     private static void v(float x, float y, int c, float k) {
         GL11.glColor4f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f, (c >>> 24) / 255f * k);
-        GL11.glVertex2f(x, y);
+        Gl.v2(x, y);
     }
 
     /** A slanted box: left and right side at the top (lt, rt) and at the bottom (lb, rb), fading from one color to the other. soft = how wide its edges fade out, so they look smooth. */

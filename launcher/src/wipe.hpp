@@ -3,14 +3,12 @@
 #include "mc.hpp"
 #include "more.hpp"
 #include "capes.hpp"
+#include "backup.hpp"
 #include <shobjidl.h>
 
 struct Wipe {
-    vector<fs::path> dirs, files, profiles, links, worlds, shots; int accounts = 0, mods = 0, instances = 0; uint64_t bytes = 0; bool multi = false, official = false; fs::path exe;
+    vector<fs::path> dirs, files, profiles, links, worlds, shots, backups; int accounts = 0, mods = 0, instances = 0; uint64_t bytes = 0; bool multi = false, official = false; fs::path exe;
 };
-inline bool isLink(const fs::path& p) { DWORD a = GetFileAttributesW(p.c_str()); return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_REPARSE_POINT); }
-/** Everything inside a folder. Links to other places are not followed. */
-template <class F> void walkAll(const fs::path& d, F f) { for (auto& p : ls(d)) { if (isLink(p)) f(p, true); else if (isDir(p)) walkAll(p, f), f(p, true); else f(p, false); } }
 /** Deletes a folder for good. A link in it is only taken away itself, never what it points to. Gives back how many things couldn't be deleted. */
 inline int wipeDir(const fs::path& d) {
     int bad = 0; auto one = [&](const fs::path& p, bool dir) { SetFileAttributesW(p.c_str(), FILE_ATTRIBUTE_NORMAL); if (!(dir ? RemoveDirectoryW(p.c_str()) : DeleteFileW(p.c_str())) && (!isDir(p) || !DeleteFileW(p.c_str()))) bad += has(p); };
@@ -38,7 +36,7 @@ inline Wipe findAll(const vector<Target>& ts, const fs::path& exe, const vector<
     if (!pretend(HOME()) || !pretend(exe)) throw Oops("Test builds only delete pretend files.");
 #endif
     Wipe w; w.exe = exe; auto game = [&](const fs::path& g) { for (auto& s : ls(g / L"saves")) if (has(s / L"level.dat")) w.worlds.push_back(s); for (auto& s : ls(g / L"screenshots")) if (!isDir(s)) w.shots.push_back(s); for (auto& m : listMods(g / L"mods")) if (!m.locked) w.mods++; };
-    if (isDir(HOME())) { w.dirs.push_back(HOME()); for (int v = 0; v < 3; v++) game(HOME() / L"games" / W(VERS[v].id)); } vector<fs::path> others{env(L"APPDATA") / L".minecraft"};
+    if (isDir(HOME())) { w.dirs.push_back(HOME()); for (int v = 0; v < 3; v++) game(HOME() / L"games" / W(VERS[v].id)); for (auto& k : ls(backupRoot())) if (isDir(k) && !isLink(k)) for (auto& b : backupFiles(k)) w.backups.push_back(b); } vector<fs::path> others{env(L"APPDATA") / L".minecraft"};
     for (auto& t : ts) if (t.kind == Target::MULTIMC || t.kind == Target::PRISM) for (auto& i : ls(t.inst)) {
 #ifdef OC_DEV
         if (!pretend(i)) continue;
@@ -46,7 +44,7 @@ inline Wipe findAll(const vector<Target>& ts, const fs::path& exe, const vector<
         if (!isDir(i) || isLink(i)) continue; bool ours = false; for (int v = 0; v < 3; v++) ours |= i.filename() == fs::path(folder(v)) && has(i / L"instance.cfg"); fs::path g = isDir(i / L"minecraft") ? i / L"minecraft" : i / L".minecraft"; if (ours) w.dirs.push_back(i), w.instances++, w.multi = true, game(g); else others.push_back(g);
     }
     for (auto& g : others) {   // somebody else's game: only our own files go, the rest stays
-        if (isDir(g / L"openclient") && !isLink(g / L"openclient")) w.dirs.push_back(g / L"openclient"); for (auto& m : ls(g / L"mods")) { string n = name(m); if (ends(low(n), ".disabled")) n.resize(n.size() - 9); if (isOurs(n)) w.files.push_back(m); } for (auto& c : ls(g / L"config")) if (starts(low(name(c)), "openclient") && !isDir(c)) w.files.push_back(c); }
+        if (isDir(g / L"openclient") && !isLink(g / L"openclient")) w.dirs.push_back(g / L"openclient"); for (auto& m : ls(g / L"mods")) { string n = name(m); if (ends(low(n), ".disabled")) n.resize(n.size() - 9); if (isOurs(n) || starts(low(n), "openclient-vulkan-")) w.files.push_back(m); } for (auto& c : ls(g / L"config")) if (starts(low(name(c)), "openclient") && !isDir(c)) w.files.push_back(c); }
     for (auto n : {L"launcher_profiles.json", L"launcher_profiles_microsoft_store.json"}) { fs::path f = env(L"APPDATA") / L".minecraft" / n, b = f; b += L".before-openclient"; J j = J::tryParse(slurp(f)); for (auto& p : j.at("profiles").o) if (starts(p.first, "openclient-")) { w.profiles.push_back(f); w.official = true; break; } if (has(b)) w.files.push_back(b); }
     fs::path old = exe; old += L".old"; if (has(old)) w.files.push_back(old); fs::path tt = fs::temp_directory_path() / L"openclient-test"; if (isDir(tt)) w.dirs.push_back(tt);
     for (auto& d : linkDirs) for (auto& l : ls(d)) if (ends(low(name(l)), ".lnk") && ourTarget(linkTarget(l), exe)) w.links.push_back(l);
@@ -54,13 +52,13 @@ inline Wipe findAll(const vector<Target>& ts, const fs::path& exe, const vector<
 }
 inline string count_(int n, const char* one, const char* more) { return std::to_string(n) + " " + (n == 1 ? one : more); }
 inline string wipeText(const Wipe& w, int accounts) {
-    vector<string> p; if (!w.worlds.empty()) p.push_back(count_((int)w.worlds.size(), "world", "worlds")); if (w.mods) p.push_back(count_(w.mods, "mod", "mods")); if (accounts) p.push_back(count_(accounts, "sign-in", "sign-ins")); char b[32]; double g = w.bytes / 1073741824.; if (g >= 1) snprintf(b, 32, "%.1f GB", g); else snprintf(b, 32, "%d MB", (int)(w.bytes >> 20)); p.push_back(b); string s; for (auto& x : p) s += (s.empty() ? "" : ", ") + x; return s;
+    vector<string> p; if (!w.worlds.empty()) p.push_back(count_((int)w.worlds.size(), "world", "worlds")); if (!w.backups.empty()) p.push_back(count_((int)w.backups.size(), "world backup", "world backups")); if (w.mods) p.push_back(count_(w.mods, "mod", "mods")); if (accounts) p.push_back(count_(accounts, "sign-in", "sign-ins")); char b[32]; double g = w.bytes / 1073741824.; if (g >= 1) snprintf(b, 32, "%.1f GB", g); else snprintf(b, 32, "%d MB", (int)(w.bytes >> 20)); p.push_back(b); string s; for (auto& x : p) s += (s.empty() ? "" : ", ") + x; return s;
 }
-/** Copies all worlds and screenshots, then checks that every file really arrived. */
+/** Copies all worlds, screenshots and world backups in the list, then checks that every file really arrived. */
 inline fs::path saveWorlds(const Wipe& w, const fs::path& desktop, const std::function<void(double)>& on) {
-    if (w.worlds.empty() && w.shots.empty()) return {}; fs::path to = desktop / L"OpenClient worlds"; for (int k = 2; has(to); k++) to = desktop / (L"OpenClient worlds (" + std::to_wstring(k) + L")"); struct One { fs::path a, b; uint64_t n; }; vector<One> l; uint64_t all = 0, done = 0; vector<fs::path> used; std::error_code e;
+    if (w.worlds.empty() && w.shots.empty() && w.backups.empty()) return {}; fs::path to = desktop / L"OpenClient worlds"; for (int k = 2; has(to); k++) to = desktop / (L"OpenClient worlds (" + std::to_wstring(k) + L")"); struct One { fs::path a, b; uint64_t n; }; vector<One> l; uint64_t all = 0, done = 0; vector<fs::path> used; std::error_code e;
     auto fresh = [&](fs::path p) { fs::path q = p; for (int k = 2; std::find(used.begin(), used.end(), q) != used.end(); k++) q = p.parent_path() / (p.stem().wstring() + L" (" + std::to_wstring(k) + L")" + p.extension().wstring()); used.push_back(q); return q; };
-    for (auto& s : w.worlds) { fs::path t = fresh(to / s.filename()); walkAll(s, [&](const fs::path& p, bool dir) { if (dir || p.filename() == L"session.lock") return; uint64_t n = sizeOf(p); all += n; l.push_back({p, t / p.lexically_relative(s), n}); }); } for (auto& s : w.shots) { uint64_t n = sizeOf(s); all += n; l.push_back({s, fresh(to / L"Screenshots" / s.filename()), n}); }
+    for (auto& s : w.worlds) { fs::path t = fresh(to / s.filename()); walkAll(s, [&](const fs::path& p, bool dir) { if (dir || p.filename() == L"session.lock") return; uint64_t n = sizeOf(p); all += n; l.push_back({p, t / p.lexically_relative(s), n}); }); } for (auto& s : w.shots) { uint64_t n = sizeOf(s); all += n; l.push_back({s, fresh(to / L"Screenshots" / s.filename()), n}); } for (auto& s : w.backups) { uint64_t n = sizeOf(s); all += n; l.push_back({s, fresh(to / L"World backups" / (s.parent_path().filename().wstring() + L" " + s.filename().wstring())), n}); }
     fs::create_directories(to, e); auto sp = fs::space(to, e); if (e || sp.available < all + (100ull << 20)) { fs::remove(to, e); throw Oops("There isn't enough space on your disk to save your worlds. Nothing was deleted."); }
     for (auto& o : l) { fs::create_directories(o.b.parent_path(), e); if (!CopyFileW(o.a.c_str(), o.b.c_str(), FALSE) || sizeOf(o.b) != o.n) throw Oops("Couldn't save " + name(o.a) + ". Nothing was deleted. Is Minecraft still open?"); done += o.n; on(all ? (double)done / all : 1); } return to;
 }

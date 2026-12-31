@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class StatsOverlay extends HudElement {
     /** One player's Bedwars numbers. */
     static final class Stats {
-        int star = -1, finals, finalDeaths, wins, losses, beds;
+        int star = -1, finals, finalDeaths, wins, losses, beds, kills = -1, streak = -1;      // -1 = not known
         boolean nicked;
         long time;
         double fkdr() { return finals / (double) Math.max(1, finalDeaths); }
@@ -42,6 +42,7 @@ public class StatsOverlay extends HudElement {
     private static final Set<UUID> queue = Collections.synchronizedSet(new LinkedHashSet<UUID>());         // people in your game: always first
     private static final Set<UUID> later = Collections.synchronizedSet(new LinkedHashSet<UUID>());         // stars in a lobby: only when there is room
     private static final long KEEP = 6L * 60L * 60L * 1000L;        // remember stats for 6 hours (Hypixel asks mods to cache)
+    private static volatile String badKey = "";                       // which key was refused: a new one is tried right away
     private static volatile long keyBad = 0;                           // your key was refused: try again after this
     private static volatile String problem = "";
     private static Thread worker;
@@ -477,6 +478,11 @@ public class StatsOverlay extends HudElement {
     // ---------------------------------------------------------------- asking Hypixel (one at a time, your own key)
 
     /** game: somebody in your game (goes first), otherwise a star in a lobby. Gives what we know right now. */
+    /** Name Menu: one player you asked for, from the same memory. Null while it is on its way. */
+    static Stats of(UUID id) { return id.version() != 4 ? null : lookup(id, apiKey(), true); }
+    /** Why your key does not work, or nothing. */
+    static String trouble() { return badKey.equals(apiKey()) ? problem : ""; }
+
     private static Stats lookup(UUID id, String key, boolean game) {
         load();
         Stats s = cache.get(id);
@@ -523,7 +529,7 @@ public class StatsOverlay extends HudElement {
                 long now = System.currentTimeMillis();
                 boolean game = true;
                 UUID id = null;
-                if (now >= keyBad) {
+                if (now >= keyBad || !workerKey.equals(badKey)) {
                     if (HypixelApi.allowed(true)) id = next(queue);
                     if (id == null && queue.isEmpty() && HypixelApi.allowed(false)) { game = false; id = next(later); }
                 }
@@ -547,7 +553,7 @@ public class StatsOverlay extends HudElement {
     private static void fetch(UUID id, String key, boolean game) {
         try {
             HypixelApi.Answer a = HypixelApi.player(id, key);
-            if (a.code == 403) { problem = "your API key does not work. Quick keys run out after 3 days: press Get my key for one that never runs out"; keyBad = System.currentTimeMillis() + 60000L; return; }
+            if (a.code == 403) { problem = "your API key does not work. Quick keys run out after 3 days: press Get my key for one that never runs out"; badKey = key; keyBad = System.currentTimeMillis() + 60000L; return; }
             if (a.code != 200) {
                 if (a.code != 429) HypixelApi.rest(4000L);
                 if (game) queue.add(id);                                          // again as soon as we may
@@ -570,6 +576,8 @@ public class StatsOverlay extends HudElement {
                     s.wins = num(bw, "wins_bedwars");
                     s.losses = num(bw, "losses_bedwars");
                     s.beds = num(bw, "beds_broken_bedwars");
+                    s.kills = num(bw, "kills_bedwars");
+                    if (bw.has("winstreak")) s.streak = num(bw, "winstreak");              // players can hide it
                 } else s.star = 0;
             }
             cache.put(id, s);
@@ -605,6 +613,7 @@ public class StatsOverlay extends HudElement {
                     s.nicked = p[2].equals("1");
                     s.star = Integer.parseInt(p[3]); s.finals = Integer.parseInt(p[4]); s.finalDeaths = Integer.parseInt(p[5]);
                     s.wins = Integer.parseInt(p[6]); s.losses = Integer.parseInt(p[7]); s.beds = Integer.parseInt(p[8]);
+                    if (p.length > 10) { s.kills = Integer.parseInt(p[9]); s.streak = Integer.parseInt(p[10]); }
                     UUID id = UUID.fromString(p[0]);
                     if (!cache.containsKey(id)) cache.put(id, s);
                 } catch (Exception ignored) {}
@@ -625,7 +634,7 @@ public class StatsOverlay extends HudElement {
             for (Map.Entry<UUID, Stats> e : cache.entrySet()) {
                 Stats s = e.getValue();
                 if (now - s.time > KEEP) continue;
-                w.println(e.getKey() + " " + s.time + " " + (s.nicked ? 1 : 0) + " " + s.star + " " + s.finals + " " + s.finalDeaths + " " + s.wins + " " + s.losses + " " + s.beds);
+                w.println(e.getKey() + " " + s.time + " " + (s.nicked ? 1 : 0) + " " + s.star + " " + s.finals + " " + s.finalDeaths + " " + s.wins + " " + s.losses + " " + s.beds + " " + s.kills + " " + s.streak);
             }
             w.close();
         } catch (Exception ignored) {}

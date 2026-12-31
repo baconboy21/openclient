@@ -257,7 +257,7 @@ public final class SkyShader {
         if (pr.failed) return false;
         try {
             int fs = GL20.glCreateShader(GL20.GL_FRAGMENT_SHADER);
-            GL20.glShaderSource(fs, src);
+            GL20.glShaderSource(fs, Vk.frag(src));
             GL20.glCompileShader(fs);
             if (GL20.glGetShaderi(fs, GL20.GL_COMPILE_STATUS) == GL11.GL_FALSE) {
                 error = GL20.glGetShaderInfoLog(fs, 2048);
@@ -267,6 +267,7 @@ public final class SkyShader {
             }
             int p = GL20.glCreateProgram();
             GL20.glAttachShader(p, fs);
+            Vk.attach(p);
             GL20.glLinkProgram(p);
             if (GL20.glGetProgrami(p, GL20.GL_LINK_STATUS) == GL11.GL_FALSE) {
                 error = GL20.glGetProgramInfoLog(p, 2048);
@@ -318,7 +319,7 @@ public final class SkyShader {
     }
 
     private static void setup(Prog pr, Module m, float rw, float rh) {
-        GL20.glUseProgram(pr.id);
+        Vk.use(pr.id);
         if (pr.uRes >= 0) GL20.glUniform2f(pr.uRes, rw, rh);
         boolean still = Registry.reduceMotion != null && Registry.reduceMotion.isOn();     // Reduce Motion: a still picture
         GL20.glUniform1f(pr.uTime, still ? 30f : (System.nanoTime() - t0) / 1e9f * Math.max(0.05f, m.getF("speed")));
@@ -330,11 +331,12 @@ public final class SkyShader {
     }
 
     private static void quad(float w, float h) {
+        Vk.ready(w, h);
         GL11.glBegin(GL11.GL_QUADS);
-        GL11.glVertex2f(0, h);
-        GL11.glVertex2f(w, h);
-        GL11.glVertex2f(w, 0);
-        GL11.glVertex2f(0, 0);
+        Gl.v2(0, h);
+        Gl.v2(w, h);
+        Gl.v2(w, 0);
+        Gl.v2(0, 0);
         GL11.glEnd();
     }
 
@@ -344,7 +346,7 @@ public final class SkyShader {
         mc.getTextureManager().bindTexture(PIC);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-        GL20.glUseProgram(pr.id);
+        Vk.use(pr.id);
         int u = GL20.glGetUniformLocation(pr.id, "tex");
         if (u >= 0) GL20.glUniform1i(u, 0);
     }
@@ -374,7 +376,7 @@ public final class SkyShader {
                 return true;
             }
         }
-        if (dst != null && !OpenGlHelper.isFramebufferEnabled()) return false;
+        if (dst != null && !OpenGlHelper.isFramebufferEnabled() && !(game && m.getI("theme") < 2)) return false;       // Fast Render: Swirl and Nebula show a piece of the real sky instead
         if (m.opt("theme") != null && m.getI("theme") >= 4 && !game && drawTheme(mc, w, h, m, m.getI("theme"), dst)) return true;
         boolean pic = m.opt("theme") != null && m.getI("theme") == 1 && build(MENUPIC, FRAG_MENUPIC, "menu picture");
         boolean grad = !pic && m.opt("theme") != null && m.getI("theme") == 3 && build(MENUGRAD, FRAG_MENUGRAD, "menu gradient");
@@ -399,7 +401,7 @@ public final class SkyShader {
                 menuTex(mc, pic, pr);
                 setup(pr, m, (float) fw, (float) fh);
                 if (dst == null) quad(w, h); else quad(1, 1);
-                GL20.glUseProgram(0);
+                Vk.use(0);
                 mc.getFramebuffer().bindFramebuffer(true);
                 endOff(dst, sc);
                 GlStateManager.enableTexture2D();
@@ -409,8 +411,14 @@ public final class SkyShader {
             } else {
                 menuTex(mc, pic, pr);
                 setup(pr, m, (float) mc.displayWidth, (float) mc.displayHeight);
-                quad(w, h);
-                GL20.glUseProgram(0);
+                if (dst == null) quad(w, h);
+                else {
+                    GlStateManager.pushMatrix();
+                    GlStateManager.translate(dst[0], dst[1], 0f);
+                    quad(dst[2], dst[3]);
+                    GlStateManager.popMatrix();
+                }
+                Vk.use(0);
             }
             GlStateManager.enableTexture2D();
             GlStateManager.enableAlpha();
@@ -420,7 +428,7 @@ public final class SkyShader {
         } catch (Throwable t) {
             pr.failed = true;
             error = String.valueOf(t);
-            try { GL20.glUseProgram(0); } catch (Throwable ignored) {}
+            try { Vk.use(0); } catch (Throwable ignored) {}
             try { mc.getFramebuffer().bindFramebuffer(true); } catch (Throwable ignored) {}
             GlStateManager.enableTexture2D();
             GlStateManager.enableAlpha();
@@ -461,10 +469,10 @@ public final class SkyShader {
         float x0 = dst == null ? 0 : dst[0], y0 = dst == null ? 0 : dst[1];
         float x1 = dst == null ? w : dst[0] + dst[2], y1 = dst == null ? h : dst[1] + dst[3];
         GL11.glBegin(GL11.GL_QUADS);
-        GL11.glTexCoord2f(0f, 0f); GL11.glVertex2f(x0, y1);
-        GL11.glTexCoord2f(1f, 0f); GL11.glVertex2f(x1, y1);
-        GL11.glTexCoord2f(1f, 1f); GL11.glVertex2f(x1, y0);
-        GL11.glTexCoord2f(0f, 1f); GL11.glVertex2f(x0, y0);
+        GL11.glTexCoord2f(0f, 0f); Gl.v2(x0, y1);
+        GL11.glTexCoord2f(1f, 0f); Gl.v2(x1, y1);
+        GL11.glTexCoord2f(1f, 1f); Gl.v2(x1, y0);
+        GL11.glTexCoord2f(0f, 1f); Gl.v2(x0, y0);
         GL11.glEnd();
     }
 
@@ -488,7 +496,7 @@ public final class SkyShader {
                 half.bindFramebuffer(true);
                 setup(pr, m, (float) fw, (float) fh);
                 if (dst == null) quad(w, h); else quad(1, 1);
-                GL20.glUseProgram(0);
+                Vk.use(0);
                 mc.getFramebuffer().bindFramebuffer(true);
                 endOff(dst, sc);
                 GlStateManager.enableTexture2D();
@@ -498,7 +506,7 @@ public final class SkyShader {
             } else {
                 setup(pr, m, (float) mc.displayWidth, (float) mc.displayHeight);
                 quad(w, h);
-                GL20.glUseProgram(0);
+                Vk.use(0);
             }
             GlStateManager.enableTexture2D();
             GlStateManager.enableAlpha();
@@ -507,7 +515,7 @@ public final class SkyShader {
         } catch (Throwable t) {
             pr.failed = true;
             error = String.valueOf(t);
-            try { GL20.glUseProgram(0); } catch (Throwable ignored) {}
+            try { Vk.use(0); } catch (Throwable ignored) {}
             try { mc.getFramebuffer().bindFramebuffer(true); } catch (Throwable ignored) {}
             GlStateManager.enableTexture2D();
             GlStateManager.enableAlpha();
@@ -573,6 +581,7 @@ public final class SkyShader {
                 if (u >= 0) GL20.glUniform1i(u, 0);
             }
             float s = 60f;
+            Vk.ready(1f, 1f);
             GL11.glBegin(GL11.GL_QUADS);
             for (float[] f : CUBE) {
                 for (int i = 0; i < 4; i++) {
@@ -581,12 +590,12 @@ public final class SkyShader {
                 }
             }
             GL11.glEnd();
-            GL20.glUseProgram(0);
+            Vk.use(0);
             return true;
         } catch (Throwable t) {
             pr.failed = true;
             error = String.valueOf(t);
-            try { GL20.glUseProgram(0); } catch (Throwable ignored) {}
+            try { Vk.use(0); } catch (Throwable ignored) {}
             return false;
         }
     }

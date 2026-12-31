@@ -32,6 +32,7 @@
 		"ContainerDropMixin",
 		"PickupMixin",
 		"MouseHandlerMixin",
+		"FrameMixin",
 		"OptionsMixin",
 		"MinecraftMixin",
 		"AbstractClientPlayerMixin",

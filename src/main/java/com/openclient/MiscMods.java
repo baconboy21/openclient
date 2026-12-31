@@ -12,7 +12,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 /** Raw Input Mouse, Disable Hotbar Scrolling and Memory Saver (the small Misc modules). */
 public class MiscMods {
     private boolean rawWarned = false;
-    private boolean hadScreen = false, hadWorld = false;
+    private boolean hadScreen = false, hadWorld = false, justLeft;
     private long lastClean = 0L;
     private int uselessCleans = 0;
 
@@ -93,26 +93,33 @@ public class MiscMods {
         return r.totalMemory() - r.freeMemory();
     }
 
+    /** ZGC (No-Freeze Mode) cleans while you play and lets memory look full on purpose. Asking for a clean there only makes a freeze. */
+    private static final boolean cleansItself = zgc();
+    private static boolean zgc() {
+        try {
+            for (java.lang.management.GarbageCollectorMXBean g : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) if (g.getName().startsWith("ZGC")) return true;
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
     private void memory(Minecraft mc) {
         Module m = Registry.memSaver;
         boolean world = mc.theWorld != null;
         boolean screen = mc.currentScreen != null;
-        boolean leftWorld = hadWorld && !world;
+        if (hadWorld && !world) justLeft = true;
+        if (world) justLeft = false;
         boolean openedMenu = screen && !hadScreen;
         hadWorld = world;
         hadScreen = screen;
-        if (m == null || !m.isOn()) return;
+        if (m == null || !m.isOn() || cleansItself || world) return;      // cleaning stops the game for a moment (up to half a second on Java 8), so never while you are in a world
         long max = Runtime.getRuntime().maxMemory();
         float pct = used() * 100f / max;
         long now = System.currentTimeMillis();
         boolean gapOk = now - lastClean >= (long) (m.getF("gap") * 1000f);
-        boolean over = pct >= m.getF("limit");
-        boolean calm = screen || !world;                 // a menu is open: the tiny pause is not noticed
-        boolean emergency = pct >= 94f && now - lastClean > 10000L;
-        boolean go = emergency
-                || (gapOk && over && calm)
-                || (gapOk && m.getB("menus") && (leftWorld || openedMenu) && pct >= m.getF("limit") - 15f);
-        if (!go || Smooth.busy() && !emergency) return;             // never while a loading screen is moving
+        boolean go = gapOk && (pct >= m.getF("limit")
+                || m.getB("menus") && (justLeft || openedMenu) && pct >= m.getF("limit") - 15f);
+        if (!go || Smooth.busy()) return;             // never while a loading screen is moving
+        justLeft = false;
         long before = used();
         lastClean = now;
         System.gc();

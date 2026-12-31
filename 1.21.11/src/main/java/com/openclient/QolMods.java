@@ -64,7 +64,9 @@ public final class QolMods {
         try { GameEvents.onChat(plain); } catch (Throwable ignored) {}
         try { if (Registry.trapHud != null && Registry.trapHud.isOn()) TrapHud.onChat(plain); } catch (Throwable ignored) {}
         try { Bedwars.learnFromChat(plain); } catch (Throwable ignored) {}
+        try { Party.chat(plain, G.legacy(msg)); } catch (Throwable ignored) {}
         msg = bowDistance(msg, plain);
+        try { if (NameAlert.said(plain)) { NameAlert.ding(); if (Registry.nameAlert.getB("light")) msg = Qol.light(msg, NameAlert.PAINTER); } } catch (Throwable ignored) {}
 
         // auto gg on Hypixel game end
         if (Registry.autoGg != null && Registry.autoGg.isOn() && onHypixel()) {
@@ -136,10 +138,15 @@ public final class QolMods {
     // ---- Chat Settings: Minecraft's own chat options, set from the module
     private static void applyChat(net.minecraft.client.Minecraft mc) {
         Module m = Registry.chat;
+        double big = bigChat();
+        if (big != bigWas) {                                  // over 100%: Minecraft's own option stops at 100, so ChatComponentMixin makes it bigger
+            bigWas = big;
+            try { mc.gui.getChat().rescaleChat(); } catch (Throwable ignored) {}
+        }
         if (m == null || !m.isOn() || (chatTick++ % 5) != 0) return;
         net.minecraft.client.Options o = mc.options;
         if (Settings.getStr("chat.width", "").length() == 0) seedChat(o);     // the first time: start from your current chat
-        double scale = m.getF("scale") / 100f;
+        double scale = Math.min(1.0, m.getF("scale") / 100f);
         double width = (m.getF("width") - 40f) / 280f;
         double hOpen = (m.getF("hopen") - 20f) / 160f;
         double hClosed = (m.getF("hclosed") - 20f) / 160f;
@@ -155,6 +162,16 @@ public final class QolMods {
         o.chatColors().set(colors);
         try { mc.gui.getChat().rescaleChat(); } catch (Throwable ignored) {}
         try { o.save(); } catch (Throwable ignored) {}
+    }
+
+    private static double bigWas = 0;
+
+    /** Chat text size when it is over 100% (1.5 = 150%), or 0 for Minecraft's own size. */
+    public static double bigChat() {
+        Module m = Registry.chat;
+        if (m == null || !m.isOn()) return 0;
+        double s = m.getF("scale") / 100.0;
+        return s > 1.001 ? s : 0;
     }
 
     private static boolean near(double a, double b) { return Math.abs(a - b) < 0.004; }

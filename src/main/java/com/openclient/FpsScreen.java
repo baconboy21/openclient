@@ -37,10 +37,10 @@ public class FpsScreen extends GuiScreen {
         int cw = Math.min(170, (width - 30) / 2);
         int left = width / 2 - cw - 4, right = width / 2 + 4;
         int rows = (opts.size() + 1) / 2;
-        int rh = Math.max(16, Math.min(22, (height - 108) / Math.max(1, rows)));
+        int rh = Math.max(13, Math.min(22, (height - 104) / Math.max(1, rows)));      // ends above the Auto-Tune row
         for (int i = 0; i < opts.size(); i++) {
             FpsBoost.Opt o = opts.get(i);
-            Flat b = new Flat(100 + i, (i % 2 == 0) ? left : right, 54 + (i / 2) * rh, cw, rh - 2, text(o));
+            Flat b = new Flat(100 + i, (i % 2 == 0) ? left : right, 50 + (i / 2) * rh, cw, rh - 1, text(o));
             b.enabled = FpsBoost.available(o);
             buttonList.add(b);
         }
@@ -56,11 +56,20 @@ public class FpsScreen extends GuiScreen {
         u.enabled = FpsBoost.canUndo();
         buttonList.add(u);
         buttonList.add(new Flat(3, width / 2 + bw / 2 + 4, by, bw, 20, "Done"));
+        // Auto-Tune: tries settings and keeps the smoothest ones (it asks first)
+        int aw = Math.min(150, (width - 40) / 2);
+        buttonList.add(new Flat(5, width / 2 - aw - 2, by - 24, aw, 20, "Auto-Tune"));
+        Flat au = new Flat(6, width / 2 + 2, by - 24, aw, 20, "Undo Auto-Tune");
+        au.enabled = AutoTune.canUndo();
+        buttonList.add(au);
         if (!FpsBoost.optiFine()) buttonList.add(new Flat(4, width - 112, 6, 104, 18, "Get OptiFine"));
     }
 
     private static String text(FpsBoost.Opt o) {
         if (!FpsBoost.available(o)) return o.label + ": OptiFine only";
+        int v = FpsBoost.value(o);
+        if (o.vanilla == 5) return o.label + ": " + v;                                  // also the ones not in our list, like 7
+        if (o.vanilla == 1 && v < 260) return o.label + ": " + v;
         return o.label + ": " + o.names[FpsBoost.index(o)];
     }
 
@@ -84,6 +93,12 @@ public class FpsScreen extends GuiScreen {
             initGui();
         } else if (b.id == 3) {
             mc.displayGuiScreen(parent);
+        } else if (b.id == 5) {
+            mc.displayGuiScreen(new AutoTuneScreen(this));
+        } else if (b.id == 6) {
+            int n = AutoTune.undo();
+            status = "Auto-Tune undone: " + n + " settings back to how they were.";
+            initGui();
         } else if (b.id == 4) {
             FpsBoost.openOptiFinePage();
             status = "Download OptiFine HD U M5 for 1.8.9, put it in your mods folder, then restart the game.";
@@ -101,10 +116,10 @@ public class FpsScreen extends GuiScreen {
     @Override
     public void drawScreen(int mx, int my, float pt) {
         drawDefaultBackground();
-        drawCenteredString(fontRendererObj, "FPS Boost", width / 2, 10, 0xFFFFFFFF);
+        if (status.length() > 0) drawCenteredString(fontRendererObj, status, width / 2, 10, 0xFF55FF55);
+        else drawCenteredString(fontRendererObj, "FPS Boost", width / 2, 10, 0xFFFFFFFF);
         if (!FpsBoost.optiFine()) drawCenteredString(fontRendererObj, "OptiFine not found: only the normal Minecraft settings work (press Get OptiFine)", width / 2, 19, 0xFFE0A030);
         super.drawScreen(mx, my, pt);
-        if (status.length() > 0) drawCenteredString(fontRendererObj, status, width / 2, height - 38, 0xFF55FF55);
     }
 
     @Override

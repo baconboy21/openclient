@@ -27,7 +27,7 @@ abstract class CanvasScreen extends GuiScreen {
         ms = ppu / UIFont.scaleFactor();
         vw = Math.round(width / ms); vh = Math.round(height / ms);
         x0 = (vw - PW) / 2; y0 = (vh - PH) / 2;
-        int kb = Math.max(1, Math.round(ppu / 1.6f));
+        int kb = Math.max(1, Math.max(Math.round(ppu / 1.6f), Math.min((int) (ppu + 0.1f), (int) Math.ceil(ppu * 0.6f))));      // on a 1920 x 1080 screen the letters were only 8 pixels tall
         f = new CanvasFont(ppu, ms, kb);
         big = new CanvasFont(ppu, ms, kb + 1);
         key = fontKey();

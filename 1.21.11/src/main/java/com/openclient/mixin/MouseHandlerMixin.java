@@ -20,4 +20,8 @@ public abstract class MouseHandlerMixin {
         if (net.minecraft.client.Minecraft.getInstance().screen != null) return;
         if (OpenClient.zoomScrolled(vertical) || com.openclient.MiscMods.scrolled(vertical)) ci.cancel();
     }
+
+    /** Fresh Aim: right before the camera turns from the mouse. */
+    @Inject(method = "handleAccumulatedMovement", at = @At("HEAD"), require = 0)
+    private void oc$freshAim(CallbackInfo ci) { com.openclient.FreshAim.beforeTurn(); }
 }

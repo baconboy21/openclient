@@ -176,8 +176,8 @@ final class LoadScreen {
                 float dx = side * (float) Math.sin(a) * p[2] * (OpenMainMenu.plain ? 0.26f : 0.75f), dy = side * p[2] * (OpenMainMenu.plain ? 0.12f : 0.30f);                 // the tips of the wings
                 int c = layer == 0 ? color : 0xFFFFFF;
                 GL11.glColor4f((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f, f * in * (layer == 0 ? 0.42f : 0.75f));
-                GL11.glVertex2f(p[0] + dx, p[1] + dy - wide);
-                GL11.glVertex2f(p[0] + dx, p[1] + dy + wide);
+                Gl.v2(p[0] + dx, p[1] + dy - wide);
+                Gl.v2(p[0] + dx, p[1] + dy + wide);
             }
             GL11.glEnd();
         }
@@ -188,7 +188,7 @@ final class LoadScreen {
             float x = p[0] + (r.nextFloat() - 0.5f) * p[2] * 1.5f, y = p[1] + (r.nextFloat() - 0.5f) * p[2] * 1.1f + life * p[2] * 0.5f, s = p[2] * (0.02f + 0.03f * r.nextFloat()) * (1f - life);
             GL11.glBegin(GL11.GL_QUADS);
             GL11.glColor4f(1f, 1f, 1f, (1f - life) * 0.9f);
-            GL11.glVertex2f(x - s, y); GL11.glVertex2f(x, y + s * 1.6f); GL11.glVertex2f(x + s, y); GL11.glVertex2f(x, y - s * 1.6f);
+            Gl.v2(x - s, y); Gl.v2(x, y + s * 1.6f); Gl.v2(x + s, y); Gl.v2(x, y - s * 1.6f);
             GL11.glEnd();
         }
         GlStateManager.shadeModel(GL11.GL_FLAT);
@@ -279,7 +279,7 @@ final class LoadScreen {
                     int c = cc[j + z];
                     float soft = b < 1f && b > a && r1 - r0 > 15 * k ? Math.min(1f, Math.min(i, n - i) / 7f) : 1f;          // the glow fades in at its ends
                     GL11.glColor4f((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f, (c >>> 24) / 255f * soft);
-                    GL11.glVertex2f(cx + x * rr[j + z], cy + y * rr[j + z]);
+                    Gl.v2(cx + x * rr[j + z], cy + y * rr[j + z]);
                 }
             }
             GL11.glEnd();

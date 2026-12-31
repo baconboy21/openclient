@@ -94,7 +94,7 @@ public class GalleryScreen extends GuiScreen {
         public void drawButton(Minecraft mc, int mx, int my) {
             if (!visible) return;
             hovered = enabled && Ui.in(mx, my, xPosition, yPosition, width, height);
-            int bg = main ? (hovered ? Ui.accentHot() : Ui.ACCENT) : (hovered ? Theme.FIELD_HOT : Theme.FIELD);
+            int bg = main ? (hovered ? Ui.accentHot() : Ui.ACCENT) : (hovered ? Theme.CARD_HOT : Theme.CARD);
             Ui.round(xPosition, yPosition, width, height, 4, bg);
             int col = !enabled ? Theme.MUTED : main ? 0xFFFFFFFF : Theme.TEXT;
             int tw = mc.fontRendererObj.getStringWidth(displayString);
@@ -117,6 +117,7 @@ public class GalleryScreen extends GuiScreen {
         cellW = (gw - (cols - 1) * 6) / cols;
         cellH = cellW * 9 / 16 + 14;
         if (loader == null) startLoader();
+        if (showNext != null) { int i = files.indexOf(showNext); showNext = null; if (i >= 0) showBig(i); }
         buildButtons();
     }
 
@@ -129,12 +130,13 @@ public class GalleryScreen extends GuiScreen {
             buttonList.add(new Btn(2, px + pw / 2 - bw / 2, by, bw, 20, "Refresh", false));
             buttonList.add(new Btn(3, px + pw / 2 + bw / 2 + 6, by, bw, 20, "Done", true));
         } else {
-            int bw = 76, gap = 5, total = bw * 5 + gap * 4, x = px + (pw - total) / 2;
+            int gap = 5, bw = Math.min(76, (pw - 20 - gap * 5) / 6), total = bw * 6 + gap * 5, x = px + (pw - total) / 2;
             buttonList.add(new Btn(10, x, by, bw, 20, "< Previous", false));
-            buttonList.add(new Btn(11, x + (bw + gap), by, bw, 20, "Copy image", false));
+            buttonList.add(new Btn(11, x + (bw + gap), by, bw, 20, "Copy", false));
             buttonList.add(new Btn(12, x + (bw + gap) * 2, by, bw, 20, deleteArmed > System.currentTimeMillis() ? "Sure? Click" : "Delete", false));
-            buttonList.add(new Btn(13, x + (bw + gap) * 3, by, bw, 20, "Back", true));
-            buttonList.add(new Btn(14, x + (bw + gap) * 4, by, bw, 20, "Next >", false));
+            buttonList.add(new Btn(15, x + (bw + gap) * 3, by, bw, 20, "Edit", false));
+            buttonList.add(new Btn(13, x + (bw + gap) * 4, by, bw, 20, "Back", true));
+            buttonList.add(new Btn(14, x + (bw + gap) * 5, by, bw, 20, "Next >", false));
         }
     }
 
@@ -155,6 +157,7 @@ public class GalleryScreen extends GuiScreen {
             case 12: delete(); break;
             case 13: closeBig(); break;
             case 14: step(1); break;
+            case 15: mc.displayGuiScreen(new ShotEditor(this, files.get(viewing))); break;
         }
     }
 
@@ -225,6 +228,18 @@ public class GalleryScreen extends GuiScreen {
             say("Couldn't delete it (is it open in another app?)");
             buildButtons();
         }
+    }
+
+    /** Which picture to show when this screen opens again. */
+    void showFile(File f) { showNext = f; }
+    private File showNext;
+
+    /** The editor closed this screen, so going back needs a fresh one. */
+    GalleryScreen again() {
+        GalleryScreen g = new GalleryScreen(parent);
+        g.showNext = showNext;
+        g.scroll = scroll;
+        return g;
     }
 
     private void step(int d) {
@@ -465,11 +480,11 @@ public class GalleryScreen extends GuiScreen {
         String title = "§l" + (viewing + 1) + " / " + files.size() + "§r§7   " + DATE.format(new Date(f.lastModified()));
         title = fontRendererObj.trimStringToWidth(title, pw - 20);
         fontRendererObj.drawString(title, px + (pw - fontRendererObj.getStringWidth(title)) / 2, py + 9, Theme.TITLE);
-        if (big != null && bigFile == f) drawFit(big, bigW, bigH, gx, gy, gw, gh);
+        if (big != null && bigFile == f) drawFit(big, bigW, bigH, gx, gy, gw, gh - 6);
         else {
             ResourceLocation t = thumbs.get(f);       // show the small one blurry while the big one loads
             int[] s = sizes.get(f);
-            if (t != null && s != null && s[0] > 0) drawFit(t, s[0], s[1], gx, gy, gw, gh);
+            if (t != null && s != null && s[0] > 0) drawFit(t, s[0], s[1], gx, gy, gw, gh - 6);
             String l = "loading...";
             fontRendererObj.drawStringWithShadow(l, px + (pw - fontRendererObj.getStringWidth(l)) / 2, gy + gh / 2 - 4, 0xFFFFFFFF);
         }

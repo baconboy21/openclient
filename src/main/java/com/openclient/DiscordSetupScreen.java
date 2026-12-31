@@ -55,7 +55,7 @@ public class DiscordSetupScreen extends GuiScreen {
     @Override
     public void setWorldAndResolution(Minecraft m, int w, int h) {
         int sf = Math.max(1, new net.minecraft.client.gui.ScaledResolution(m).getScaleFactor());
-        k = sf > 2 ? 2f / sf : 1f;
+        k = Math.min(sf > 2 ? 2f / sf : 1f, Math.min(h / 270f, w / 456f));       // a small window: everything a bit smaller, so nothing runs into the buttons
         super.setWorldAndResolution(m, Math.round(w / k), Math.round(h / k));
     }
 
@@ -243,7 +243,7 @@ public class DiscordSetupScreen extends GuiScreen {
         int eh = 18 + fontRendererObj.listFormattedStringToWidth(easy, ew - 18).size() * 10;
         Ui.round(ex, ey, ew, eh, 5, Theme.CARD);
         Ui.rect(ex, ey + 4, 3, eh - 8, Ui.ACCENT);
-        text("Easiest: Discord's own overlay (no setup)", ex + 10, ey + 5, Ui.ACCENT);
+        text("Easiest: Discord's own overlay (no setup)", ex + 10, ey + 5, Ui.accentText());
         wrap(easy, ex + 10, ey + 16, ew - 18, Theme.MUTED);
 
         text("Or use the OpenClient overlay (one time, about 2 minutes):", px + 10, py + 66, Theme.TITLE);

@@ -59,12 +59,12 @@ public final class Ui {
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
         GlStateManager.color(((argb >> 16) & 255) / 255f, ((argb >> 8) & 255) / 255f, (argb & 255) / 255f, ((argb >>> 24) & 255) / 255f);
         GL11.glBegin(filled ? GL11.GL_TRIANGLE_FAN : GL11.GL_LINE_LOOP);
-        if (filled) GL11.glVertex2f(cx, cy);
+        if (filled) Gl.v2(cx, cy);
         int n = filled ? 11 : 10;
         for (int i = 0; i < n; i++) {
             double a = -Math.PI / 2 + (i % 10) * Math.PI / 5;
             float rr = (i % 2 == 0) ? r : r * 0.42f;
-            GL11.glVertex2f(cx + (float) Math.cos(a) * rr, cy + (float) Math.sin(a) * rr);
+            Gl.v2(cx + (float) Math.cos(a) * rr, cy + (float) Math.sin(a) * rr);
         }
         GL11.glEnd();
         GlStateManager.enableTexture2D();

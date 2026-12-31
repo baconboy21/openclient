@@ -136,10 +136,10 @@ final class Ttf {
             if (c != ' ') {
                 float l = x - pad, r = l + gw[k], b = top + cell;
                 float u0 = gx[k] / (float) W, u1 = (gx[k] + gw[k]) / (float) W, v0 = gy[k] / (float) H, v1 = (gy[k] + cell) / (float) H;
-                GL11.glTexCoord2f(u0, v1); GL11.glVertex2f(l, b);
-                GL11.glTexCoord2f(u1, v1); GL11.glVertex2f(r, b);
-                GL11.glTexCoord2f(u1, v0); GL11.glVertex2f(r, top);
-                GL11.glTexCoord2f(u0, v0); GL11.glVertex2f(l, top);
+                GL11.glTexCoord2f(u0, v1); Gl.v2(l, b);
+                GL11.glTexCoord2f(u1, v1); Gl.v2(r, b);
+                GL11.glTexCoord2f(u1, v0); Gl.v2(r, top);
+                GL11.glTexCoord2f(u0, v0); Gl.v2(l, top);
             }
             x += adv[k];
         }

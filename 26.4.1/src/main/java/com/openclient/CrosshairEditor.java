@@ -28,6 +28,12 @@ public class CrosshairEditor extends GuiScreen {
         Registry.crosshair.setOpt(Registry.crosshair.opt("style"), Crosshair.CUSTOM);
     }
 
+    /** On a small screen (big GUI size) everything moves closer together, so the preview never covers Done. */
+    private boolean tight() { return cell * Crosshair.N < 194; }
+    private int gap() { return tight() ? 20 : 24; }
+    private int pick() { return tight() ? 11 : 14; }
+    private int doneY() { return gy + gap() * 3 + (tight() ? 32 : 40); }
+
     private int bx() { return gx + cell * Crosshair.N + 16; }
 
     @Override
@@ -45,17 +51,17 @@ public class CrosshairEditor extends GuiScreen {
         }
         // buttons
         int x = bx(), y = gy;
-        btn(f, "Clear", x, y, 90, mx, my); y += 24;
-        btn(f, "Invert", x, y, 90, mx, my); y += 24;
-        btn(f, "Copy a preset:", x, y, 90, mx, my); y += 24;
+        btn(f, "Clear", x, y, 90, mx, my); y += gap();
+        btn(f, "Invert", x, y, 90, mx, my); y += gap();
+        btn(f, "Copy a preset:", x, y, 90, mx, my); y += gap();
         f.draw(Crosshair.NAMES[copyStyle], x, y + 2, 0xFFB9B9C6, false);
-        btn(f, "<", x + 90 - 36, y + 14, 16, mx, my);
-        btn(f, ">", x + 90 - 16, y + 14, 16, mx, my);
-        y += 40;
-        btn(f, "Done", x, y, 90, mx, my);
+        btn(f, "<", x + 90 - 36, y + pick(), 16, mx, my);
+        btn(f, ">", x + 90 - 16, y + pick(), 16, mx, my);
+        btn(f, "Done", x, doneY(), 90, mx, my);
         // live preview
-        int pcx = x + 45, pcy = gy + cell * Crosshair.N - 24;
-        Ui.round(pcx - 34, pcy - 28, 68, 56, 6, 0xFF2B3A2B);
+        int free = gy + cell * Crosshair.N + 6 - (doneY() + 22), pvh = Math.max(34, Math.min(56, free));
+        int pcx = x + 45, pcy = gy + cell * Crosshair.N + 6 - pvh / 2;
+        Ui.round(pcx - 34, pcy - pvh / 2f, 68, pvh, 6, 0xFF2B3A2B);
         int ps = 2;
         for (int yy = 0; yy < Crosshair.N; yy++)
             for (int xx = 0; xx < Crosshair.N; xx++)
@@ -83,20 +89,19 @@ public class CrosshairEditor extends GuiScreen {
         int x = bx(), y = gy;
         if (btn == 0) {
             if (hit(mx, my, x, y, 90)) { for (boolean[] r : grid) java.util.Arrays.fill(r, false); save(); return; }
-            y += 24;
+            y += gap();
             if (hit(mx, my, x, y, 90)) { for (boolean[] r : grid) for (int i = 0; i < r.length; i++) r[i] = !r[i]; save(); return; }
-            y += 24;
+            y += gap();
             if (hit(mx, my, x, y, 90)) {
                 boolean[][] p = Crosshair.preset(copyStyle);
                 for (int i = 0; i < Crosshair.N; i++) grid[i] = p[i].clone();
                 save();
                 return;
             }
-            y += 24;
-            if (hit(mx, my, x + 90 - 36, y + 14, 16)) { copyStyle = copyStyle <= 1 ? Crosshair.CUSTOM - 1 : copyStyle - 1; return; }
-            if (hit(mx, my, x + 90 - 16, y + 14, 16)) { copyStyle = copyStyle >= Crosshair.CUSTOM - 1 ? 1 : copyStyle + 1; return; }
-            y += 40;
-            if (hit(mx, my, x, y, 90)) { mc.displayGuiScreen(new ModMenu(Registry.crosshair)); return; }
+            y += gap();
+            if (hit(mx, my, x + 90 - 36, y + pick(), 16)) { copyStyle = copyStyle <= 1 ? Crosshair.CUSTOM - 1 : copyStyle - 1; return; }
+            if (hit(mx, my, x + 90 - 16, y + pick(), 16)) { copyStyle = copyStyle >= Crosshair.CUSTOM - 1 ? 1 : copyStyle + 1; return; }
+            if (hit(mx, my, x, doneY(), 90)) { mc.displayGuiScreen(new ModMenu(Registry.crosshair)); return; }
         }
         paint = btn == 0 ? 1 : 0;
         paintAt(mx, my, paint == 1);

@@ -78,10 +78,10 @@ final class Glass {
             float ox = (i % 2 == 0 ? -1 : 1) * du * spread * u, oy = (i < 2 ? -1 : 1) * dv * spread * v;
             GL11.glColor4f(1f, 1f, 1f, 1f / (i + 1));
             GL11.glBegin(GL11.GL_QUADS);
-            GL11.glTexCoord2f(ox, oy); GL11.glVertex2f(0, 0);
-            GL11.glTexCoord2f(u + ox, oy); GL11.glVertex2f(1, 0);
-            GL11.glTexCoord2f(u + ox, v + oy); GL11.glVertex2f(1, 1);
-            GL11.glTexCoord2f(ox, v + oy); GL11.glVertex2f(0, 1);
+            GL11.glTexCoord2f(ox, oy); Gl.v2(0, 0);
+            GL11.glTexCoord2f(u + ox, oy); Gl.v2(1, 0);
+            GL11.glTexCoord2f(u + ox, v + oy); Gl.v2(1, 1);
+            GL11.glTexCoord2f(ox, v + oy); Gl.v2(0, 1);
             GL11.glEnd();
         }
         if (tex == Minecraft.getMinecraft().getFramebuffer().framebufferTexture) {                 // Minecraft wants its own picture sharp
@@ -147,7 +147,7 @@ final class Glass {
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
         GlStateManager.color(((tint >> 16) & 255) / 255f, ((tint >> 8) & 255) / 255f, (tint & 255) / 255f, (tint >>> 24) / 255f);
         GL11.glBegin(GL11.GL_TRIANGLE_FAN);
-        for (float[] q : p) GL11.glVertex2f(q[0], q[1]);
+        for (float[] q : p) Gl.v2(q[0], q[1]);
         GL11.glEnd();
         GlStateManager.color(1f, 1f, 1f, 1f);
         GlStateManager.enableTexture2D();
@@ -157,7 +157,7 @@ final class Glass {
 
     private static void vert(float x, float y, float ax, float bx, float ay, float by) {
         GL11.glTexCoord2f((x * ax + bx + 1f) * 0.5f * ru, (y * ay + by + 1f) * 0.5f * rv);
-        GL11.glVertex2f(x, y);
+        Gl.v2(x, y);
     }
 
     private static void ring(float x, float y, float ww, float hh, float r, float ax, float bx, float ay, float by) {
@@ -184,8 +184,8 @@ final class Glass {
             float co = (float) Math.cos(a), si = (float) Math.sin(a), px = c[q % 4][0] + co * r, py = c[q % 4][1] + si * r;
             float up = 1f - (py - y) / Math.max(1f, hh), al = k * (0.16f + 0.42f * up * up + 0.10f * (1f - (px - x) / Math.max(1f, ww)));
             GL11.glColor4f(1f, 1f, 1f, al);
-            GL11.glVertex2f(px, py);
-            GL11.glVertex2f(px - co * t, py - si * t);
+            Gl.v2(px, py);
+            Gl.v2(px - co * t, py - si * t);
         }
         GL11.glEnd();
         GlStateManager.shadeModel(GL11.GL_FLAT);

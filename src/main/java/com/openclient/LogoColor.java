@@ -103,7 +103,7 @@ final class LogoColor {
             float v = logo ? fy + fh * (i - 28 + 0.5f) / 12f : area[1] + area[3] * (i + 0.5f) / 28f;
             int yy = Math.max(0, Math.min(H - 1, H - 1 - (int) (v * H)));
             ((java.nio.Buffer) row).clear();                               // written like this so it also runs on Java 8
-            GL11.glReadPixels(0, yy, W, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, row);
+            GL11.glReadPixels(0, yy, W, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, row.asIntBuffer());
             int from = logo ? (int) ((fx + fw * 0.4f) * W) : (int) (area[0] * W), to = logo ? (int) ((fx + fw) * W) : (int) ((area[0] + area[2]) * W), step = Math.max(1, (to - from) / 90);
             for (int q = Math.max(0, from); q < Math.min(W, to); q += step) {
                 int cr = row.get(q * 4) & 255, cg = row.get(q * 4 + 1) & 255, cb = row.get(q * 4 + 2) & 255;

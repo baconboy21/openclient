@@ -55,7 +55,7 @@ public class DiscordSetupScreen extends GuiScreen {
     @Override
     public void setWorldAndResolution(Minecraft m, int w, int h) {
         int sf = Math.max(1, new com.openclient.compat.ScaledResolution(m).getScaleFactor());
-        k = sf > 2 ? 2f / sf : 1f;
+        k = Math.min(sf > 2 ? 2f / sf : 1f, Math.min(h / 270f, w / 456f));       // a small window: everything a bit smaller, so nothing runs into the buttons
         super.setWorldAndResolution(m, Math.round(w / k), Math.round(h / k));
     }
 
